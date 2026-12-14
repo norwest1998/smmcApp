@@ -1,0 +1,12 @@
+# Continuous off-site backup of the SQLite file. Run: litestream replicate -config litestream.yml
+# Restore:  litestream restore -config litestream.yml ./data/smmc.db
+dbs:
+  - path: ./data/smmc.db
+    replicas:
+      - type: s3
+        bucket: smmc-backups
+        path: smmc.db
+        endpoint: ${LITESTREAM_ENDPOINT}   # e.g. https://<account>.r2.cloudflarestorage.com
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        retention: 720h
