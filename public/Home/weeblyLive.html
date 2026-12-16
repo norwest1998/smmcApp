@@ -6,7 +6,7 @@
 <title>SMMC live and latest results</title>
 <!--
   Weebly: Embed Code element > Edit Custom HTML:
-  <iframe id="smmcLive" src="https://norwest1998.github.io/Home/weeblyLive.html" title="Live race results"
+  <iframe id="smmcLive" src="https://norwest1998.github.io/smmcApp/weeblyLive.html" title="Live race results"
           style="width:100%; height:400px; border:0;" scrolling="no"></iframe>
   <script>window.addEventListener("message",function(e){if(e.origin==="https://norwest1998.github.io"&&e.data&&e.data.smmcLiveHeight){document.getElementById("smmcLive").style.height=e.data.smmcLiveHeight+"px";}});</script>
 -->
@@ -52,92 +52,75 @@ tbody tr:nth-child(1) td.pos{color:#b8860b}
 <body>
 <main id="app"><div class="empty">Loading…</div></main>
 <div class="foot" id="foot"></div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebaseConfig.js"></script>
 <script>
+// Both sections come from the club database: /live (events In Progress) and /homedata (latest processed event).
 const app = document.getElementById('app'), foot = document.getElementById('foot');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const HOURS = 3600e3;
+let live = [], latest = null, loaded = false;
 
-function table(v){
-  const n = Math.max(Number(v.races) || 0, ...v.rows.map(r => (r.scores || []).length), 0);
+function table(e){
+  const n = Number(e.races) || 0;
   let h = '<div class="wrap"><table><thead><tr><th class="pos">Pos</th><th class="who">Sailor</th><th>Net</th>';
   for(let i = 1; i <= n; i++) h += `<th>R${i}</th>`;
-  if(v.handicaps) h += '<th>Next hcap</th>';
+  if(e.handicaps) h += '<th>Next hcap</th>';
   h += '</tr></thead><tbody>';
-  v.rows.forEach(r => {
+  (e.rows || []).forEach(r => {
     h += `<tr><td class="pos">${r.pos == null ? '–' : esc(r.pos)}</td>
       <td class="who"><small>${esc(r.sail)}</small>${esc(r.member)}</td>
-      <td class="net">${r.net == null ? '–' : esc(r.net)}</td>`;
+      <td class="net">${n && r.net != null ? esc(r.net) : '–'}</td>`;
     for(let i = 0; i < n; i++){
       const s = (r.scores || [])[i];
       h += `<td${typeof s === 'string' ? ' class="code"' : ''}>${s == null ? '' : esc(s)}</td>`;
     }
-    if(v.handicaps) h += `<td>${r.hcap == null ? '' : esc(r.hcap)}</td>`;
+    if(e.handicaps) h += `<td>${r.hcap == null ? '' : esc(Number(r.hcap).toFixed(2))}</td>`;
     h += '</tr>';
   });
   return h + '</tbody></table></div>';
 }
 
-function card(d){
-  let v; try { v = JSON.parse(d.view); } catch(e){ return ''; }
-  if(!v || !Array.isArray(v.rows)) return '';
-  const final = d.status === 'Closed';
-  const t = d.at ? new Date(d.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-  const races = Number(v.races) || 0;
-  return `<section class="card"><div class="head">
-    <h2>${esc(v.title || d.title || 'Race results')}</h2>
-    <span class="chip ${final ? 'final' : 'live'}">${final ? 'FINAL' : 'LIVE'}</span>
-    <div class="meta">${esc(v.date || '')}${v.date ? ' · ' : ''}${races ? races + (races === 1 ? ' race' : ' races') + ' sailed' : 'Waiting for the first race'}${t ? ' · updated ' + t : ''}</div>
-    </div>${table(v)}</section>`;
+function liveCard(e){
+  const n = Number(e.races) || 0;
+  const t = e.updated ? new Date(e.updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  return `<section class="card"><div class="head"><h2>Live Results</h2><span class="chip live">LIVE</span>
+    <div class="meta">${esc(e.title)} · ${n ? n + (n === 1 ? ' race' : ' races') + ' sailed' : 'Waiting for the first race'}${t ? ' · updated ' + t : ''}</div>
+    </div>${table(e)}</section>`;
 }
-
-const HOME_DATA_API = "https://script.google.com/macros/s/AKfycbzGgNMh8KNWYquGuOoGvmrasDR5npiPoNXTouuzVeY9sRwrhDo29BVDbWGrh_FfgoieXQ/exec";
-let liveDocs = null, latest = null, latestErr = '';      // null = not loaded yet
 
 const ord = n => { n = Number(n); const s = ['th','st','nd','rd'], v = n % 100; return s[(v - 20) % 10] || s[v] || s[0]; };
 
 function latestPanel(d){
   const e = d.event || {};
-  const name = e.eventName || [e.className || e.boatClass, e.regattaType].filter(Boolean).join(' ') || e.championship || '';
   const chips = (d.results || []).map((r, i) => `<div class="chip2${i < 3 ? ' p' + (i + 1) : ''}">
       <div class="p">${esc(r.pos)}<small>${ord(r.pos)}</small></div><div class="pt">${esc(r.points)}</div>
       <div class="sn">${esc(r.sailNo || '')}</div><div class="nm">${esc(r.sailor)}</div></div>`).join('');
-  return `<section class="card"><div class="head"><h2>Latest Race Results</h2>
-    <div class="meta">${esc(e.roundLabel || '')}${name ? ' • ' + esc(name) : ''}${e.racedOn ? ' (Raced ' + esc(e.racedOn) + ')' : ''}</div></div>
+  return `<section class="card"><div class="head"><h2>Latest Results</h2>
+    <div class="meta">${esc(e.roundLabel || '')}${e.championship ? ' • ' + esc(e.championship) : ''}${e.racedOn ? ' (Raced ' + esc(e.racedOn) + ')' : ''}</div></div>
     <div class="chips">${chips || '<div class="empty">No results recorded</div>'}</div></section>`;
 }
 
 function render(){
-  if(liveDocs === null && latest === null) return;                        // nothing loaded yet
-  const live = (liveDocs || []).map(x => x.data())
-    .filter(d => d.view && d.at && Date.now() - d.at < (d.status === 'Closed' ? 12 : 24) * HOURS)   // hide old and finished events
-    .sort((a, b) => (a.status === 'Closed') - (b.status === 'Closed') || b.at - a.at)
-    .map(card).join('');
-  const lat = latest && latest.ok ? latestPanel(latest) : '';
-  app.className = live && lat ? 'split' : '';                             // two panels only when both exist
-  app.innerHTML = (live ? `<div class="col">${live}</div>` : '') + (lat ? `<div class="col">${lat}</div>` : '') ||
-    '<div class="empty"><strong>No racing at the moment</strong><br>Results appear here as soon as a race is recorded.</div>';
-  foot.textContent = (live ? 'Live results update automatically. ' : '') + (lat ? '' : latestErr ? 'Latest results unavailable (' + latestErr + ')' : '');
+  if(!loaded) return;
+  const l = live.map(liveCard).join(''), lat = latest ? latestPanel(latest) : '';
+  app.className = l && lat ? 'split' : '';                                // side by side only while racing is live
+  app.innerHTML = (l ? `<div class="col">${l}</div>` : '') + (lat ? `<div class="col">${lat}</div>` : '') ||
+    '<div class="empty">Results are unavailable right now. Please try again later.</div>';
+  foot.textContent = l ? 'Live results update automatically.' : '';
 }
 
-async function loadLatest(){
-  try {
-    const r = await fetch(HOME_DATA_API + '?action=bootstrap&_t=' + Date.now(), { cache: 'no-store' });
-    const d = JSON.parse(await r.text());
-    if (d.error) throw new Error(d.error);
-    latest = d.latestResults || { ok: false }; latestErr = latest.ok ? '' : 'no results in the feed';
-  } catch(e){ console.warn(e); latest = latest || { ok: false }; latestErr = String(e.message || e).slice(0, 80); }
+const get = async url => (await fetch(url, { cache: 'no-store' })).json();
+
+async function loadLive(){
+  try { const d = await get(location.origin + "/live"); live = d.success ? d.events : []; }
+  catch(e){ console.warn(e); live = []; }
   render();
 }
-loadLatest(); setInterval(loadLatest, 10 * 60e3);
-
-try {
-  firebase.initializeApp(window.FIREBASE_CONFIG);
-  firebase.firestore().collection('events').where('status', 'in', ['In Progress', 'Closing', 'Closed'])
-    .onSnapshot(s => { liveDocs = s.docs; render(); }, err => { console.warn(err); liveDocs = []; render(); });
-} catch(e){ console.warn(e); liveDocs = []; render(); }
+async function loadLatest(){
+  try { const d = await get(location.origin + "/homedata?action=latestResults"); if(d.ok) latest = d; }
+  catch(e){ console.warn(e); }
+}
+Promise.all([loadLatest(), loadLive()]).then(() => { loaded = true; render(); });
+setInterval(loadLive, 15000);
+setInterval(() => loadLatest().then(render), 5 * 60e3);
 
 // Tell the Weebly page how tall the content is so the iframe can fit it
 let lastH = 0;
@@ -149,4 +132,4 @@ new ResizeObserver(postHeight).observe(document.body);
 addEventListener('load', postHeight);
 </script>
 </body>
-</html>
+</html>
