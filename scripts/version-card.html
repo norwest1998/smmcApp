@@ -1,0 +1,23 @@
+<!-- Injected into public/Home/admin.html by sync-home: shows the smmcApp version and changelog to editors and above. -->
+<section class="glass panel" id="versionCard" data-min-role="editor" style="margin:16px 0;padding:16px">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline">
+    <strong>What's new</strong><span id="versionMeta" style="opacity:.7;font-size:.85rem">Loading…</span>
+  </div>
+  <div id="versionLog" style="margin-top:8px"></div>
+</section>
+<script>
+(async () => {
+  const meta = document.getElementById("versionMeta"), log = document.getElementById("versionLog");
+  try {
+    const r = await apiGet("getVersionInfo");
+    if (!r.success) throw new Error(r.error || "Unavailable");
+    meta.textContent = `smmcApp v${r.version} · engine v${r.engine} · ${r.actions} actions built · started ${new Date(r.started).toLocaleString()}`;
+    r.changelog.forEach((v, i) => {
+      const d = document.createElement("details"); d.open = i === 0;
+      const s = document.createElement("summary"); s.textContent = "v" + v.version + (v.date ? " · " + v.date : ""); s.style.cursor = "pointer";
+      const ul = document.createElement("ul"); v.changes.forEach(c => { const li = document.createElement("li"); li.textContent = c; ul.appendChild(li); });
+      d.append(s, ul); log.appendChild(d);
+    });
+  } catch (e) { meta.textContent = "Version info unavailable"; }
+})();
+</script>

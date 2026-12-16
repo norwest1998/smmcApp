@@ -1,0 +1,156 @@
+-- racing/RacingFormats
+CREATE TABLE racing_formats (
+  "format_id" TEXT PRIMARY KEY,
+  "name" TEXT,
+  "description" TEXT,
+  "scoring_system" TEXT,
+  "discards_rule" TEXT,
+  "allowed_class_ids" TEXT,
+  "active" TEXT,
+  "weighting_format" TEXT
+);
+
+-- racing/RaceSpecs
+CREATE TABLE race_specs (
+  "spec_id" TEXT PRIMARY KEY,
+  "format_id" TEXT,
+  "sequence" INTEGER,
+  "race_type" TEXT,
+  "count" INTEGER,
+  "weight" REAL,
+  "config_json" TEXT,
+  "active" TEXT
+);
+CREATE INDEX race_specs_format_id ON race_specs (format_id);
+
+-- racing/Series
+CREATE TABLE series (
+  "id" TEXT PRIMARY KEY,
+  "series_name" TEXT,
+  "allowed_classes" TEXT,
+  "week_of_month" TEXT,
+  "time" TEXT,
+  "coordinator" TEXT,
+  "format_id" TEXT,
+  "entry_required" TEXT,
+  "entry_type" TEXT,
+  "handicap_tracking" TEXT,
+  "insignia" TEXT,
+  "min_entries" INTEGER,
+  "reg_close_after_race" TEXT,
+  "spreadsheet_id" TEXT,
+  "reg_status" TEXT,
+  "eligible_starters" TEXT,
+  "series_winner" TEXT,
+  "runner_up" TEXT,
+  "winner_points" TEXT,
+  "notice_image_id" TEXT,
+  "notice_template_json" TEXT,
+  "roster_mode" TEXT
+);
+
+-- racing/SeriesEntries
+CREATE TABLE series_entries (
+  "entry_id" TEXT PRIMARY KEY,
+  "series_id" TEXT,
+  "member_id" TEXT,
+  "boat_id" TEXT,
+  "starting_handicap" REAL,
+  "current_handicap" REAL,
+  "series_points" REAL,
+  "status" TEXT,
+  "season" TEXT,
+  "timestamp" TEXT,
+  "seed_override" TEXT
+);
+CREATE INDEX series_entries_series_id_season ON series_entries (series_id, season);
+CREATE INDEX series_entries_boat_id ON series_entries (boat_id);
+
+-- requests/AvgScrReq
+CREATE TABLE avg_score_requests (
+  "request_id" TEXT PRIMARY KEY,
+  "timestamp" TEXT,
+  "member_name" TEXT,
+  "member_email" TEXT,
+  "boat_id" TEXT,
+  "event_id" TEXT,
+  "date" TEXT,
+  "class" TEXT,
+  "regatta_type" TEXT,
+  "event_name" TEXT,
+  "conflicting_regatta" TEXT,
+  "conf_reg_id" TEXT,
+  "status" TEXT,
+  "rejected_reason" TEXT,
+  "decision_by" TEXT,
+  "decision_date" TEXT,
+  "email_sent" TEXT
+);
+
+INSERT INTO sheet_map (domain, sheet, header, table_name, column_name, position, is_key) VALUES
+  ('racing', 'RacingFormats', 'formatId', 'racing_formats', 'format_id', 1, 1),
+  ('racing', 'RacingFormats', 'name', 'racing_formats', 'name', 2, 0),
+  ('racing', 'RacingFormats', 'description', 'racing_formats', 'description', 3, 0),
+  ('racing', 'RacingFormats', 'scoringSystem', 'racing_formats', 'scoring_system', 4, 0),
+  ('racing', 'RacingFormats', 'discardsRule', 'racing_formats', 'discards_rule', 5, 0),
+  ('racing', 'RacingFormats', 'allowedClassIds', 'racing_formats', 'allowed_class_ids', 6, 0),
+  ('racing', 'RacingFormats', 'active', 'racing_formats', 'active', 7, 0),
+  ('racing', 'RacingFormats', 'WeightingFormat', 'racing_formats', 'weighting_format', 8, 0),
+  ('racing', 'RaceSpecs', 'specId', 'race_specs', 'spec_id', 1, 1),
+  ('racing', 'RaceSpecs', 'formatId', 'race_specs', 'format_id', 2, 0),
+  ('racing', 'RaceSpecs', 'sequence', 'race_specs', 'sequence', 3, 0),
+  ('racing', 'RaceSpecs', 'raceType', 'race_specs', 'race_type', 4, 0),
+  ('racing', 'RaceSpecs', 'count', 'race_specs', 'count', 5, 0),
+  ('racing', 'RaceSpecs', 'weight', 'race_specs', 'weight', 6, 0),
+  ('racing', 'RaceSpecs', 'configJson', 'race_specs', 'config_json', 7, 0),
+  ('racing', 'RaceSpecs', 'active', 'race_specs', 'active', 8, 0),
+  ('racing', 'Series', 'ID', 'series', 'id', 1, 1),
+  ('racing', 'Series', 'SeriesName', 'series', 'series_name', 2, 0),
+  ('racing', 'Series', 'AllowedClasses', 'series', 'allowed_classes', 3, 0),
+  ('racing', 'Series', 'WeekofMonth', 'series', 'week_of_month', 4, 0),
+  ('racing', 'Series', 'Time', 'series', 'time', 5, 0),
+  ('racing', 'Series', 'Coordinator', 'series', 'coordinator', 6, 0),
+  ('racing', 'Series', 'FormatID', 'series', 'format_id', 7, 0),
+  ('racing', 'Series', 'EntryRequired', 'series', 'entry_required', 8, 0),
+  ('racing', 'Series', 'EntryType', 'series', 'entry_type', 9, 0),
+  ('racing', 'Series', 'HandicapTracking', 'series', 'handicap_tracking', 10, 0),
+  ('racing', 'Series', 'Insignia', 'series', 'insignia', 11, 0),
+  ('racing', 'Series', 'MinEntries', 'series', 'min_entries', 12, 0),
+  ('racing', 'Series', 'RegCloseAfterRace', 'series', 'reg_close_after_race', 13, 0),
+  ('racing', 'Series', 'SpreadsheetID', 'series', 'spreadsheet_id', 14, 0),
+  ('racing', 'Series', 'RegStatus', 'series', 'reg_status', 15, 0),
+  ('racing', 'Series', 'EligibleStarters', 'series', 'eligible_starters', 16, 0),
+  ('racing', 'Series', 'SeriesWinner', 'series', 'series_winner', 17, 0),
+  ('racing', 'Series', 'RunnerUp', 'series', 'runner_up', 18, 0),
+  ('racing', 'Series', 'WinnerPoints', 'series', 'winner_points', 19, 0),
+  ('racing', 'Series', 'noticeimageid', 'series', 'notice_image_id', 20, 0),
+  ('racing', 'Series', 'NoticeTemplateJson', 'series', 'notice_template_json', 21, 0),
+  ('racing', 'Series', 'RosterMode', 'series', 'roster_mode', 22, 0),
+  ('racing', 'SeriesEntries', 'EntryID', 'series_entries', 'entry_id', 1, 1),
+  ('racing', 'SeriesEntries', 'SeriesID', 'series_entries', 'series_id', 2, 0),
+  ('racing', 'SeriesEntries', 'MemberID', 'series_entries', 'member_id', 3, 0),
+  ('racing', 'SeriesEntries', 'BoatID', 'series_entries', 'boat_id', 4, 0),
+  ('racing', 'SeriesEntries', 'StartingHandicap', 'series_entries', 'starting_handicap', 5, 0),
+  ('racing', 'SeriesEntries', 'CurrentHandicap', 'series_entries', 'current_handicap', 6, 0),
+  ('racing', 'SeriesEntries', 'SeriesPoints', 'series_entries', 'series_points', 7, 0),
+  ('racing', 'SeriesEntries', 'Status', 'series_entries', 'status', 8, 0),
+  ('racing', 'SeriesEntries', 'Season', 'series_entries', 'season', 9, 0),
+  ('racing', 'SeriesEntries', 'Timestamp', 'series_entries', 'timestamp', 10, 0),
+  ('racing', 'SeriesEntries', 'SeedOverride', 'series_entries', 'seed_override', 11, 0),
+  ('requests', 'AvgScrReq', 'Request ID', 'avg_score_requests', 'request_id', 1, 1),
+  ('requests', 'AvgScrReq', 'Timestamp', 'avg_score_requests', 'timestamp', 2, 0),
+  ('requests', 'AvgScrReq', 'Member Name', 'avg_score_requests', 'member_name', 3, 0),
+  ('requests', 'AvgScrReq', 'Member Email', 'avg_score_requests', 'member_email', 4, 0),
+  ('requests', 'AvgScrReq', 'BoatID', 'avg_score_requests', 'boat_id', 5, 0),
+  ('requests', 'AvgScrReq', 'EventID', 'avg_score_requests', 'event_id', 6, 0),
+  ('requests', 'AvgScrReq', 'Date', 'avg_score_requests', 'date', 7, 0),
+  ('requests', 'AvgScrReq', 'Class', 'avg_score_requests', 'class', 8, 0),
+  ('requests', 'AvgScrReq', 'Regatta Type', 'avg_score_requests', 'regatta_type', 9, 0),
+  ('requests', 'AvgScrReq', 'Event Name', 'avg_score_requests', 'event_name', 10, 0),
+  ('requests', 'AvgScrReq', 'Conflicting Regatta', 'avg_score_requests', 'conflicting_regatta', 11, 0),
+  ('requests', 'AvgScrReq', 'ConfRegID', 'avg_score_requests', 'conf_reg_id', 12, 0),
+  ('requests', 'AvgScrReq', 'Status', 'avg_score_requests', 'status', 13, 0),
+  ('requests', 'AvgScrReq', 'Rejected Reason', 'avg_score_requests', 'rejected_reason', 14, 0),
+  ('requests', 'AvgScrReq', 'Decision By', 'avg_score_requests', 'decision_by', 15, 0),
+  ('requests', 'AvgScrReq', 'Decision Date', 'avg_score_requests', 'decision_date', 16, 0),
+  ('requests', 'AvgScrReq', 'Email Sent', 'avg_score_requests', 'email_sent', 17, 0);

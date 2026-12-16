@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="racing">
+<title>Racing Management — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+/* RACING MANAGEMENT — conventions copied from notes.html */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-bottom:32px; }
+.stat-card { padding:20px 18px; text-align:center; display:flex; flex-direction:column; gap:5px; }
+.stat-card .stat-val { font-family:var(--font-display); font-size:32px; color:var(--foam); line-height:1; }
+.stat-card .stat-val.warn { color:#ffb347; }
+.stat-card .stat-val.accent { color:var(--signal); }
+.stat-card .stat-label { font-family:var(--font-data); font-size:10px; letter-spacing:.06em; color:var(--foam-dim); text-transform:uppercase; }
+
+.toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.toolbar .search-wrap { flex:1; min-width:220px; margin-bottom:0; }
+
+.glass-select {
+    appearance:none; -webkit-appearance:none;
+    background:rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a0b8c8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+    border:1px solid var(--glass-border); border-radius:8px; color:var(--foam);
+    font-family:var(--font-body,'Inter',sans-serif); font-size:12px; padding:5px 30px 5px 12px; cursor:pointer; min-width:120px;
+}
+.glass-select:focus { outline:none; border-color:var(--foam); }
+.glass-select option { background:#0f2535; color:var(--foam); }
+.glass-select.in-table { min-width:200px; }
+
+.tbl-wrap { max-height:480px; overflow:auto; border-radius:10px; border:1px solid var(--glass-border); }
+table.rm-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.rm-table th { position:sticky; top:0; background:var(--ocean-mid); text-align:left; padding:8px 10px; font-family:var(--font-data);
+    font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--foam-dim); border-bottom:1px solid var(--glass-border); }
+.rm-table td { padding:8px 10px; border-bottom:1px solid var(--glass-border); color:var(--foam); vertical-align:middle; }
+.rm-table tr:last-child td { border-bottom:none; }
+.rm-table tr.clickable { cursor:pointer; }
+.rm-table tr.clickable:hover td { background:rgba(255,255,255,.04); }
+.rm-table tr.archived td { opacity:.55; }
+.row-actions { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+.mini-btn { padding:3px 9px !important; font-size:11px !important; }
+.sub { font-size:11px; color:var(--foam-dim); }
+
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:1000; align-items:center; justify-content:center; padding:20px; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--ocean-mid); border:1px solid var(--glass-border); border-radius:16px; width:100%; max-width:860px;
+    max-height:90vh; overflow-y:auto; padding:28px; display:flex; flex-direction:column; gap:20px; }
+.modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.modal-header h3 { font-size:18px; color:var(--foam); }
+.modal-close { background:none; border:none; color:var(--foam-dim); cursor:pointer; padding:4px; font-size:20px; }
+.modal-close:hover { color:var(--foam); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-row.triple { grid-template-columns:1fr 1fr 1fr; }
+.form-row.full { grid-template-columns:1fr; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-group label { font-family:var(--font-data); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--foam-dim); }
+.form-group input, .form-group select, .form-group textarea {
+    background:rgba(255,255,255,.06); border:1px solid var(--glass-border); border-radius:8px; color:var(--foam);
+    font-family:var(--font-body,'Inter',sans-serif); font-size:13px; padding:8px 12px; width:100%; box-sizing:border-box; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline:none; border-color:var(--foam); }
+.form-group select option { background:var(--ocean-mid); }
+.form-group textarea { resize:vertical; min-height:60px; }
+.modal-footer { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding-top:4px; align-items:center; }
+.modal-status { font-size:12px; display:none; margin-right:auto; }
+.modal-status.visible { display:block; }
+.modal-status.success { color:var(--glow); }
+.modal-status.error { color:#ff6b6b; }
+
+.box { border:1px solid var(--glass-border); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.box h4 { font-size:12px; color:var(--foam-dim); font-family:var(--font-data); letter-spacing:.05em; text-transform:uppercase; margin:0; }
+
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.06); border:1px solid var(--glass-border);
+    border-radius:999px; padding:4px 12px; font-size:12px; color:var(--foam); cursor:pointer; user-select:none; }
+.chip input { width:auto; margin:0; }
+.chip.on { background:rgba(94,234,212,.15); border-color:rgba(94,234,212,.4); }
+
+.spec-head, .spec-row { display:grid; grid-template-columns:28px 130px 70px 70px 1fr 112px; gap:8px; align-items:center; }
+.spec-head { font-family:var(--font-data); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--foam-dim); }
+.spec-row input, .spec-row select { background:rgba(255,255,255,.06); border:1px solid var(--glass-border); border-radius:8px; color:var(--foam);
+    font-size:12.5px; padding:6px 8px; width:100%; box-sizing:border-box; }
+.spec-row select option { background:var(--ocean-mid); }
+.spec-n { color:var(--foam-dim); font-size:12px; text-align:center; }
+.spec-ctl { display:flex; gap:4px; justify-content:flex-end; }
+.spec-ctl button { background:rgba(255,255,255,.07); border:1px solid var(--glass-border); border-radius:6px; color:var(--foam); cursor:pointer; padding:3px 8px; font-size:12px; }
+.spec-ctl button:hover { background:rgba(255,255,255,.14); }
+.spec-ctl button.rm:hover { color:#ff6b6b; }
+.ro .spec-ctl, .ro .add-spec { display:none !important; }
+
+.preview { display:flex; flex-wrap:wrap; gap:6px; }
+.pv { font-size:11px; padding:3px 9px; border-radius:6px; border:1px solid var(--glass-border); color:var(--foam); }
+.pv.scratch { background:rgba(96,165,250,.12); border-color:rgba(96,165,250,.3); }
+.pv.round_robin { background:rgba(94,234,212,.12); border-color:rgba(94,234,212,.35); }
+.pv.knockout { background:rgba(255,106,61,.12); border-color:rgba(255,106,61,.35); }
+.pv.handicap { background:rgba(255,179,71,.12); border-color:rgba(255,179,71,.35); }
+
+.cell-in { background:rgba(255,255,255,.06); border:1px solid var(--glass-border); border-radius:8px; color:var(--foam); font-size:12.5px; padding:5px 8px; width:64px; box-sizing:border-box; }
+.cell-in:disabled { opacity:.6; }
+.spinner { display:inline-block; width:18px; height:18px; border:2px solid rgba(255,255,255,.15); border-top-color:var(--foam);
+    border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.spinner-row td { text-align:center; color:var(--foam-dim); font-size:12px; padding:24px; }
+@media (max-width:700px){ .form-row,.form-row.triple{grid-template-columns:1fr;} .spec-head{display:none;} .spec-row{grid-template-columns:28px 1fr 70px 70px;} .spec-row .sp-config,.spec-row .spec-ctl{grid-column:2 / -1;} }
+</style>
+</head>
+<body>
+<div id="nav-placeholder"></div>
+<main class="container">
+
+    <div class="admin-header">
+        <div class="admin-title-group"><h1>Racing Management Console</h1></div>
+        <a href="admin.html" class="btn btn-ghost" style="flex-shrink:0;">Back to Dashboard</a>
+    </div>
+
+    <!-- Stats -->
+    <section class="stats-grid">
+        <div class="glass stat-card"><div class="stat-val" id="stat-formats">—</div><div class="stat-label">Formats</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-active">—</div><div class="stat-label">Active</div></div>
+        <div class="glass stat-card"><div class="stat-val accent" id="stat-inuse">—</div><div class="stat-label">In Use</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-specs">—</div><div class="stat-label">Race Specs</div></div>
+        <div class="glass stat-card"><div class="stat-val warn" id="stat-unassigned">—</div><div class="stat-label">Series Without Format</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-series">—</div><div class="stat-label">Series Open for Entry</div></div>
+    </section>
+
+    <!-- FORMATS -->
+    <div class="section-head">
+        <h2>Racing Formats</h2>
+        <p>A format is a template of races. Click a row to edit its race specs, scoring and valid classes.</p>
+    </div>
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title-left"><span class="dot"></span><h3>Formats</h3></div></div>
+        <div class="tab-content active">
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search" size="8"></i>
+                    <input class="search-input" id="fmtSearch" placeholder="Search formats…">
+                </div>
+                <select class="glass-select" id="fmtFilter">
+                    <option value="active">Active</option>
+                    <option value="archived">Archived</option>
+                    <option value="all">All</option>
+                </select>
+                <button class="btn btn-ghost" id="refreshBtn" style="padding:5px 12px;font-size:11px;">Refresh</button>
+                <button class="btn btn-ghost ro-hide" id="seedBtn" style="padding:5px 12px;font-size:11px;display:none;">Seed default formats</button>
+                <button class="btn btn-primary ro-hide" id="newFmtBtn" style="padding:5px 14px;font-size:12px;">+ New Format</button>
+            </div>
+            <div class="tbl-wrap">
+                <table class="rm-table">
+                    <thead><tr><th>Name / Description</th><th>Format</th><th>Races</th><th>Scoring</th><th>Classes</th><th>Series</th><th>Status</th></tr></thead>
+                    <tbody id="fmtBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="fmtEmpty" style="display:none;">No formats found.</div>
+        </div>
+    </div>
+
+    <!-- CLASSES -->
+    <div class="section-head">
+        <h2>Classes</h2>
+        <p>Boat classes, their coordinator, restrictions and base handicap.</p>
+    </div>
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title-left"><span class="dot"></span><h3>Classes</h3></div></div>
+        <div class="tab-content active">
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search" size="8"></i>
+                    <input class="search-input" id="clsSearch" placeholder="Search classes…">
+                </div>
+                <span class="modal-status" id="clsStatus"></span>
+                <button class="btn btn-primary ro-hide" id="newClsBtn" style="padding:5px 14px;font-size:12px;">+ New Class</button>
+            </div>
+            <div class="tbl-wrap">
+                <table class="rm-table">
+                    <thead><tr><th>Insignia</th><th>ID</th><th>Name</th><th>Coordinator</th><th>Restrictions</th><th>Handicap</th><th>Series</th><th></th></tr></thead>
+                    <tbody id="clsBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="clsEmpty" style="display:none;">No classes found.</div>
+        </div>
+    </div>
+
+    <!-- ARYA LOOKUPS -->
+    <div class="section-head">
+        <h2>ARYA</h2>
+        <p>The mySailingResults (ARYA) classes and event types that Classes and Series can be linked to. Add, change or remove them here; they come from ARYA's setup for the club.</p>
+    </div>
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title-left"><span class="dot"></span><h3>ARYA Classes</h3></div></div>
+        <div class="tab-content active">
+            <div class="toolbar">
+                <span class="modal-status" id="aryaClsStatus"></span>
+                <input class="search-input" id="acCode" placeholder="Code e.g. SOL" style="width:110px" maxlength="20">
+                <input class="search-input" id="acId" placeholder="class_id" style="width:90px" inputmode="numeric">
+                <input class="search-input" id="acName" placeholder="Class name" style="width:200px">
+                <button class="btn btn-primary ro-hide" id="acSave" style="padding:5px 14px;font-size:12px;">Add class</button>
+                <button class="btn btn-ghost ro-hide" id="acClear" style="padding:5px 12px;font-size:12px;display:none;">Cancel edit</button>
+            </div>
+            <div class="tbl-wrap"><table class="rm-table">
+                <thead><tr><th>Code</th><th>class_id</th><th>Class</th><th>Used by</th><th></th></tr></thead>
+                <tbody id="acBody"></tbody></table></div>
+        </div>
+    </div>
+    <div class="panel" style="margin-top:28px;">
+        <div class="panel-header"><div class="panel-title-left"><span class="dot"></span><h3>ARYA Event Types</h3></div></div>
+        <div class="tab-content active">
+            <div class="toolbar">
+                <span class="modal-status" id="aryaTypeStatus"></span>
+                <input class="search-input" id="atId" placeholder="event_type_id" style="width:110px" inputmode="numeric">
+                <input class="search-input" id="atName" placeholder="Event type e.g. Club Racing (SCR)" style="width:260px">
+                <button class="btn btn-primary ro-hide" id="atSave" style="padding:5px 14px;font-size:12px;">Add event type</button>
+                <button class="btn btn-ghost ro-hide" id="atClear" style="padding:5px 12px;font-size:12px;display:none;">Cancel edit</button>
+            </div>
+            <div class="tbl-wrap"><table class="rm-table">
+                <thead><tr><th>event_type_id</th><th>Event type</th><th>Used by</th><th></th></tr></thead>
+                <tbody id="atBody"></tbody></table></div>
+        </div>
+    </div>
+
+    <!-- SERIES SETUP (CRUD) -->
+    <div class="section-head">
+        <h2>Series Setup</h2>
+        <p>Create and maintain series: name, allowed class, coordinator, format, entry type and handicap tracking. Registration and closing settings are in the Series table below.</p>
+    </div>
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title-left"><span class="dot"></span><h3>Series Setup</h3></div></div>
+        <div class="tab-content active">
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search" size="8"></i>
+                    <input class="search-input" id="rgSearch" placeholder="Search series…">
+                </div>
+                <span class="modal-status" id="rgStatus"></span>
+                <button class="btn btn-primary ro-hide" id="newRgBtn" style="padding:5px 14px;font-size:12px;">+ New Series</button>
+            </div>
+            <div class="tbl-wrap">
+                <table class="rm-table">
+                    <thead><tr><th>ID</th><th>Series Name</th><th>Coordinator</th><th>Allowed Classes</th><th>WeekofMonth</th><th>Time</th><th>Format</th></tr></thead>                  
+                    <tbody id="rgBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="rgEmpty" style="display:none;">No series found.</div>
+        </div>
+    </div>
+
+    <!-- SERIES -->
+    <div class="section-head">
+        <h2>Series</h2>
+        <p>Entry, registration and handicap settings per series. Series that need entry are registered before they start; registration closes after the chosen race. Confirm once enough boats have entered, then freeze the field to fix the eligible starters.</p>
+    </div>
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title-left"><span class="dot"></span><h3>Series</h3></div></div>
+        <div class="tab-content active">
+            <div class="toolbar">
+                <select class="glass-select" id="serFilter">
+                    <option value="all">All series</option>
+                    <option value="required">Entry required</option>
+                    <option value="noformat">Without a format</option>
+                </select>
+                <span class="modal-status" id="serStatus"></span>
+            </div>
+            <div class="tbl-wrap">
+                <table class="rm-table">
+                    <thead><tr><th>Series</th><th>Format</th><th>Entry required</th><th>Entry by</th><th>Handicap tracking</th><th>Min entries</th><th>Close after race</th><th>Entries</th><th>Closes</th><th>Status</th><th></th></tr></thead>
+                    <tbody id="serBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="serEmpty" style="display:none;">No series found.</div>
+        </div>
+    </div>
+
+    <!-- ENTRIES MODAL -->
+    <div class="modal-overlay" id="entModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="entTitle">Entries</h3>
+                <button class="modal-close" id="entClose" title="Close">✕</button>
+            </div>
+            <div class="sub" id="entSummary"></div>
+            <div class="tbl-wrap">
+                <table class="rm-table">
+                    <thead><tr><th>Member</th><th>Boat</th><th>Handicap</th><th>Entered</th><th>Status</th><th></th></tr></thead>
+                    <tbody id="entBody"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer"><span class="modal-status" id="entStatus"></span><button class="btn btn-ghost" id="entDone">Close</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="clsModal">
+        <div class="modal" style="max-width:560px;">
+            <div class="modal-header"><h3 id="clsTitle">New Class</h3><button class="modal-close" id="clsClose">✕</button></div>
+            <div class="form-row">
+                <div class="form-group"><label>Class ID *</label><input type="text" id="cID" placeholder="e.g. DF95"></div>
+                <div class="form-group"><label>Name *</label><input type="text" id="cName"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Coordinator</label><select id="cCoord"></select></div>
+                <div class="form-group"><label>Restrictions</label>
+                    <select id="cRestr"></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Handicap</label><input type="text" id="cHcap" placeholder="e.g. 180 or 100 + 1 lap"></div>
+                <div class="form-group"><label>Insignia (Drive file ID or SVG)</label><input type="text" id="cInsig"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>ARYA Class</label><select id="cAryaCode"></select></div>
+            </div>
+            <div class="modal-footer">
+                <span class="modal-status" id="clsModalStatus"></span>
+                <button class="btn btn-ghost" id="clsCancel">Close</button>
+                <button class="btn btn-primary ro-hide" id="clsSave">Save Class</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="rgModal">
+        <div class="modal" style="max-width:640px;">
+            <div class="modal-header"><h3 id="rgTitle">New Series</h3><button class="modal-close" id="rgClose">✕</button></div>
+            <div class="form-row">
+                <div class="form-group"><label>ID *</label><input type="text" id="gID" placeholder="e.g. S7"></div>
+                <div class="form-group"><label>Series name *</label><input type="text" id="gName"></div>
+            </div>
+            <div class="form-row triple">
+                <div class="form-group"><label>Allowed Classes</label><select id="gClass"></select></div>
+                <div class="form-group"><label>Coordinator</label><select id="gCoord"></select></div>
+                <div class="form-group"><label>Racing format</label><select id="gFmt"></select></div>
+            </div>
+            <div class="form-row triple">
+                <div class="form-group"><label>Week of month</label><input type="text" id="gWeek" placeholder="e.g. 2 or 2,4"></div>
+                <div class="form-group"><label>Time</label><select id="gTime"><option value="">—</option><option>AM</option><option>PM</option></select></div>
+                <div class="form-group"><label>Entry Type</label><select id="gEntryType"><option value="Member">Member</option><option value="Boat">Boat</option></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>ARYA event type</label><select id="gAryaType"></select></div>
+                <div class="form-group"><label>ARYA_Ranking (blank = not sent)</label><input type="text" id="gAryaRank" placeholder="leave blank unless ARYA ranks this series"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Handicap Tracking</label>
+                        <select id="gHcapTrack">
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Entry Required</label>
+                        <select id="gEntryRequired">
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <span class="modal-status" id="rgModalStatus"></span>
+                <button class="btn btn-ghost" id="rgCancel">Close</button>
+                <button class="btn btn-primary ro-hide" id="rgSave">Save Series</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORMAT MODAL -->
+    <div class="modal-overlay" id="fmtModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">New Format</h3>
+                <button class="modal-close" id="modalClose" title="Close">✕</button>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group"><label>Name *</label><input type="text" id="fName" placeholder="e.g. IOM Racing"></div>
+                <div class="form-group"><label>Scoring system</label><select id="fScoring"></select></div>
+            </div>
+            <div class="form-row full">
+                <div class="form-group"><label>Description</label><textarea id="fDesc" placeholder="Optional"></textarea></div>
+            </div>
+            <div class="form-row triple">
+                <div class="form-group"><label>Discards</label>
+                    <select id="fDiscMode"><option value="std">Standard (4, 8, 16, 24, +8)</option><option value="none">None</option><option value="custom">Custom</option></select></div>
+                <div class="form-group" id="fThreshWrap"><label>Drop after races</label><input id="fThresh" placeholder="e.g. 4,8"></div>
+                <div class="form-group"><label>Status</label>
+                    <select id="fActive"><option value="true">Active</option><option value="false">Archived</option></select>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group"><label>Participation weighting</label>
+                    <select id="fPart"><option value="">Off</option><option value="participation">Participation — points = (competitors ÷ eligible starters) × (eligible − position + 1)</option></select>
+                    <span class="sub">Needs Entry required on the series. Forces high-point scoring.</span></div>
+            </div>
+            <div class="box" id="ptsBox" style="display:none;">
+                <h4>Points preview</h4>
+                <div class="form-row">
+                    <div class="form-group"><label>Eligible starters</label><input type="number" id="pvE" min="1" max="60" value="10"></div>
+                    <div class="form-group"><label>Competitors in race</label><input type="number" id="pvC" min="1" max="60" value="8"></div>
+                </div>
+                <div class="preview" id="ptsRows"></div>
+                <span class="sub">Competitors = finishers + DNS. DNS, DNF and DSQ score 0. Multiplied by each spec's weight.</span>
+            </div>
+
+            <div class="box">
+                <h4>Valid classes <span class="sub" style="text-transform:none;">(none ticked = any class)</span></h4>
+                <div class="chips" id="classChips"></div>
+            </div>
+
+            <div class="box" id="specBox">
+                <h4>Race specs</h4>
+                <div class="spec-head"><span>#</span><span>Type</span><span>Count</span><span>Weight</span><span>Config (JSON, optional)</span><span></span></div>
+                <div id="specRows" style="display:flex;flex-direction:column;gap:8px;"></div>
+                <div><button class="btn btn-ghost add-spec" id="addSpecBtn" style="padding:5px 12px;font-size:11px;">+ Add race spec</button></div>
+            </div>
+
+            <div class="box">
+                <h4>Preview — <span id="pvTotal">0</span> races</h4>
+                <div class="preview" id="preview"></div>
+            </div>
+
+            <div class="modal-footer">
+                <span class="modal-status" id="modalStatus"></span>
+                <button class="btn btn-ghost" id="modalCancel">Close</button>
+                <button class="btn btn-primary ro-hide" id="modalSave">Save Format</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="auditLog-placeholder"></div>
+
+    <footer><div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div></footer>
+</main>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script src="auditLog.js"></script>
+<script src="racingScores.js"></script>    <!--  includes racingScores. -->
+<script>
+/* ============ CONFIG ============ */
+const R = DOMAIN.racing;                        // RacingFormats, RaceSpecs
+const D = DOMAIN.members;                       // sheets live in the members spreadsheet
+// Add a new race type here (and its scorer on the results side) — no schema change needed.
+const RACE_TYPES = [
+    { v: "scratch",  l: "Scratch",  cfg: "" },
+    { v: "handicap", l: "Handicap", cfg: '{"method":"start_offset"}' },
+    { v: "round_robin", l: "Round Robin", cfg: '{"cycles":1,"win":10,"lose":0,"tiebreak":"head_to_head"}' },
+    { v: "knockout",    l: "Knockout",    cfg: '{"advance":8,"seeding":"round_robin","win":10,"lose":0}' }
+];
+const MATCH_TYPES = ["round_robin", "knockout"];   // pairwise types: count/weight don't apply (round robin cycles live in config)
+const isMatch = t => MATCH_TYPES.includes(t);
+const SCORING = [{ v: "low_point", l: "Low point" }, { v: "high_point", l: "High point" }];
+const _u = JSON.parse(localStorage.getItem("SMMC_USER") || "{}");
+const CAN_WRITE = ["editor", "admin"].includes(_u.role);
+const IS_ADMIN  = _u.role === "admin";
+
+/* ============ STATE ============ */
+let formats = [], specs = [], series = [], classes = [], entries = [], events = [], guestRegs = [], members = [], boats = [];
+const SEASON = (() => { const d = new Date(), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${String(y + 1).slice(2)}`; })();
+let editingId = null, modalSpecs = [], removedSpecs = [];
+
+/* ============ HELPERS ============ */
+const $ = id => document.getElementById(id);
+function gv(row, ...keys) {
+    for (const k of keys) {
+        const m = Object.keys(row).find(r => r.toLowerCase().trim() === k.toLowerCase());
+        if (m && row[m] !== undefined) return String(row[m]).trim();
+    }
+    return "";
+}
+const isTrue   = v => v === true || String(v).toUpperCase() === "TRUE";
+const isActive = r => { const a = gv(r, "active"); return a === "" || isTrue(a); };
+const uid = p => p + "-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+const hasMatch = fid => !!fid && specs.some(s => gv(s, "formatId") === fid && gv(s, "raceType") === "round_robin" && isActive(s));
+const typeLabel = v => (RACE_TYPES.find(t => t.v === v) || { l: v }).l;
+const splitIds = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+function status(el, msg, type) { el.textContent = msg; el.className = `modal-status visible ${type}`; }
+
+function specsFor(fid, includeInactive = false) {
+    return specs.filter(s => gv(s, "formatId") === fid && (includeInactive || isActive(s)))
+                .sort((a, b) => Number(gv(a, "sequence")) - Number(gv(b, "sequence")));
+}
+function usageFor(fid) { return series.filter(r => gv(r, "FormatID") === fid).length; }
+const isParticipation = f => /particip/i.test(gv(f, "WeightingFormat")) || isTrue(gv(f, "WeightingFormat"));
+function summary(list) {
+    if (!list.length) return "—";
+    return list.map(s => isMatch(gv(s, "raceType")) ? typeLabel(gv(s, "raceType")) : `${gv(s, "count")}× ${typeLabel(gv(s, "raceType"))}`).join(" + ");
+}
+function totalRaces(list) { return list.reduce((n, s) => n + (Number(gv(s, "count")) || 0), 0); }
+function className(id) {
+    const c = classes.find(c => gv(c, "ClassID") === id);
+    return c ? (gv(c, "ClassName") || id) : id;
+}
+
+function discardUi(raw) {
+    if (!String(raw || "").trim()) return { mode: "std", t: "" };
+    const r = parseDiscardRule(raw);
+    return r.thresholds.length ? { mode: "custom", t: r.thresholds.join(",") } : { mode: "none", t: "" };
+}
+
+function syncDisc() { $("fThreshWrap").style.display = $("fDiscMode").value === "custom" ? "" : "none"; }
+
+/* ============ ARYA reference lists (class codes, race types) ============ */
+let aryaClasses = [], aryaTypes = [];
+async function loadAryaCodes() {
+    try { const r = await gw({ action: "aryaCodes" }); aryaClasses = r.classes || []; aryaTypes = r.raceTypes || []; }
+    catch (_) { /* the editors still work; the lists are just empty */ }
+    renderAryaTables();
+}
+let acEditing = null, atEditing = null;
+function renderAryaTables() {
+    const del = CAN_WRITE ? (act, k, used) => `<button class="btn btn-ghost ro-hide" data-act="${act}" data-k="${escapeHtml(k)}" ${used ? 'disabled title="In use - change those first"' : ""} style="padding:2px 10px;font-size:11px;">Delete</button>` : "";
+    $("acBody").innerHTML = aryaClasses.map(a => `<tr data-k="${escapeHtml(a.code)}" style="cursor:pointer"><td><strong>${escapeHtml(a.code)}</strong></td><td>${a.id}</td><td>${escapeHtml(a.name)}</td><td>${a.used ? a.used + " class(es)" : '<span class="sub">—</span>'}</td><td>${del("acDel", a.code, a.used)}</td></tr>`).join("")
+        || `<tr><td colspan="5" class="sub">No ARYA classes yet.</td></tr>`;
+    $("atBody").innerHTML = aryaTypes.map(t => `<tr data-k="${t.id}" style="cursor:pointer"><td>${t.id}</td><td><strong>${escapeHtml(t.name)}</strong></td><td>${t.used ? t.used + " series" : '<span class="sub">—</span>'}</td><td>${del("atDel", t.id, t.used)}</td></tr>`).join("")
+        || `<tr><td colspan="4" class="sub">No ARYA event types yet.</td></tr>`;
+}
+function acReset() { acEditing = null; $("acCode").value = $("acId").value = $("acName").value = ""; $("acCode").disabled = false; $("acSave").textContent = "Add class"; $("acClear").style.display = "none"; }
+function atReset() { atEditing = null; $("atId").value = $("atName").value = ""; $("atId").disabled = false; $("atSave").textContent = "Add event type"; $("atClear").style.display = "none"; }
+async function aryaCall(payload, st, done) {
+    try { await gw(payload); status(st, "Saved.", "success"); done(); await loadAryaCodes(); }
+    catch (e) { status(st, e.message, "error"); }
+}
+$("acBody").addEventListener("click", async e => {
+    const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+    const code = tr.dataset.k, b = e.target.closest("button[data-act]");
+    if (b) { if (!confirm(`Remove ARYA class ${code}?`)) return; return aryaCall({ action: "aryaDeleteClass", code }, $("aryaClsStatus"), acReset); }
+    const a = aryaClasses.find(x => x.code === code); if (!a || !CAN_WRITE) return;
+    acEditing = code; $("acCode").value = a.code; $("acCode").disabled = true; $("acId").value = a.id; $("acName").value = a.name;
+    $("acSave").textContent = "Save class"; $("acClear").style.display = "";
+});
+$("acSave").onclick = () => aryaCall({ action: "aryaSaveClass", mode: acEditing ? "edit" : "add", code: $("acCode").value, classId: $("acId").value, name: $("acName").value }, $("aryaClsStatus"), acReset);
+$("acClear").onclick = acReset;
+$("atBody").addEventListener("click", async e => {
+    const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+    const id = tr.dataset.k, b = e.target.closest("button[data-act]"), t = aryaTypes.find(x => String(x.id) === id);
+    if (b) { if (!confirm(`Remove ARYA event type "${t ? t.name : id}"?`)) return; return aryaCall({ action: "aryaDeleteRaceType", eventTypeId: id }, $("aryaTypeStatus"), atReset); }
+    if (!t || !CAN_WRITE) return;
+    atEditing = id; $("atId").value = t.id; $("atId").disabled = true; $("atName").value = t.name;
+    $("atSave").textContent = "Save event type"; $("atClear").style.display = "";
+});
+$("atSave").onclick = () => aryaCall({ action: "aryaSaveRaceType", mode: atEditing ? "edit" : "add", eventTypeId: $("atId").value, name: $("atName").value }, $("aryaTypeStatus"), atReset);
+$("atClear").onclick = atReset;
+function fillAryaClass(cid) {   // cid = the ARYA class_id stored on the class
+    const code = String(cid ?? "").trim(), known = aryaClasses.some(a => String(a.id) === code);
+    $("cAryaCode").innerHTML = `<option value="">— None —</option>` + aryaClasses.map(a =>
+        `<option value="${a.id}" ${String(a.id) === code ? "selected" : ""}>${escapeHtml(a.name)}</option>`).join("")
+        + (code && !known ? `<option value="${escapeHtml(code)}" selected>(removed ARYA class)</option>` : "");
+}
+function fillAryaSeries(type, rank) {
+    const t = String(type ?? "").trim(), known = aryaTypes.some(a => String(a.id) === t);
+    $("gAryaType").innerHTML = `<option value="">— None (use the default rule) —</option>` + aryaTypes.map(a =>
+        `<option value="${a.id}" ${String(a.id) === t ? "selected" : ""}>${escapeHtml(a.name)}</option>`).join("")
+        + (t && !known ? `<option value="${escapeHtml(t)}" selected>${escapeHtml(t)} (not in ARYA list)</option>` : "");
+    $("gAryaRank").value = rank || "";
+}
+
+/* ============ LOAD ============ */
+async function loadAll() {
+    loadAryaCodes();
+    $("fmtBody").innerHTML = `<tr class="spinner-row"><td colspan="8"><span class="spinner"></span> Loading formats…</td></tr>`;
+    $("serBody").innerHTML = `<tr class="spinner-row"><td colspan="11"><span class="spinner"></span> Loading series…</td></tr>`;
+    ["formats", "active", "inuse", "specs", "unassigned", "series"].forEach(k => $("stat-" + k).innerHTML = `<span class="spinner"></span>`);
+    try {
+        [formats, specs, series, classes, entries, events, guestRegs, members, boats] = await Promise.all([
+            fetchSheet(R, "RacingFormats"), fetchSheet(R, "RaceSpecs"),
+            fetchSheet(R, "Series"), fetchSheet(D, "Classes").catch(() => []),
+            fetchSheet(R, "SeriesEntries").catch(() => []),
+            fetchSheet(DOMAIN.calendar, "Event Data").catch(() => []),
+            fetchSheet(DOMAIN.results, "GuestRegistrations").catch(() => []),
+            fetchSheet(D, "Members").catch(() => []),
+            fetchSheet(D, "ClassMembers").catch(() => [])
+        ]);
+        formats = formats.filter(f => gv(f, "formatId"));
+        specs = specs.filter(s => gv(s, "specId"));
+        series = series.filter(r => gv(r, "ID"));
+        classes = classes.filter(c => gv(c, "ClassID"));
+    } catch (e) {
+        $("fmtBody").innerHTML = `<tr class="spinner-row"><td colspan="8" style="color:#ff6b6b;">Failed to load: ${escapeHtml(e.message)}</td></tr>`;
+        return;
+    }
+    renderAll();
+}
+
+function renderAll() { renderStats(); renderFormats(); renderClasses(); renderRegList(); renderSeries(); if ($("seedBtn")) $("seedBtn").style.display = (!formats.length && CAN_WRITE) ? "" : "none"; if (window.lucide) lucide.createIcons(); }
+
+function renderStats() {
+    const act = formats.filter(isActive);
+    $("stat-formats").textContent = formats.length;
+    $("stat-active").textContent = act.length;
+    $("stat-inuse").textContent = formats.filter(f => usageFor(gv(f, "formatId")) > 0).length;
+    $("stat-specs").textContent = specs.filter(isActive).length;
+    $("stat-unassigned").textContent = series.filter(r => !gv(r, "formatId")).length;
+    $("stat-series").textContent = series.filter(r => isTrue(gv(r, "EntryRequired")) && ["Open", "Confirmed", ""].includes(gv(r, "RegStatus"))).length;
+}
+
+/* ============ FORMATS TABLE ============ */
+function renderFormats() {
+    const q = $("fmtSearch").value.trim().toLowerCase(), flt = $("fmtFilter").value;
+    const rows = formats.filter(f => {
+        if (flt === "active" && !isActive(f)) return false;
+        if (flt === "archived" && isActive(f)) return false;
+        return !q || (gv(f, "name") + " " + gv(f, "description")).toLowerCase().includes(q);
+    });
+    $("fmtBody").innerHTML = rows.map(f => {
+        const id = gv(f, "formatId"), sp = specsFor(id), used = usageFor(id), act = isActive(f);
+        const cls = splitIds(gv(f, "allowedClassIds"));
+        return `<tr class="clickable ${act ? "" : "archived"}" data-id="${escapeHtml(id)}">
+            <td><strong>${escapeHtml(gv(f, "name"))}</strong><div class="sub">${escapeHtml(gv(f, "description"))}</div></td>
+            <td>${escapeHtml(summary(sp))}</td>
+            <td>${totalRaces(sp)}</td>
+            <td>${escapeHtml((SCORING.find(s => s.v === gv(f, "scoringSystem")) || { l: gv(f, "scoringSystem") || "—" }).l)}</td>
+            <td>${cls.length ? escapeHtml(cls.map(className).join(", ")) : '<span class="sub">Any</span>'}</td>
+            <td>${used ? `<span class="badge badge-affiliate">${used} series</span>` : '<span class="sub">—</span>'}</td>
+            <td><span class="badge ${act ? "badge-full" : "badge-default"}">${act ? "Active" : "Archived"}</span></td>
+            <td><div class="row-actions ro-hide">
+                <button class="btn btn-ghost mini-btn" data-act="clone" title="Clone"><i class="inline-icon" data-lucide="copy-plus"></i></button>
+                <button class="btn btn-ghost mini-btn" data-act="archive" title="${act ? "Archive" : "Restore"}"><i class="inline-icon" data-lucide="${act ? "archive" : "archive-restore"}"></i></button>
+                ${IS_ADMIN ? `<button class="btn btn-ghost mini-btn" data-act="delete" ${used ? 'disabled title="In use"' : 'title="Delete"'}><i class="inline-icon" data-lucide="trash"></i></button>` : ""}
+            </div></td></tr>`;
+    }).join("");
+    $("fmtEmpty").style.display = rows.length ? "none" : "block";
+    if (!CAN_WRITE) document.querySelectorAll("#fmtBody .ro-hide").forEach(e => e.remove());
+    if (window.lucide) lucide.createIcons();
+}
+
+$("fmtBody").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    const id = tr.dataset.id, btn = e.target.closest("button[data-act]");
+    if (!btn) return openModal(id);
+    e.stopPropagation();
+    ({ clone: cloneFormat, archive: toggleArchive, delete: deleteFormat })[btn.dataset.act](id, btn);
+});
+["fmtSearch", "fmtFilter"].forEach(i => $(i).addEventListener("input", renderFormats));
+$("refreshBtn").addEventListener("click", loadAll);
+
+/* ============ FORMAT ACTIONS ============ */
+async function toggleArchive(id, btn) {
+    const f = formats.find(f => gv(f, "formatId") === id), act = isActive(f), used = usageFor(id);
+    if (act && used && !confirm(`"${gv(f, "name")}" is used by ${used} series. Archive anyway? Those series keep it.`)) return;
+    btn.disabled = true;
+    try { await updateSheet(R, "RacingFormats", id, { active: !act }); refreshSoon(); }
+    catch (err) { alert("Failed: " + err.message); btn.disabled = false; }
+}
+
+async function cloneFormat(id, btn) {
+    const f = formats.find(f => gv(f, "formatId") === id);
+    btn.disabled = true;
+    try {
+        const nid = uid("FMT");
+        await batchWrite([{ op: "append", domain: R, sheet: "RacingFormats", rowData: {
+            formatId: nid, name: gv(f, "name") + " (copy)", description: gv(f, "description"),
+            scoringSystem: gv(f, "scoringSystem"), discardsRule: gv(f, "discardsRule"),
+            allowedClassIds: gv(f, "allowedClassIds"), active: true,
+            WeightingFormat: gv(f, "WeightingFormat")
+        } }, ...specsFor(id).map(s => ({ op: "append", domain: R, sheet: "RaceSpecs", rowData: specRow(uid("SPC"), nid, s) }))]);
+        refreshSoon();
+    } catch (err) { alert("Clone failed: " + err.message); }
+    btn.disabled = false;
+}
+const specRow = (specId, fid, s) => ({
+    specId, formatId: fid, sequence: gv(s, "sequence"), raceType: gv(s, "raceType"),
+    count: gv(s, "count"), weight: gv(s, "weight") || 1, configJson: gv(s, "configJson"), active: true
+});
+
+async function deleteFormat(id, btn) {
+    if (usageFor(id)) return alert("This format is used by series. Reassign them first.");
+    if (!confirm("Permanently delete this format and its race specs?")) return;
+    btn.disabled = true;
+    try {
+        await batchWrite([...specsFor(id, true).map(s => ({ op: "delete", domain: R, sheet: "RaceSpecs", hexKey: gv(s, "specId") })),
+                          { op: "delete", domain: R, sheet: "RacingFormats", hexKey: id }]);
+        refreshSoon();
+    } catch (err) { alert("Delete failed: " + err.message); btn.disabled = false; }
+}
+
+async function seedDefaults() {
+    if (!confirm("Create the Scratch, Handicap and IOM Racing formats?")) return;
+    const defs = [
+        ["FMT-SCRATCH",  "Scratch",    "Result = finishing positions",             [["scratch", 1]]],
+        ["FMT-HANDICAP", "Handicap",   "Start signal + handicap; result = finishing position", [["handicap", 1]]],
+        ["FMT-IOM",      "IOM Racing", "2 scratch races then 5 handicap races",    [["scratch", 2], ["handicap", 5]]]
+    ];
+    $("seedBtn").disabled = true;
+    try {
+        const ops = [];
+        for (const [id, name, description, list] of defs) {
+            ops.push({ op: "append", domain: R, sheet: "RacingFormats", rowData: { formatId: id, name, description, scoringSystem: "low_point", discardsRule: "", allowedClassIds: "", active: true, WeightingFormat: "" } });
+            let n = 1;
+            for (const [raceType, count] of list)
+                ops.push({ op: "append", domain: R, sheet: "RaceSpecs", rowData: { specId: `SPC-${id.slice(4)}-${n}`, formatId: id, sequence: n++, raceType, count, weight: 1,
+                    configJson: (RACE_TYPES.find(t => t.v === raceType) || {}).cfg || "", active: true } });
+        }
+        await batchWrite(ops);
+        refreshSoon();
+    } catch (err) { alert("Seed failed: " + err.message); }
+    $("seedBtn").disabled = false;
+}
+$("seedBtn").addEventListener("click", seedDefaults);
+
+async function refresh() { await loadAll(); if (window.AuditLog) AuditLog.load(); }   // audit refresh is non-blocking
+// After a save: show the result now and reload data in the background instead of making the user wait.
+function refreshSoon(then) { refresh().then(then).catch(e => console.warn("Refresh failed:", e)); }
+
+/* ============ SERIES SETUP (CRUD) ============ */
+let editingRgId = null;
+
+function renderRegList() {
+    const q = $("rgSearch").value.trim().toLowerCase();
+    const rows = series.filter(r => !q || (gv(r, "ID") + " " + gv(r, "SeriesName") + " " + gv(r, "Coordinator") + " " + gv(r, "AllowedClasses")).toLowerCase().includes(q));
+    $("rgBody").innerHTML = rows.map(r => {
+        const id = gv(r, "ID"), fid = gv(r, "FormatID"), f = formats.find(f => gv(f, "formatId") === fid);
+        const used = entries.some(e => gv(e, "SeriesID") === id);
+        return `<tr class="clickable" data-id="${escapeHtml(id)}">
+            <td>${escapeHtml(id)}</td><td><strong>${escapeHtml(gv(r, "SeriesName"))}</strong></td>
+            <td>${escapeHtml(gv(r, "Coordinator")) || '<span class="sub">—</span>'}</td>
+            <td>${escapeHtml(gv(r, "AllowedClasses"))}</td>
+            <td>${escapeHtml(gv(r, "WeekofMonth")) || "—"}</td><td>${escapeHtml(gv(r, "Time")) || "—"}</td>
+            <td>${f ? escapeHtml(gv(f, "name")) : '<span class="sub">—</span>'}</td>
+            <td><div class="row-actions">${IS_ADMIN ? `<button class="btn btn-ghost mini-btn" data-act="delete" ${used ? 'disabled title="Has entries"' : 'title="Delete"'}><i class="inline-icon" data-lucide="trash"></i></button>` : ""}</div></td></tr>`;
+    }).join("");
+    $("rgEmpty").style.display = rows.length ? "none" : "block";
+    if (window.lucide) lucide.createIcons();
+}
+
+function openRgModal(id) {
+    editingRgId = id || null;
+    const r = id ? series.find(r => gv(r, "ID") === id) : null;
+    $("rgTitle").textContent = r ? (CAN_WRITE ? "Edit Series" : "View Series") : "New Series";
+    
+    const nextNum = Math.max(0, ...series.map(x => parseInt(gv(x, "ID").replace(/\D/g, "")) || 0)) + 1;
+    $("gID").value = r ? id : "S" + nextNum; 
+    $("gID").disabled = !!r || !CAN_WRITE;   
+    
+    $("gName").value = r ? gv(r, "SeriesName") : "";
+    
+    // Stored as the class NAME (as on ClassMembers / the Series sheet, e.g. "Soling"); a blank value = mixed fleet.
+    const cls = r ? gv(r, "AllowedClasses") : "";
+    const known = classes.find(c => [gv(c, "ClassName"), gv(c, "ClassID")].some(x => x && x.toLowerCase() === cls.toLowerCase()));
+    $("gClass").innerHTML = `<option value="">Mixed fleet (General)</option>` + classes.map(c => {
+        const v = gv(c, "ClassName") || gv(c, "ClassID"); return `<option value="${escapeHtml(v)}" ${known === c ? "selected" : ""}>${escapeHtml(v)}</option>`; }).join("")
+        + (cls && !known ? `<option value="${escapeHtml(cls)}" selected>${escapeHtml(cls)}</option>` : "");
+        
+    const coord = r ? gv(r, "Coordinator") : "";
+    const names = [...new Set((members || []).filter(isActive).map(m => gv(m, "MemberName")).filter(Boolean))].sort();
+    if (coord && !names.includes(coord)) names.push(coord);
+    $("gCoord").innerHTML = `<option value="">— None —</option>` + names.map(n => `<option value="${escapeHtml(n)}" ${n === coord ? "selected" : ""}>${escapeHtml(n)}</option>`).join("");
+
+    $("gWeek").value = r ? gv(r, "WeekofMonth") : "";
+    $("gTime").value = r ? gv(r, "Time") : "";
+    const fid = r ? gv(r, "FormatID") : "";
+    $("gFmt").innerHTML = `<option value="">— None —</option>` + formats.filter(f => isActive(f) || gv(f, "formatId") === fid)
+        .map(f => `<option value="${escapeHtml(gv(f, "formatId"))}" ${gv(f, "formatId") === fid ? "selected" : ""}>${escapeHtml(gv(f, "name"))}</option>`).join("");
+        
+    fillAryaSeries(r ? gv(r, "ARYA_Race_Type") : "", r ? gv(r, "ARYA_Ranking") : "");
+    $("gEntryType").value = r && /boat/i.test(gv(r, "EntryType")) ? "Boat" : "Member";
+    $("gHcapTrack").value = r && /^(series|true)$/i.test(gv(r, "HandicapTracking")) ? "true" : "false";
+    $("gEntryRequired").value =
+        r ? (String(gv(r, "EntryRequired")).toLowerCase() === "true"
+            ? "true"
+            : "false")
+        : "false";
+    $("rgModalStatus").className = "modal-status";
+    ["gName", "gClass", "gCoord", "gWeek", "gTime", "gFmt", "gEntryType", "gHcapTrack", "gEntryRequired", "gAryaType", "gAryaRank"].forEach(i => { if($(i)) $(i).disabled = !CAN_WRITE; });
+    
+    $("rgModal").classList.add("open");
+}
+
+const closeRgModal = () => $("rgModal").classList.remove("open");
+
+async function saveRegatta() {
+    const id = $("gID").value.trim(), name = $("gName").value.trim(), cls = $("gClass").value, wk = $("gWeek").value.replace(/\s/g, ""), st = $("rgModalStatus");
+    
+    if (!id || !name) return status(st, "ID and name are required.", "error");
+    if (/\s/.test(id)) return status(st, "ID can't contain spaces.", "error");
+    if (!editingRgId && series.some(r => gv(r, "ID").toLowerCase() === id.toLowerCase())) return status(st, "ID already exists.", "error");
+    if (wk && !/^[1-5](,[1-5])*$/.test(wk)) return status(st, "Week of month must be 1–5, e.g. 2 or 2,4.", "error");
+    
+    const data = {
+        ID: id,
+        SeriesName: name,
+        AllowedClasses: cls,                 // class name; blank = mixed fleet
+        Coordinator: $("gCoord").value,
+        WeekofMonth: wk,
+        Time: $("gTime").value,
+        FormatID: $("gFmt").value,
+        EntryType: $("gEntryType").value.trim(),
+        HandicapTracking: $("gHcapTrack").value === "true" ? "Series" : "",       // "Series" = handicaps tracked in SeriesEntries
+        EntryRequired: $("gEntryRequired").value === "true",
+        ARYA_Race_Type: $("gAryaType").value,
+        ARYA_Ranking: $("gAryaRank").value.trim()      // blank = the ranking field is left out of what is sent to ARYA
+    };
+    
+    const btn = $("rgSave"); btn.disabled = true;
+    try {
+        if (editingRgId) await updateSheet(R, "Series", editingRgId, data);
+        else await appendSheet(R, "Series", data);
+        status(st, "Series saved.", "success");
+        refreshSoon(); setTimeout(closeRgModal, 700);
+    } catch (e) { status(st, "Error saving: " + e.message, "error"); }
+    finally { btn.disabled = false; }
+}
+
+$("rgBody").addEventListener("click", async e => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    const id = tr.dataset.id, btn = e.target.closest("button[data-act]");
+    if (!btn) return openRgModal(id);
+    if (!confirm(`Permanently delete series ${id}? Calendar events and results that reference it will be orphaned.`)) return;
+    btn.disabled = true;
+    try { await deleteRow(R, "Series", id); refreshSoon(); }
+    catch (err) { status($("rgStatus"), "Delete failed: " + err.message, "error"); btn.disabled = false; }
+});
+$("rgSearch").addEventListener("input", renderRegList);
+$("newRgBtn").addEventListener("click", () => openRgModal(null));
+["rgClose", "rgCancel"].forEach(i => $(i).addEventListener("click", closeRgModal));
+$("rgModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeRgModal(); });
+$("rgSave").addEventListener("click", saveRegatta);
+$("fDiscMode").addEventListener("change", syncDisc);
+
+/* ============ MODAL ============ */
+function openModal(id) {
+    try {
+        editingId = id || null; removedSpecs = [];
+        const f = id ? formats.find(f => gv(f, "formatId") === id) : null;
+        $("modalTitle").textContent = f ? (CAN_WRITE ? "Edit Format" : "View Format") : "New Format";
+        $("fScoring").innerHTML = SCORING.map(s => `<option value="${s.v}">${s.l}</option>`).join("");
+        $("fName").value = f ? gv(f, "name") : "";
+        $("fDesc").value = f ? gv(f, "description") : "";
+        $("fScoring").value = f ? (gv(f, "scoringSystem") || "low_point") : "low_point";
+        const d = discardUi(f ? gv(f, "discardsRule") : "");
+        $("fDiscMode").value = d.mode; $("fThresh").value = d.t; syncDisc();
+        $("fActive").value = f ? String(isActive(f)) : "true";
+        $("fPart").value = f && isParticipation(f) ? "participation" : "";
+        
+        const allowed = f ? splitIds(gv(f, "allowedClassIds")) : [];
+        $("classChips").innerHTML = (classes || []).map(c => {
+            const cid = gv(c, "ClassID"), on = allowed.includes(cid);
+            return `<label class="chip ${on ? "on" : ""}"><input type="checkbox" value="${escapeHtml(cid)}" ${on ? "checked" : ""}> ${escapeHtml(gv(c, "ClassName") || cid)}</label>`;
+        }).join("") || '<span class="sub">No classes found.</span>';
+
+        modalSpecs = f ? specsFor(id).map(s => ({ 
+            specId: gv(s, "specId"), 
+            raceType: gv(s, "raceType"), 
+            count: gv(s, "count"),
+            weight: gv(s, "weight") || "1", 
+            config: gv(s, "configJson") 
+        })) : [newSpec("scratch")];
+
+        renderSpecRows();
+        $("modalStatus").className = "modal-status";
+        $("fmtModal").classList.toggle("ro", !CAN_WRITE);
+        $("fmtModal").querySelectorAll("input,select,textarea").forEach(el => el.disabled = !CAN_WRITE);
+        
+        syncPart();
+        $("fmtModal").classList.add("open");
+    } catch (err) {
+        console.error("Error opening format modal:", err);
+        alert("Could not open format modal: " + err.message);
+    }
+}
+
+
+function closeModal() { $("fmtModal").classList.remove("open"); }
+const newSpec = t => ({ specId: "", raceType: t, count: 1, weight: "1", config: (RACE_TYPES.find(x => x.v === t) || {}).cfg || "" });
+
+function renderSpecRows() {
+    $("specRows").innerHTML = modalSpecs.map((s, i) => `
+        <div class="spec-row" data-i="${i}">
+            <span class="spec-n">${i + 1}</span>
+            <select class="sp-type">${RACE_TYPES.map(t => `<option value="${t.v}" ${t.v === s.raceType ? "selected" : ""}>${t.l}</option>`).join("")}</select>
+            <input class="sp-count" type="number" min="1" max="50" value="${isMatch(s.raceType) ? 1 : escapeHtml(s.count)}" ${isMatch(s.raceType) ? "disabled" : ""}>
+            <input class="sp-weight" type="number" min="0" step="0.1" value="${isMatch(s.raceType) ? 1 : escapeHtml(s.weight)}" ${isMatch(s.raceType) ? "disabled" : ""}>
+            <input class="sp-config" type="text" placeholder='{"method":"start_offset"}' value="${escapeHtml(s.config)}">
+            <div class="spec-ctl">
+                <button data-m="up" title="Move up">↑</button><button data-m="down" title="Move down">↓</button><button data-m="rm" class="rm" title="Remove">✕</button>
+            </div>
+        </div>`).join("");
+    renderPreview();
+}
+$("specRows").addEventListener("input", e => {
+    const row = e.target.closest(".spec-row"); if (!row) return;
+    const s = modalSpecs[+row.dataset.i];
+    if (e.target.classList.contains("sp-count")) s.count = e.target.value;
+    if (e.target.classList.contains("sp-weight")) s.weight = e.target.value;
+    if (e.target.classList.contains("sp-config")) s.config = e.target.value;
+    renderPreview();
+});
+$("specRows").addEventListener("change", e => {
+    if (!e.target.classList.contains("sp-type")) return;
+    const s = modalSpecs[+e.target.closest(".spec-row").dataset.i];
+    s.raceType = e.target.value; s.config = (RACE_TYPES.find(t => t.v === s.raceType) || {}).cfg || "";
+    renderSpecRows();
+});
+$("specRows").addEventListener("click", e => {
+    const b = e.target.closest("button[data-m]"); if (!b) return;
+    const i = +b.closest(".spec-row").dataset.i, m = b.dataset.m;
+    if (m === "rm") { const [r] = modalSpecs.splice(i, 1); if (r.specId) removedSpecs.push(r.specId); }
+    if (m === "up" && i > 0) [modalSpecs[i - 1], modalSpecs[i]] = [modalSpecs[i], modalSpecs[i - 1]];
+    if (m === "down" && i < modalSpecs.length - 1) [modalSpecs[i + 1], modalSpecs[i]] = [modalSpecs[i], modalSpecs[i + 1]];
+    renderSpecRows();
+});
+$("addSpecBtn").addEventListener("click", () => { modalSpecs.push(newSpec("handicap")); renderSpecRows(); });
+$("classChips").addEventListener("change", e => e.target.closest(".chip").classList.toggle("on", e.target.checked));
+
+function renderPreview() {
+    let n = 0, html = "";
+    modalSpecs.forEach(s => { for (let k = 0; k < (isMatch(s.raceType) ? 1 : (parseInt(s.count) || 0)); k++) html += `<span class="pv ${escapeHtml(s.raceType)}">R${++n} ${escapeHtml(typeLabel(s.raceType))}</span>`; });
+    $("preview").innerHTML = html || '<span class="sub">No races defined.</span>';
+    $("pvTotal").textContent = n;
+}
+
+/* ============ SAVE ============ */
+function matchSpecError(s, i) {
+    let c = {}; try { c = s.config.trim() ? JSON.parse(s.config) : {}; } catch { return `Spec ${i + 1}: config is not valid JSON.`; }
+    if (s.raceType === "round_robin" && c.cycles != null && ![1, 2].includes(c.cycles)) return `Spec ${i + 1}: cycles must be 1 or 2.`;
+    if (s.raceType === "knockout") {
+        if (!modalSpecs.slice(0, i).some(x => x.raceType === "round_robin")) return `Spec ${i + 1}: a knockout must come after a round robin.`;
+        if (!(Number.isInteger(c.advance) && c.advance >= 2 && c.advance <= 32)) return `Spec ${i + 1}: config "advance" must be a whole number from 2 to 32.`;
+    }
+    return null;
+}
+function validate() {
+    const name = $("fName").value.trim();
+    if (!name) return "Name is required.";
+    if (formats.some(f => gv(f, "formatId") !== editingId && isActive(f) && gv(f, "name").toLowerCase() === name.toLowerCase())) return "An active format with this name already exists.";
+    if ($("fDiscMode").value === "custom" && !parseDiscardRule(JSON.stringify({thresholds: $("fThresh").value.split(",")})).thresholds.length)
+        return "Enter at least one race count, e.g. 4,8.";
+    for (const [i, s] of modalSpecs.entries()) {
+        if (isMatch(s.raceType)) { const m = matchSpecError(s, i); if (m) return m; continue; }
+        const c = Number(s.count);
+        if (!Number.isInteger(c) || c < 1 || c > 50) return `Spec ${i + 1}: count must be a whole number from 1 to 50.`;
+        if (!(Number(s.weight) >= 0) || s.weight === "") return `Spec ${i + 1}: weight must be 0 or more.`;
+        if (s.config.trim()) { try { JSON.parse(s.config); } catch { return `Spec ${i + 1}: config is not valid JSON.`; } }
+    }
+    return null;
+}
+
+async function saveFormat() {
+    const err = validate(); if (err) return status($("modalStatus"), err, "error");
+    const btn = $("modalSave"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Saving…`;
+    try {
+        const fid = editingId || uid("FMT");
+        const mode = $("fDiscMode").value;
+        const th = $("fThresh").value.split(",").map(Number).filter(n => n > 0);
+        const fdata = {
+            formatId: fid, name: $("fName").value.trim(), description: $("fDesc").value.trim(),
+            scoringSystem: $("fScoring").value,
+            discardsRule: mode === "std" ? "" : JSON.stringify({ thresholds: mode === "none" ? [] : th }),
+            allowedClassIds: [...document.querySelectorAll("#classChips input:checked")].map(i => i.value).join(","),
+            active: $("fActive").value === "true",
+            WeightingFormat: $("fPart").value
+        };
+
+        const ops = [editingId ? { op: "update", domain: R, sheet: "RacingFormats", hexKey: fid, updates: fdata }
+                               : { op: "append", domain: R, sheet: "RacingFormats", rowData: fdata }];
+        for (const [i, s] of modalSpecs.entries()) {
+            const sd = { specId: s.specId || uid("SPC"), formatId: fid, sequence: i + 1, raceType: s.raceType,
+                count: isMatch(s.raceType) ? 1 : Number(s.count), weight: isMatch(s.raceType) ? 1 : Number(s.weight), configJson: s.config.trim(), active: true };
+            ops.push(s.specId ? { op: "update", domain: R, sheet: "RaceSpecs", hexKey: s.specId, updates: sd }
+                              : { op: "append", domain: R, sheet: "RaceSpecs", rowData: sd });
+        }
+        for (const sid of removedSpecs) ops.push({ op: "update", domain: R, sheet: "RaceSpecs", hexKey: sid, updates: { active: false } });   // soft-remove (editors lack delete rights)
+        await batchWrite(ops);                                 // one request instead of one per row
+
+        status($("modalStatus"), "Format saved.", "success");
+        refreshSoon();
+        setTimeout(closeModal, 700);
+    } catch (e) { status($("modalStatus"), "Error saving: " + e.message, "error"); }
+    finally { btn.disabled = false; btn.textContent = "Save Format"; }
+}
+$("modalSave").addEventListener("click", saveFormat);
+$("newFmtBtn").addEventListener("click", () => openModal(null));
+["modalClose", "modalCancel"].forEach(i => $(i).addEventListener("click", closeModal));
+$("fmtModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeModal(); });
+
+/* ============ PARTICIPATION WEIGHTING ============ */
+function syncPart() {
+    const on = $("fPart").value === "participation";
+    if (on) $("fScoring").value = "high_point";
+    $("fScoring").disabled = on || !CAN_WRITE;
+    $("ptsBox").style.display = on ? "" : "none";
+    renderPoints();
+}
+
+function renderPoints() {
+    const E = parseInt($("pvE").value) || 0, C = parseInt($("pvC").value) || 0;
+    let html = "";
+    if (typeof RacingScoring !== "undefined" && RacingScoring.points) {
+        for (let p = 1; p <= Math.min(C, 20); p++) {
+            html += `<span class="pv">P${p}: ${RacingScoring.points({ position: p, competitors: C, eligible: E })}</span>`;
+        }
+    } else {
+        html = '<span class="sub">Scoring preview unavailable (racingScores.js missing).</span>';
+    }
+    $("ptsRows").innerHTML = html || '<span class="sub">Enter eligible starters and competitors.</span>';
+}
+$("fPart").addEventListener("change", syncPart);
+["pvE", "pvC"].forEach(i => $(i).addEventListener("input", renderPoints));
+
+/* ============ SERIES: format, entry, registration ============ */
+function parseDate(v) {
+    const s = String(v || "").trim(); if (!s) return null;
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    const d = new Date(s.replace(/\//g, "-")); return isNaN(d) ? null : d;
+}
+const ymd = d => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+const fmtDay = d => d.toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
+
+// Event dates of a series this season (Event Data rows carry the SeriesID)
+function seriesDates(s) {
+    const id = gv(s, "ID"), y = parseInt(SEASON), start = new Date(y, 6, 1), end = new Date(y + 1, 6, 1);
+    return events.filter(o => gv(o, "SeriesID") === id)
+        .map(o => parseDate(gv(o, "Date"))).filter(d => d && d >= start && d < end).sort((a, b) => a - b);
+}
+function seriesInfo(s) {
+    const id = gv(s, "ID"), after = parseInt(gv(s, "RegCloseAfterRace"), 10) || 3, st = gv(s, "RegStatus") || "Open";
+    const ev = seriesDates(s);
+    let closes = null; if (ev.length >= after) { closes = new Date(ev[after - 1]); closes.setHours(23, 59, 59, 999); }
+    const list = entries.filter(e => gv(e, "SeriesID") === id && gv(e, "Season") === SEASON && gv(e, "Status"));
+    const entered = list.filter(e => gv(e, "Status").toLowerCase() === "entered");
+
+    // Guests registered (Results > Guest Registration) for events of this series, counted once each
+    const days = new Set(ev.map(ymd)), allowed = splitIds(gv(s, "AllowedClasses")).map(c => c.toLowerCase()), seen = new Set(), guests = [];
+    guestRegs.forEach(g => {
+        if (["cancelled", "withdrawn"].includes(gv(g, "Status").toLowerCase())) return;
+        const d = parseDate(gv(g, "EventDate"));
+        if (!d || !days.has(ymd(d))) return;
+        if (allowed.length && !allowed.includes(gv(g, "RaceClass").toLowerCase())) return;
+        const k = (gv(g, "CompetitorName") + "|" + gv(g, "SailNo")).toLowerCase();
+        if (!seen.has(k)) { seen.add(k); guests.push(g); }
+    });
+    return { id, after, st, closes, list, entered, guests, min: parseInt(gv(s, "MinEntries"), 10) || 0, ended: !!closes && new Date() > closes };
+}
+
+function renderSeries() {
+    const flt = $("serFilter").value;
+    const rows = series.filter(r => flt === "all" || (flt === "required" ? isTrue(gv(r, "EntryRequired")) : !gv(r, "FormatID")));
+    $("serBody").innerHTML = rows.map(r => {
+        const req = isTrue(gv(r, "EntryRequired")), i = seriesInfo(r), dis = CAN_WRITE ? "" : "disabled", cur = gv(r, "FormatID");
+        const opts = formats.filter(f => isActive(f) || gv(f, "formatId") === cur);
+        const stBadge = !req ? '<span class="sub">—</span>'
+            : `<span class="badge ${{ Open: "badge-affiliate", Confirmed: "badge-full", Closed: "badge-default", Cancelled: "badge-expired" }[i.st] || "badge-default"}">${escapeHtml(i.st)}</span>`
+              + (i.ended && ["Open", "Confirmed"].includes(i.st) ? ' <span class="badge badge-expired">Window ended</span>' : "");
+        const ok = i.entered.length >= i.min;
+        const btns = !req || !CAN_WRITE ? "" : `
+            ${i.st === "Open" ? '<button class="btn btn-ghost mini-btn" data-s="confirm">Confirm</button>' : ""}
+            ${["Open", "Confirmed"].includes(i.st) ? '<button class="btn btn-ghost mini-btn" data-s="sync" title="Write the current members + guests total to EligibleStarters so scoring can use it">Update field</button><button class="btn btn-ghost mini-btn" data-s="freeze">Freeze field</button>' : ""}
+            ${["Closed", "Cancelled", "Confirmed"].includes(i.st) ? '<button class="btn btn-ghost mini-btn" data-s="reopen">Reopen</button>' : ""}
+            ${i.st !== "Cancelled" ? '<button class="btn btn-ghost mini-btn" data-s="cancel">Cancel</button>' : ""}`;
+        const allowedNames = splitIds(gv(r, "AllowedClasses")).join(", ") || "Mixed fleet";
+        const isBoat = /boat/i.test(gv(r, "EntryType")), tracked = /^(series|true)$/i.test(gv(r, "HandicapTracking"));
+        return `<tr data-id="${escapeHtml(i.id)}">
+            <td><strong>${escapeHtml(gv(r, "SeriesName"))}</strong><div class="sub">${escapeHtml(i.id)} · ${escapeHtml(allowedNames)}</div></td>
+            <td><select class="glass-select in-table ser-fmt" ${dis}><option value="">— None —</option>
+                ${opts.map(f => `<option value="${escapeHtml(gv(f, "formatId"))}" ${gv(f, "formatId") === cur ? "selected" : ""}>${escapeHtml(gv(f, "name"))}${isActive(f) ? "" : " (archived)"}</option>`).join("")}</select></td>
+            <td><input type="checkbox" class="ser-req" ${req ? "checked" : ""} ${dis}></td>
+            <td><select class="glass-select ser-type" ${dis}><option value="Member" ${isBoat ? "" : "selected"}>Member</option><option value="Boat" ${isBoat ? "selected" : ""}>Boat</option></select></td>
+            <td><select class="glass-select ser-hcap" ${dis}><option value="">None</option><option value="Series" ${tracked ? "selected" : ""}>Series</option></select></td>
+            <td>${req ? `<input type="number" class="cell-in ser-min" min="0" max="60" value="${i.min || ""}" ${dis}>` : ""}</td>
+            <td>${req ? `<input type="number" class="cell-in ser-after" min="1" max="30" value="${i.after}" ${dis}>` : ""}</td>
+            <td>${req ? `${i.entered.length}${i.min ? " / " + i.min : ""}${i.guests.length ? ` + ${i.guests.length} guest${i.guests.length > 1 ? "s" : ""}` : ""} <span class="badge ${ok ? "badge-full" : "badge-expired"}">${ok ? "Go" : "Below min"}</span>
+                ${gv(r, "EligibleStarters") ? `<div class="sub">${escapeHtml(gv(r, "EligibleStarters"))} eligible starters</div>` : ""}` : ""}</td>
+            <td>${req ? (i.closes ? fmtDay(i.closes) : '<span class="sub">No calendar dates</span>') : ""}</td>
+            <td>${stBadge}</td>
+            <td><div class="row-actions">${hasMatch(cur) ? `<a class="btn btn-ghost mini-btn" href="matchRacing.html?series=${encodeURIComponent(i.id)}">Matches</a>` : ""}${req ? '<button class="btn btn-ghost mini-btn" data-s="entries">Entries</button>' : ""}${btns}</div></td></tr>`;
+    }).join("");
+    $("serEmpty").style.display = rows.length ? "none" : "block";
+}
+$("serFilter").addEventListener("change", renderSeries);
+
+function classAllowed(s, fid) {                 // is each of the series' classes valid for the format?
+    const f = formats.find(f => gv(f, "formatId") === fid), allowed = splitIds(f && gv(f, "allowedClassIds"));
+    if (!allowed.length) return true;
+    return splitIds(gv(s, "AllowedClasses")).every(name => {
+        const c = classes.find(c => [gv(c, "ClassID"), gv(c, "ClassName")].some(x => x && x.toLowerCase() === name.toLowerCase()));
+        return !c || allowed.includes(gv(c, "ClassID"));
+    });
+}
+async function saveSeries(id, fields, msg) {
+    try { await updateSheet(R, "Series", id, fields); status($("serStatus"), msg || `${id} updated.`, "success"); refreshSoon(); }
+    catch (err) { status($("serStatus"), "Failed: " + err.message, "error"); renderSeries(); }
+}
+$("serBody").addEventListener("change", e => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    const id = tr.dataset.id, s = series.find(r => gv(r, "ID") === id), c = e.target.classList;
+    if (c.contains("ser-fmt")) {
+        if (e.target.value && !classAllowed(s, e.target.value) && !confirm("This series' class is not in the format's valid classes. Assign anyway?")) return renderSeries();
+        saveSeries(id, { FormatID: e.target.value });
+    } else if (c.contains("ser-req")) {
+        saveSeries(id, e.target.checked ? { EntryRequired: true, RegStatus: gv(s, "RegStatus") || "Open", RegCloseAfterRace: gv(s, "RegCloseAfterRace") || 3 } : { EntryRequired: false });
+    } else if (c.contains("ser-type")) saveSeries(id, { EntryType: e.target.value });
+    else if (c.contains("ser-hcap")) saveSeries(id, { HandicapTracking: e.target.value });
+    else if (c.contains("ser-min")) saveSeries(id, { MinEntries: Math.max(0, parseInt(e.target.value) || 0) });
+    else if (c.contains("ser-after")) saveSeries(id, { RegCloseAfterRace: Math.max(1, parseInt(e.target.value) || 3) });
+});
+$("serBody").addEventListener("click", e => {
+    const b = e.target.closest("button[data-s]"); if (!b) return;
+    const id = b.closest("tr").dataset.id, s = series.find(r => gv(r, "ID") === id), i = seriesInfo(s), a = b.dataset.s;
+    const field = i.entered.length + i.guests.length;
+    if (a === "entries") return openEntries(id);
+    if (a === "confirm") {
+        if (i.entered.length < i.min && !confirm(`Only ${i.entered.length} of the minimum ${i.min} boats have entered. Confirm anyway?`)) return;
+        return saveSeries(id, { RegStatus: "Confirmed" }, `${id} confirmed.`);
+    }
+    if (a === "sync") return saveSeries(id, { EligibleStarters: field }, `${id}: eligible starters set to ${field} (provisional).`);
+    if (a === "freeze") {
+        if (!confirm(`Freeze the field at ${field} eligible starter(s) (${i.entered.length} members + ${i.guests.length} guests)? No further entries or withdrawals will be accepted.${i.ended ? "" : "\nThe registration window has not ended yet."}`)) return;
+        return saveSeries(id, { RegStatus: "Closed", EligibleStarters: field }, `${id}: field frozen at ${field}.`);
+    }
+    if (a === "reopen") {
+        if (!confirm("Reopen registration? Eligible starters will be cleared until the field is frozen again.")) return;
+        return saveSeries(id, { RegStatus: "Open", EligibleStarters: "" }, `${id} reopened.`);
+    }
+    if (a === "cancel" && confirm(`Cancel the "${gv(s, "SeriesName")}" series?`)) saveSeries(id, { RegStatus: "Cancelled" }, `${id} cancelled.`);
+});
+
+/* ---- entries modal (merged SeriesEntries: registration + handicaps) ---- */
+let entSeriesId = null;
+const memberName = id => { const m = members.find(m => gv(m, "MemberID", "memberId", "ID") === String(id)); return m ? gv(m, "MemberName", "Member") : String(id); };
+const boatLabel = id => { const b = boats.find(b => gv(b, "BoatID") === String(id)); return b ? `${gv(b, "Class")} #${gv(b, "SailNo")}` : String(id); };
+function openEntries(id) {
+    entSeriesId = id; renderEntries();
+    $("entStatus").className = "modal-status";
+    $("entModal").classList.add("open");
+}
+function renderEntries() {
+    const s = series.find(r => gv(r, "ID") === entSeriesId), i = seriesInfo(s), locked = i.st === "Closed";
+    $("entTitle").textContent = `${gv(s, "SeriesName")} — entries ${SEASON}`;
+    $("entSummary").textContent = `${i.entered.length} members entered${i.min ? ` of a minimum ${i.min}` : ""}, plus ${i.guests.length} registered guest(s). ${locked ? "Field is frozen; entries can't be changed here until the series is reopened." : ""}`;
+    $("entBody").innerHTML = i.list.map(e => {
+        const on = gv(e, "Status").toLowerCase() === "entered", t = new Date(gv(e, "Timestamp"));
+        const st = gv(e, "StartingHandicap"), cu = gv(e, "CurrentHandicap");
+        return `<tr><td>${escapeHtml(memberName(gv(e, "MemberID")))}</td><td>${escapeHtml(boatLabel(gv(e, "BoatID")))}</td>
+            <td>${st !== "" ? escapeHtml(st) : "—"}${cu !== "" && cu !== st ? ` → ${escapeHtml(cu)}` : ""}</td><td>${isNaN(t) ? "" : fmtDay(t)}</td>
+            <td><span class="badge ${on ? "badge-full" : "badge-default"}">${escapeHtml(gv(e, "Status"))}</span></td>
+            <td>${CAN_WRITE && !locked ? `<button class="btn btn-ghost mini-btn" data-e="${escapeHtml(gv(e, "EntryID"))}" data-to="${on ? "Withdrawn" : "Entered"}">${on ? "Withdraw" : "Reinstate"}</button>` : ""}</td></tr>`;
+    }).join("") + i.guests.map(g => `<tr><td>${escapeHtml(gv(g, "CompetitorName"))}<div class="sub">${escapeHtml(gv(g, "HomeClub"))}</div></td>
+            <td>${escapeHtml(gv(g, "RaceClass"))} #${escapeHtml(gv(g, "SailNo"))}</td><td>—</td><td>${escapeHtml(gv(g, "EventDate"))}</td>
+            <td><span class="badge badge-affiliate">Guest</span></td><td></td></tr>`).join("")
+        || `<tr class="spinner-row"><td colspan="6">No entries yet.</td></tr>`;
+}
+$("entBody").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-e]"); if (!b) return;
+    b.disabled = true;
+    try { await updateSheet(R, "SeriesEntries", b.dataset.e, { Status: b.dataset.to }); refreshSoon(renderEntries); }
+    catch (err) { status($("entStatus"), "Failed: " + err.message, "error"); b.disabled = false; }
+});
+["entClose", "entDone"].forEach(i => $(i).addEventListener("click", () => $("entModal").classList.remove("open")));
+$("entModal").addEventListener("click", e => { if (e.target === e.currentTarget) $("entModal").classList.remove("open"); });
+
+/* ============ CLASSES CRUD ============ */
+const RESTRICTIONS = ["One Design", "Closed Class", "Restricted Class", "Open Class"];
+let editingClsId = null;
+const clsRegattas = c => series.filter(r => splitIds(gv(r, "AllowedClasses")).some(a => [gv(c, "ClassID"), gv(c, "ClassName")].some(x => x && x.toLowerCase() === a.toLowerCase()))).length;
+
+function insigniaCell(v) {
+    if (!v) return '<span class="sub">—</span>';
+    if (v.startsWith("<svg")) return '<span class="sub">SVG</span>';
+    return `<img src="https://lh3.googleusercontent.com/d/${encodeURIComponent(v)}=w40" alt="" style="height:24px;border-radius:4px;">`;
+}
+function renderClasses() {
+    const q = $("clsSearch").value.trim().toLowerCase();
+    const rows = classes.filter(c => !q || (gv(c, "ClassID") + " " + gv(c, "ClassName") + " " + gv(c, "Coordinator")).toLowerCase().includes(q));
+    $("clsBody").innerHTML = rows.map(c => {
+        const id = gv(c, "ClassID"), used = clsRegattas(c);
+        return `<tr class="clickable" data-id="${escapeHtml(id)}">
+            <td>${insigniaCell(gv(c, "Insignia"))}</td><td>${escapeHtml(id)}</td><td><strong>${escapeHtml(gv(c, "ClassName"))}</strong></td>
+            <td>${escapeHtml(gv(c, "Coordinator")) || '<span class="sub">—</span>'}</td>
+            <td>${escapeHtml(gv(c, "Restrictions")) || '<span class="sub">—</span>'}</td>
+            <td>${escapeHtml(gv(c, "Handicap")) || '<span class="sub">—</span>'}</td>
+            <td>${used ? `<span class="badge badge-affiliate">${used}</span>` : '<span class="sub">—</span>'}</td>
+            <td><div class="row-actions">${IS_ADMIN ? `<button class="btn btn-ghost mini-btn" data-act="delete" ${used ? 'disabled title="Used by series"' : 'title="Delete"'}><i class="inline-icon" data-lucide="trash"></i></button>` : ""}</div></td></tr>`;
+    }).join("");
+    $("clsEmpty").style.display = rows.length ? "none" : "block";
+}
+function openClsModal(id) {
+    editingClsId = id || null;
+    const c = id ? classes.find(c => gv(c, "ClassID") === id) : null;
+    $("clsTitle").textContent = c ? (CAN_WRITE ? "Edit Class" : "View Class") : "New Class";
+    $("cID").value = c ? id : ""; $("cID").disabled = !!c || !CAN_WRITE;       // key is immutable
+    $("cName").value = c ? gv(c, "ClassName") : "";
+    const coord = c ? gv(c, "Coordinator") : "";
+    const names = [...new Set((members || []).filter(isActive).map(m => gv(m, "MemberName")).filter(Boolean))].sort();
+    if (coord && !names.includes(coord)) names.push(coord);
+    $("cCoord").innerHTML = `<option value="">— None —</option>` + names.map(n => `<option ${n === coord ? "selected" : ""}>${escapeHtml(n)}</option>`).join("");
+    const rs = c ? gv(c, "Restrictions") : "", rl = RESTRICTIONS.includes(rs) || !rs ? RESTRICTIONS : [...RESTRICTIONS, rs];
+    $("cRestr").innerHTML = `<option value="">— None —</option>` + rl.map(r => `<option ${r === rs ? "selected" : ""}>${escapeHtml(r)}</option>`).join("");
+    $("cHcap").value = c ? gv(c, "Handicap") : "";
+    $("cInsig").value = c ? gv(c, "Insignia") : "";
+    fillAryaClass(c ? gv(c, "ARYA_Class_ID") : "");
+    $("clsModalStatus").className = "modal-status";
+    ["cName", "cCoord", "cRestr", "cHcap", "cInsig", "cAryaCode"].forEach(i => $(i).disabled = !CAN_WRITE);
+    $("clsModal").classList.add("open");
+}
+const closeClsModal = () => $("clsModal").classList.remove("open");
+
+async function saveClass() {
+    const id = $("cID").value.trim(), name = $("cName").value.trim(), st = $("clsModalStatus");
+    if (!id || !name) return status(st, "Class ID and Name are required.", "error");
+    if (/\s|,/.test(id)) return status(st, "Class ID can't contain spaces or commas.", "error");
+    if (!editingClsId && classes.some(c => gv(c, "ClassID").toLowerCase() === id.toLowerCase())) return status(st, "Class ID already exists.", "error");
+    const data = { ClassID: id, ClassName: name, Coordinator: $("cCoord").value, Restrictions: $("cRestr").value,
+                   Handicap: $("cHcap").value.trim(), Insignia: $("cInsig").value.trim(), ARYA_Class_ID: $("cAryaCode").value };
+    const btn = $("clsSave"); btn.disabled = true;
+    try {
+        if (editingClsId) await updateSheet(D, "Classes", editingClsId, data); else await appendSheet(D, "Classes", data);
+        status(st, "Class saved.", "success");
+        refreshSoon(); setTimeout(closeClsModal, 700);
+    } catch (e) { status(st, "Error saving: " + e.message, "error"); }
+    finally { btn.disabled = false; }
+}
+
+$("clsBody").addEventListener("click", async e => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    const id = tr.dataset.id, btn = e.target.closest("button[data-act]");
+    if (!btn) return openClsModal(id);
+    const c = classes.find(c => gv(c, "ClassID") === id);
+    if (clsRegattas(c)) return alert("This class is used by series.");
+    if (!confirm(`Permanently delete class "${gv(c, "ClassName")}"?`)) return;
+    btn.disabled = true;
+    try { await deleteRow(D, "Classes", id); refreshSoon(); }
+    catch (err) { status($("clsStatus"), "Delete failed: " + err.message, "error"); btn.disabled = false; }
+});
+$("clsSearch").addEventListener("input", renderClasses);
+$("newClsBtn").addEventListener("click", () => openClsModal(null));
+["clsClose", "clsCancel"].forEach(i => $(i).addEventListener("click", closeClsModal));
+$("clsModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeClsModal(); });
+$("clsSave").addEventListener("click", saveClass);
+
+/* ============ INIT ============ */
+if (!CAN_WRITE) document.querySelectorAll(".ro-hide").forEach(e => e.remove());
+loadAll();
+if (window.lucide) lucide.createIcons();
+</script>
+<script>
+Promise.all([
+    fetch('nav.html').then(r => r.text()),
+    fetch('auditLog.html').then(r => r.text())
+]).then(([navHtml, auditHtml]) => {
+    document.getElementById('nav-placeholder').innerHTML = navHtml;
+    document.getElementById('auditLog-placeholder').innerHTML = auditHtml;
+    AuditLog.init();
+    Nav.init();
+    if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

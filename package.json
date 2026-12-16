@@ -1,20 +1,36 @@
 {
   "name": "smmc-app",
-  "version": "0.1.0",
+  "version": "0.30.0",
   "private": true,
   "description": "SMMC club system v2: Node + Express + SQLite, replacing Apps Script and Sheets",
   "type": "commonjs",
   "main": "src/server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "migrate": "node src/migrate.js",
-    "test": "node --test"
+    "test": "node --test",
+    "import": "node src/import/index.js",
+    "check-login": "node src/check-login.js",
+    "login": "node src/login-switch.js",
+    "sync-home": "node scripts/sync-home.js",
+    "check-scores": "node src/check-scores.js",
+    "rescore": "node src/rescore.js",
+    "engine:export": "node scripts/engine.js export",
+    "engine:check": "node scripts/engine.js check",
+    "arya:test": "node scripts/arya-test.js"
   },
   "dependencies": {
-    "better-sqlite3": "^11.7.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "better-sqlite3": "^13.2.0",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "google-auth-library": "^9.15.1",
+    "imapflow": "^2.15.0",
+    "mailparser": "^3.15.5",
+    "nodemailer": "^10.6.7"
   }
 }

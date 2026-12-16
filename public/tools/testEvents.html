@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>smmcApp - ARYA event tester</title>
+<style>
+ body{font:14px system-ui,sans-serif;margin:0;background:#f4f6f8;color:#1b2733}
+ header{background:#12355b;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+ header h1{font-size:16px;margin:0;flex:1}
+ main{padding:12px 16px}
+ input,select,button{font:inherit;padding:5px 8px;border:1px solid #b8c2cc;border-radius:5px;background:#fff}
+ button{cursor:pointer;background:#12355b;color:#fff;border-color:#12355b} button.alt{background:#fff;color:#12355b}
+ button:disabled{opacity:.5;cursor:default}
+ table{border-collapse:collapse;width:100%;background:#fff} th,td{padding:6px 8px;border-bottom:1px solid #e1e6eb;text-align:left}
+ th{background:#e8edf2;position:sticky;top:0} tr.ev:hover{background:#eef5ff;cursor:pointer}
+ .bd{position:fixed;inset:0;background:#0007;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px}
+ .bd.on{display:flex}
+ .md{background:#fff;border-radius:8px;width:min(980px,100%);padding:16px;box-shadow:0 8px 30px #0005}
+ .md h2{margin:0 0 10px;font-size:16px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px}
+ label{display:block;font-size:12px;color:#51606e} label input,label select{width:100%;box-sizing:border-box;margin-top:2px;color:#000}
+ label input[readonly]{background:#eef1f4}
+ .arya{margin:12px 0;padding:10px;background:#eef6ee;border:1px solid #b9d9b9;border-radius:6px}
+ .arya h3{margin:0 0 6px;font-size:13px} .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}
+ .kv b{display:block;font-size:11px;color:#51606e;font-weight:600} .kv span{font-family:ui-monospace,monospace}
+ .warn{color:#a40000} pre{background:#1b2733;color:#d7e3ee;padding:8px;border-radius:5px;overflow:auto;max-height:220px;margin:6px 0 0}
+ .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px} #msg{flex:1;min-width:200px}
+ .ok{color:#0a6b0a}.bad{color:#a40000}.wn{color:#9a6700}.mu{color:#7b8794}
+ body.rs .evonly{display:none} body:not(.rs) .rsonly{display:none}
+</style></head><body>
+<header><h1>ARYA event tester</h1>
+ <select id="mode"><option value="ev">Mode: Events</option><option value="rs">Mode: Results</option></select>
+ <input id="q" placeholder="Search events..." size="22">
+ <select id="fs"><option value="">All seasons</option></select>
+ <select id="fser"><option value="">All series</option></select>
+ <button class="alt" id="reload">Reload</button></header>
+<main><div id="who"></div>
+ <div class="bar" style="margin:0 0 8px"><button id="upSel">Upload Selected (0)</button>
+  <label class="evonly" style="display:flex;gap:6px;align-items:center;font-size:13px;color:#1b2733"><input type="checkbox" id="upDraft" checked style="width:auto"> Send as draft (not public)</label>
+  <label class="rsonly" style="display:flex;gap:6px;align-items:center;font-size:13px;color:#1b2733"><input type="checkbox" id="upResend" style="width:auto"> Also resend results already sent</label>
+  <span id="upMsg"></span></div>
+ <pre id="upLog" style="display:none"></pre>
+ <table><thead id="thead"></thead><tbody id="rows"></tbody></table></main>
+
+<div class="bd" id="bd"><div class="md">
+ <h2 id="mt">Event</h2>
+ <div class="grid evonly" id="flds"></div>
+ <div class="arya evonly"><h3>ARYA values</h3><div class="kv" id="av"></div>
+  <div id="pe" class="warn"></div>
+  <h3 style="margin-top:10px">ARYA payload - edit any field before sending (blank = left out)</h3>
+  <div class="grid" id="pf"></div>
+  <div style="margin-top:6px"><button class="alt" id="pReset">Reset to calculated values</button> <span id="pNote" style="font-size:12px;color:#51606e"></span></div></div>
+ <div class="arya rsonly"><h3>Results (ARYA results API)</h3>
+  <div class="kv" id="rinfo"><span>Open an event with processed results, then load the payload.</span></div>
+  <div id="rerr" class="warn"></div>
+  <label style="margin-top:6px">Results payload - edit before sending (event_id is always this event's ARYA Event ID)
+   <textarea id="rp" rows="9" style="width:100%;box-sizing:border-box;font:12px ui-monospace,monospace" spellcheck="false"></textarea></label>
+  <div class="bar"><button class="alt" id="rPrev">Load results payload</button><button id="rSend">Send results to ARYA</button><button class="alt" id="rClose">Close</button>
+   <span id="rmsg"></span></div>
+  <div style="font-size:12px;color:#51606e">ARYA only accepts results for a published, non-ranking club event. A draft event is refused (409). Each send replaces that event's results and adds an import record.</div>
+  <pre id="rresp">(nothing sent yet)</pre></div>
+ <div class="bar evonly">
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="draft" checked style="width:auto"> Send as draft (not public)</label>
+  <button id="save">Save changes</button><button id="send">Save &amp; send to ARYA</button>
+  <button class="alt" id="hide">Cancel &amp; hide on ARYA</button><button class="alt" id="close">Close</button>
+  <span id="msg"></span></div>
+ <h3 class="evonly" style="margin:12px 0 0;font-size:13px">ARYA response</h3><pre class="evonly" id="resp">(nothing sent yet)</pre>
+</div></div>
+
+<script>
+const TOKEN = localStorage.getItem("SMMC_TOKEN");
+if (!TOKEN) location.replace("/Home/login.html?next=" + encodeURIComponent(location.pathname));
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function gw(p) {
+  const r = await fetch("/gateway", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ ...p, token: TOKEN }) });
+  const j = await r.json().catch(() => ({ error: "Bad response (" + r.status + ")" }));
+  if (r.status === 401) location.replace("/Home/login.html?next=" + encodeURIComponent(location.pathname));
+  return j;
+}
+let EV = [], CLS = [], SER = [], cur = null, curHdr = [];
+const ro = ["HexKey", "Calendar Synced", "ARYA_Event_ID"];
+let SEL = new Set();
+const dateF = ["Date", "Rescheduled Date"];
+
+async function load() {
+  const [e, c, s] = await Promise.all([
+    gw({ action: "fetch", domain: "calendar", sheet: "Event Data" }), gw({ action: "fetch", domain: "members", sheet: "Classes" }),
+    gw({ action: "fetch", domain: "racing", sheet: "Series" })]);
+  if (e.error) return $("who").innerHTML = '<span class="bad">' + esc(e.error) + "</span>";
+  EV = (e.values || []).sort((x, y) => String(y.Date).localeCompare(String(x.Date)));
+  CLS = c.values || []; SER = s.values || [];
+  const seasons = [...new Set(EV.map(x => x.Season).filter(Boolean))].sort().reverse();
+  const prevSer = $("fser").value;
+  $("fser").innerHTML = '<option value="">All series</option><option value="__none">(no series)</option>' + SER.map(s => `<option value="${esc(s.ID)}">${esc(s.ID)} - ${esc(s.SeriesName)}</option>`).join("");
+  $("fser").value = prevSer;
+  $("fs").innerHTML = '<option value="">All seasons</option>' + seasons.map(x => `<option>${esc(x)}</option>`).join("");
+  if (seasons.length && !$("fs").dataset.set) { $("fs").value = seasons[0]; $("fs").dataset.set = 1; }
+  await loadRS(); draw();
+}
+const shown = () => {
+  const q = $("q").value.toLowerCase(), fs = $("fs").value, fr = $("fser").value;
+  return EV.filter(x => (!fs || x.Season === fs) && (!fr || (fr === "__none" ? !String(x.SeriesID ?? "").trim() : String(x.SeriesID).trim() === fr))
+    && (!q || JSON.stringify(x).toLowerCase().includes(q))).slice(0, 400);
+};
+let MODE = "ev", RS = {};
+const rsOf = x => RS[String(x.HexKey).trim().toLowerCase()];
+function rsCell(x) {   // are this event's results on ARYA?
+  const r = rsOf(x); if (!r) return '<span class="mu">no round</span>';
+  const when = r.t ? " " + esc(String(r.t).slice(0, 16).replace("T", " ")) : "", tip = esc(r.e || "");
+  return { sent: `<span class="ok">Uploaded${when}</span>`, failed: `<span class="bad" title="${tip}">Failed</span>`, unknown: `<span class="wn" title="${tip}">Unknown - check ARYA</span>`,
+    skipped: `<span class="mu" title="${tip}">Skipped</span>`, pending: '<span class="mu">Pending</span>' }[r.s] || '<span class="mu">Not uploaded</span>';
+}
+async function loadRS() { const r = await gw({ action: "aryaResultsStatus" }); if (r.rows) RS = Object.fromEntries(r.rows.map(x => [x.k, x])); }
+function draw() {
+  const list = shown(); SEL = new Set([...SEL].filter(k => list.some(x => x.HexKey === k)));   // a filter change drops hidden rows from the selection
+  const rs = MODE === "rs", sa = '<th><input type="checkbox" id="selAll" title="Select all shown"></th>';
+  $("thead").innerHTML = "<tr>" + sa + (rs ? "<th>Date</th><th>Event</th><th>Class</th><th>Series</th><th>Results</th><th>ARYA Event ID</th><th>Results on ARYA</th>"
+    : "<th>Date</th><th>Event</th><th>Class</th><th>Series</th><th>Type</th><th>ARYA Event ID</th>") + "</tr>";
+  $("rows").innerHTML = list.map(x => `<tr class="ev" data-k="${esc(x.HexKey)}"><td><input type="checkbox" class="sel" ${SEL.has(x.HexKey) ? "checked" : ""}></td><td>${esc(String(x.Date).slice(0, 10))}</td><td>${esc(x.EventName || x.Event)}</td><td>${esc(x.Class)}</td><td>${esc(x.SeriesID)}</td>`
+    + (rs ? `<td>${esc(x.Results ?? x.results)}</td><td>${esc(x.ARYA_Event_ID)}</td><td>${rsCell(x)}</td></tr>`
+      : `<td>${esc(x["Event Type"])} / ${esc(x["Regatta Type"])}</td><td id="aid-${esc(x.HexKey)}">${esc(x.ARYA_Event_ID)}</td></tr>`)).join("");
+  syncSel(list.length);
+}
+function syncSel(n) {
+  n = n ?? shown().length;
+  $("upSel").textContent = `${MODE === "rs" ? "Upload Results" : "Upload Selected"} (${SEL.size})`; $("upSel").disabled = !SEL.size;
+  $("selAll").checked = n > 0 && SEL.size === n; $("selAll").indeterminate = SEL.size > 0 && SEL.size < n;
+}
+$("thead").onchange = e => { if (e.target.id === "selAll") { SEL = e.target.checked ? new Set(shown().map(x => x.HexKey)) : new Set(); draw(); } };
+$("mode").onchange = () => { MODE = $("mode").value; document.body.classList.toggle("rs", MODE === "rs"); $("upLog").style.display = "none"; $("upMsg").textContent = ""; draw(); };
+async function uploadResults() {   // every selected event, one by one
+  const keys = [...SEL], again = $("upResend").checked;
+  if (!confirm(`Send results for ${keys.length} event(s) to ARYA, one by one?` + (again ? " Results already sent will be sent again." : ""))) return;
+  const log = $("upLog"); log.style.display = ""; log.textContent = ""; $("upSel").disabled = true; let ok = 0, bad = 0, skip = 0;
+  for (const [i, k] of keys.entries()) {
+    const ev = EV.find(x => x.HexKey === k), name = `${String(ev.Date).slice(0, 10)} ${ev.EventName || ev.Event || k}`, st = rsOf(ev);
+    $("upMsg").textContent = `Sending ${i + 1} of ${keys.length}...`;
+    let why = !st ? "no stored round" : !String(ev.ARYA_Event_ID ?? "").trim() ? "no ARYA Event ID" : st.s === "sent" && !again ? "already uploaded" : "";
+    if (why) { skip++; log.textContent += `SKIP ${name}  ${why}\n`; continue; }
+    const r = await gw({ action: "aryaPushResults", hexKey: k, force: true });
+    if (r.success) ok++; else bad++;
+    log.textContent += `${r.success ? "OK  " : "FAIL"} ${name}  ${r.success ? "uploaded" : (r.error || r.status)}\n`;
+    await loadRS(); draw();
+  }
+  $("upMsg").className = bad ? "bad" : "ok"; $("upMsg").textContent = `${ok} sent, ${bad} failed, ${skip} skipped.`; syncSel();
+}
+$("upSel").onclick = async () => {
+  if (MODE === "rs") return uploadResults();
+  const keys = [...SEL], draft = $("upDraft").checked;
+  if (!draft && !confirm(`Publish ${keys.length} event(s) to the PUBLIC ARYA calendar?`)) return;
+  const log = $("upLog"); log.style.display = ""; log.textContent = ""; $("upSel").disabled = true; let ok = 0, bad = 0;
+  for (const [i, k] of keys.entries()) {
+    const ev = EV.find(x => x.HexKey === k); $("upMsg").textContent = `Sending ${i + 1} of ${keys.length}...`;
+    const r = await gw({ action: "aryaPushEvent", hexKey: k, status: draft ? "draft" : "published" });
+    if (r.success) { ok++; ev.ARYA_Event_ID = String(r.event_id); const c = document.getElementById("aid-" + k); if (c) c.textContent = r.event_id; }
+    else bad++;
+    log.textContent += `${r.success ? "OK  " : "FAIL"} ${String(ev.Date).slice(0, 10)} ${ev.EventName || ev.Event || k}  ${r.success ? "ARYA id " + r.event_id + " (" + r.status + ")" : r.error}\n`;
+  }
+  $("upMsg").className = bad ? "bad" : "ok"; $("upMsg").textContent = `${ok} sent, ${bad} failed.`; syncSel();
+};
+$("rows").onclick = e => {
+  const t = e.target.closest("tr.ev"); if (!t) return;
+  if (e.target.classList.contains("sel")) { e.target.checked ? SEL.add(t.dataset.k) : SEL.delete(t.dataset.k); return syncSel(); }
+  openEv(t.dataset.k);
+};
+$("q").oninput = $("fs").onchange = $("fser").onchange = draw; $("reload").onclick = load;
+
+const clsOf = v => CLS.find(c => String(c.ClassID).trim().toLowerCase() === String(v).trim().toLowerCase() || String(c.ClassName).trim().toLowerCase() === String(v).trim().toLowerCase());
+const serOf = v => SER.find(s => String(s.ID).trim() === String(v).trim());
+
+function openEv(key) {
+  cur = EV.find(x => x.HexKey === key); if (!cur) return;
+  curHdr = Object.keys(cur);
+  $("mt").textContent = (cur.EventName || cur.Event || "Event") + "  [" + key + "]";
+  $("flds").innerHTML = curHdr.map(h => {
+    if (h === "Class") return `<label>Class<select data-h="Class">${CLS.map(c => `<option value="${esc(c.ClassID)}">${esc(c.ClassID)} - ${esc(c.ClassName)}</option>`).join("")}</select></label>`;
+    if (h === "SeriesID") return `<label>SeriesID<select data-h="SeriesID"><option value="">(none)</option>${SER.map(s => `<option value="${esc(s.ID)}">${esc(s.ID)} - ${esc(s.SeriesName)}</option>`).join("")}</select></label>`;
+    return `<label>${esc(h)}<input data-h="${esc(h)}" type="${dateF.includes(h) ? "date" : "text"}" value="${esc(dateF.includes(h) ? String(cur[h] ?? "").slice(0, 10) : cur[h])}" ${ro.includes(h) ? "readonly" : ""}></label>`;
+  }).join("");
+  const c = clsOf(cur.Class); $("flds").querySelector('[data-h="Class"]') && ($("flds").querySelector('[data-h="Class"]').value = c ? c.ClassID : cur.Class);
+  const s = $("flds").querySelector('[data-h="SeriesID"]'); if (s) s.value = cur.SeriesID || "";
+  $("flds").oninput = $("flds").onchange = aryaVals;
+  $("rp").value = ""; $("rinfo").innerHTML = ""; $("rerr").textContent = ""; $("rmsg").textContent = ""; $("rresp").textContent = "(nothing sent yet)"; $("msg").textContent = ""; $("resp").textContent = "(nothing sent yet)"; $("bd").classList.add("on"); if (MODE === "rs") $("rPrev").click(); else { aryaVals(); preview(true); }
+}
+const field = h => ($("flds").querySelector(`[data-h="${h}"]`) || {}).value;
+function aryaVals() {   // live, from the selected class / series
+  const c = clsOf(field("Class") || ""), s = serOf(field("SeriesID") || "");
+  const kv = (k, v, w) => `<div><b>${k}</b><span class="${w ? "warn" : ""}">${esc(v) || (w ? "(not set)" : "(blank)")}</span></div>`;
+  $("av").innerHTML = kv("Class", c ? c.ClassID + " - " + c.ClassName : "(unknown)", !c) + kv("ARYA_Class_ID", c && c.ARYA_Class_ID, !(c && c.ARYA_Class_ID))
+    + kv("Series", s ? s.ID + " - " + s.SeriesName : "(none)") + kv("ARYA_Race_Type", s && s.ARYA_Race_Type, false)
+    + kv("ARYA_Ranking", s && s.ARYA_Ranking) + '<div id="rs"></div>';
+}
+function changes() { const u = {}; for (const h of curHdr) { if (ro.includes(h)) continue; const v = field(h); if (v !== undefined && String(v) !== String(dateF.includes(h) ? String(cur[h] ?? "").slice(0, 10) : cur[h] ?? "")) u[h] = v; } return u; }
+const PKEYS = [["name", "name"], ["status", "status"], ["club_id", "club_id"], ["class_id", "class_id"], ["event_type_id", "event_type_id"], ["start_date", "start_date"], ["end_date", "end_date"],
+  ["start_time", "start_time (HH:MM)"], ["end_time", "end_time (HH:MM)"], ["location", "location"], ["region_code", "region_code"], ["country_code", "country_code"], ["ranking", "ranking"],
+  ["contact_name", "contact_name"], ["contact_phone", "contact_phone"], ["contact_email", "contact_email"]];
+let pDirty = false;
+function fillPayload(p) {
+  $("pf").innerHTML = `<label>external_event_id (fixed)<input value="${esc(p.external_event_id || "")}" readonly></label>` +
+    PKEYS.map(([k, l]) => `<label>${l}<input data-p="${k}" value="${esc(p[k] ?? "")}"></label>`).join("");
+  pDirty = false; $("pNote").textContent = "";
+  $("pf").oninput = (e) => { pDirty = true; $("pNote").textContent = "Edited - these values will be sent instead of the calculated ones."; if (e.target.dataset.p === "status") $("draft").checked = e.target.value.trim() === "draft"; };
+}
+const payloadEdits = () => Object.fromEntries([...$("pf").querySelectorAll("[data-p]")].map(i => [i.dataset.p, i.value]));
+$("pReset").onclick = () => { pDirty = false; preview(true); };
+async function preview(force) {
+  const r = await gw({ action: "aryaPreview", hexKey: cur.HexKey, status: $("draft").checked ? "draft" : "published" });
+  $("pe").textContent = r.error || (r.payloadError ? "Cannot be calculated: " + r.payloadError + ". Fill in class_id and event_type_id below to send it anyway." : "");
+  if (force || !pDirty) fillPayload(r.payload || r.skeleton || {});
+  if (r.last) $("rs").insertAdjacentHTML("beforeend", `<div><b>Last ARYA status</b><span class="${r.last.error ? "warn" : ""}">${esc(r.last.status || "")} ${esc(r.last.error || "")} ${esc(r.last.at || "")}</span></div>`);
+  if (r.resolved) $("rs").innerHTML = `<div><b>ARYA class_id (saved)</b><span>${esc(r.resolved.classId ?? "-")} ${esc(r.resolved.aryaClassName)}</span></div><div><b>Race type (saved)</b><span>${esc(r.resolved.raceType)} ${esc(r.resolved.raceTypeName)}</span></div>`;
+}
+$("draft").onchange = () => { const s = $("pf").querySelector('[data-p="status"]'); if (s) s.value = $("draft").checked ? "draft" : "published"; };
+async function save() {
+  const u = changes(); if (!Object.keys(u).length) return true;
+  const r = await gw({ action: "update", domain: "calendar", sheet: "Event Data", hexKey: cur.HexKey, updates: u });
+  if (r.error || r.success === false) { msg(r.error, 1); return false; }
+  Object.assign(cur, u); msg("Saved " + Object.keys(u).join(", ")); preview(); return true;
+}
+const showResp = (what, r) => { $("resp").textContent = new Date().toLocaleTimeString() + "  " + what + "\n" + JSON.stringify(r, null, 2); };
+function msg(t, bad) { $("msg").className = bad ? "bad" : "ok"; $("msg").textContent = t || ""; }
+$("save").onclick = async () => { busy(1); await save(); busy(0); };
+$("send").onclick = async () => {
+  const draft = (($("pf").querySelector('[data-p="status"]') || {}).value || "").trim() !== "published";
+  if (!draft && !confirm("Publish this event to the PUBLIC ARYA calendar?")) return;
+  busy(1); if (await save()) {
+    const edits = payloadEdits(), st = edits.status.trim() || (draft ? "draft" : "published");
+    const r = await gw({ action: "aryaPushEvent", hexKey: cur.HexKey, status: st === "draft" ? "draft" : "published", payload: edits });
+    showResp("POST /events (" + st + ")", { sent: edits, ...r });
+    if (r.success) { cur.ARYA_Event_ID = String(r.event_id); const f = $("flds").querySelector('[data-h="ARYA_Event_ID"]'); if (f) f.value = r.event_id; draw(); }
+    r.success ? msg("Sent to ARYA: " + (r.status || "ok")) : msg(r.error || JSON.stringify(r), 1);
+    preview();
+  } busy(0);
+};
+$("hide").onclick = async () => {
+  if (!confirm("Mark this event cancelled_hidden on ARYA?")) return;
+  busy(1); const r = await gw({ action: "aryaSetStatus", hexKey: cur.HexKey, status: "cancelled_hidden" });
+  showResp("PATCH status cancelled_hidden", r);
+  r.success ? msg("Hidden on ARYA") : msg(r.error || JSON.stringify(r), 1); busy(0);
+};
+
+const rmsg = (t, bad) => { $("rmsg").className = bad ? "bad" : "ok"; $("rmsg").textContent = t || ""; };
+$("rPrev").onclick = async () => {
+  $("rerr").textContent = ""; rmsg("");
+  const r = await gw({ action: "aryaPreviewResults", hexKey: cur.HexKey });
+  if (r.error || r.success === false) { $("rinfo").innerHTML = ""; $("rp").value = ""; return $("rerr").textContent = r.error || "No results"; }
+  const kv = (k, v) => `<div><b>${k}</b><span>${esc(v) || "(blank)"}</span></div>`;
+  $("rinfo").innerHTML = kv("Series / round", r.series + " round " + r.roundNo) + kv("Boats / races", r.boats + " / " + r.races) + kv("ARYA Event ID", r.aryaEventId)
+    + kv("Last upload", (r.status || "not sent") + " " + (r.sentAt || "")) + (r.note ? kv("Note", r.note) : "") + (r.error ? `<div><b>Last error</b><span class="warn">${esc(r.error)}</span></div>` : "");
+  $("rp").value = r.payload ? JSON.stringify(r.payload, null, 2) : "";
+  $("rerr").textContent = r.payloadError ? "Cannot be built: " + r.payloadError : (r.aryaEventId ? "" : "This event has no ARYA Event ID: send the event to ARYA first.");
+};
+$("rSend").onclick = async () => {
+  let payload; try { payload = JSON.parse($("rp").value); } catch (_) { return rmsg("Load the payload first (it must be valid JSON)", 1); }
+  if (!confirm("Send these results to ARYA for this event? This replaces the event's results there.")) return;
+  $("rSend").disabled = true;
+  const r = await gw({ action: "aryaPushResults", hexKey: cur.HexKey, payload, force: true });
+  $("rresp").textContent = new Date().toLocaleTimeString() + "  POST results-upload\n" + JSON.stringify(r, null, 2);
+  r.success ? rmsg("Sent: " + (r.status || "ok")) : rmsg(r.error || r.status || JSON.stringify(r), 1);
+  $("rSend").disabled = false; $("rPrev").click(); await loadRS(); draw();
+};
+const busy = b => ["save", "send", "hide"].forEach(i => $(i).disabled = !!b);
+$("close").onclick = $("rClose").onclick = () => $("bd").classList.remove("on");
+$("bd").onclick = e => { if (e.target === $("bd")) $("close").onclick(); };
+document.onkeydown = e => { if (e.key === "Escape") $("close").onclick(); };
+load();
+</script></body></html>

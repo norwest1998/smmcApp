@@ -12,6 +12,7 @@ const config = {
 async function start(handlers, forwarded) {
   const db = openDb(":memory:");
   db.prepare("INSERT INTO routes (action) VALUES ('ping'), ('secret')").run();
+  db.prepare("INSERT INTO users (email, role, active) VALUES ('a@b.c', 'viewer', 1)").run();
   const forward = async (url, opts = {}) => {
     forwarded.push({ url, opts });
     return { status: 200, text: async () => JSON.stringify({ success: true, from: "apps-script" }) };

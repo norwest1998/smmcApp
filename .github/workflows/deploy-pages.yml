@@ -1,0 +1,43 @@
+name: Deploy web pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["public/Home/**", ".github/workflows/deploy-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  APP_URL: https://smmc.tail64c138.ts.net   # the app on the laptop (Tailscale Funnel)
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the pages at the app
+        run: |
+          cp -r public/Home _site
+          cd _site
+          sed -i "s#location\.origin + \"/#\"$APP_URL/#g" shared.js index.html liveResults.html
+          sed -i "s#/Home/images/#images/#g" *.html *.js
+          sed -i "s#\"/tools/img/#\"$APP_URL/tools/img/#g" calendarManagement.html
+          sed -i "s#https://norwest1998.github.io/Home/captureResults.html#captureResults.html#g" index.html
+          grep -q "$APP_URL/gateway" shared.js
+          ! grep -n 'location\.origin + "/' *.html *.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4

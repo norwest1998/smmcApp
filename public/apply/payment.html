@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script>
+  // smmcApp: the page was written for Apps Script (google.script.run); this keeps its calls and sends them to this server.
+  (function () {
+    var names = ["getMembersList", "getBoatClasses", "submitApplication", "handleNomination", "handleVote", "handleResubmit", "confirmNewMemberPayment"];
+    function call(name, arg) {
+      return fetch(location.pathname.replace(/\/$/, "") + "/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: name, arg: arg }) }).then(function (r) { return r.json(); });
+    }
+    function runner(ok, fail) {
+      var r = { withSuccessHandler: function (f) { return runner(f, fail); }, withFailureHandler: function (f) { return runner(ok, f); } };
+      names.forEach(function (n) { r[n] = function (a) { call(n, a).then(function (x) { if (x.error) throw new Error(x.error); ok && ok(x.result); }).catch(function (e) { (fail || alert)(e.message || e); }); }; });
+      return r;
+    }
+    window.google = { script: { run: runner() } };
+  })();
+</script>
+
+  <base target="_top">
+  <style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; min-height: 100vh;
+         background: linear-gradient(135deg, #0b1d3a 0%, #1a365d 50%, #0d253f 100%); color: #fff;
+         padding: 40px 20px; display: flex; justify-content: center; }
+  .card { width: 100%; max-width: 560px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+          border-radius: 16px; padding: 28px; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  p { line-height: 1.5; margin-bottom: 16px; color: #dbe6f3; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  select, button { width: 100%; padding: 12px; border-radius: 10px; font-size: 15px; font-family: inherit; }
+  select { margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.3); background: #10294a; color: #fff; }
+  button { border: 0; background: #2c7; color: #fff; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .msg { margin-top: 18px; padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.12); }
+  .hidden { display: none; }
+</style>
+
+</head>
+<body>
+  <div class="card">
+    <h1>Confirm membership payment</h1>
+    <p>Confirm that payment has been received from <b>{{applicantName}}</b>.
+       They will be added to the member register as paid up and given a members portal login.</p>
+    <input type="hidden" id="token" value="{{token}}">
+    <button id="go">Confirm payment received</button>
+    <div id="msg" class="msg hidden"></div>
+  </div>
+  <script>
+    document.getElementById('go').addEventListener('click', function () {
+      var btn = this, msg = document.getElementById('msg');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function (r) { msg.textContent = r; msg.classList.remove('hidden');
+          if (/^Payment recorded/.test(r)) btn.style.display = 'none'; else btn.disabled = false; })
+        .withFailureHandler(function (err) { msg.textContent = 'System error: ' + err; msg.classList.remove('hidden'); btn.disabled = false; })
+        .confirmNewMemberPayment(document.getElementById('token').value);
+    });
+  </script>
+</body>
+</html>

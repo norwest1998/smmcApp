@@ -7,7 +7,7 @@ const { verifyToken, callerOk } = require("./auth");
  *   GET   ?action=...&token=...                        (gwGet)
  * Actions with an enabled handler are answered here; everything else is forwarded unchanged.
  */
-function createGateway({ db, config, handlers, forward = fetch }) {
+function createGateway({ db, config, handlers, forward = fetch, mail }) {
   const router = express.Router();
   const isOwned = db.prepare("SELECT 1 FROM routes WHERE action = ? AND enabled = 1");
   const log = db.prepare(
@@ -22,13 +22,27 @@ function createGateway({ db, config, handlers, forward = fetch }) {
     let handledBy = "apps-script", status = 200, error = null;
 
     try {
-      if (handler && isOwned.get(action)) {
+      if (config.standalone && !handler) {
+        status = 404;
+        return res.json({ error: `Not built yet in smmcApp: ${action || "(no action)"}` });
+      }
+      if (handler && (config.standalone || isOwned.get(action))) {
         handledBy = "express";
-        if (!handler.public && !callerOk(payload, config)) {
-          status = 401;
-          return res.status(401).json({ code: "AUTH", error: "Session expired" });
+        let who = user;
+        if (!handler.public) {
+          const internal = !user && callerOk(payload, config);
+          if (!internal) {
+            // A signed token is not enough: the user must still exist, be active, and hold an active role.
+            const u = user && db.prepare("SELECT * FROM users WHERE lower(email) = ? AND active = 1").get(String(user.email).toLowerCase());
+            const role = u && db.prepare("SELECT active FROM roles WHERE lower(role) = ?").get(String(u.role).trim().toLowerCase());
+            if (!u) { status = 401; return res.status(401).json({ code: "AUTH", error: "Unauthorized" }); }
+            if (user.mc && action !== "changePassword") { status = 401; return res.status(401).json({ code: "AUTH", error: "Password change required" }); }
+            if (role && role.active === 0) { status = 403; return res.status(403).json({ code: "FORBIDDEN", error: "Forbidden" }); }
+            who = { ...user, role: String(u.role).trim().toLowerCase(), name: u.name };
+            if (handler.admin && who.role !== "admin") { status = 403; return res.status(403).json({ code: "FORBIDDEN", error: "Forbidden" }); }
+          }
         }
-        return res.json(await handler(payload, { db, config, user }));
+        return res.json(await handler(payload, { db, config, user: who, mail, fetch: forward }));
       }
       if (!config.appsScriptUrl) throw new Error("APPS_SCRIPT_GATEWAY_URL not set");
       const out = await forwardToAppsScript(forward, config.appsScriptUrl, method, payload, req.query);
