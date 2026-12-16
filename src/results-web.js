@@ -27,8 +27,8 @@ select{font:inherit;padding:4px}.note{color:var(--mute);font-size:.8rem;margin-t
 function page(title, body, embed) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head>
 <body class="${embed ? "embed" : ""}"><div class="wrap">${body}</div>
-<script>(function(){function h(){var b=document.body,e=document.documentElement;parent.postMessage({type:"smmc-results-height",height:Math.max(b.scrollHeight,e.scrollHeight)},"*")}
-addEventListener("load",h);addEventListener("resize",h);if(window.ResizeObserver)new ResizeObserver(h).observe(document.body)})();</script></body></html>`;
+<script>(function(){var last=0;function h(){var n=Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height);if(n!==last){last=n;parent.postMessage({type:"smmc-results-height",height:n},"*")}}
+addEventListener("load",h);addEventListener("resize",h);if(window.ResizeObserver)new ResizeObserver(h).observe(document.querySelector(".wrap"))})();</script></body></html>`;
 }
 
 function table(d) {
