@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMMC 7 day weather forecast</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:6px}
+.box{border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 4px 14px #0001}
+h2{margin:0;padding:20px 10px;text-align:center;background:#1f4e79;color:#fff;font-size:24px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;padding:8px}
+.day{border-radius:8px;padding:8px 4px;text-align:center;color:#fff;font-weight:600;background:linear-gradient(170deg,#3c6e8c,#2a5a78 55%,#6f8798)}
+.name{font-size:16px}
+.icon{font-size:40px;line-height:1.3}
+.temp{font-size:15px}
+.empty{color:#5b6b7a;padding:30px 10px;text-align:center}
+</style>
+</head>
+<body>
+<main id="app"><div class="empty">Loading…</div></main>
+<script>
+const app = document.getElementById('app');
+const num = (v, d = 0) => v == null ? '–' : Number(v).toFixed(d);
+const icon = c => c === 0 ? '☀️' : c <= 2 ? '⛅' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : '⛈️';
+const compass = d => d == null ? '' : ['N','NE','E','SE','S','SW','W','NW'][Math.round(d / 45) % 8];
+const heat = t => t >= 35 ? '#ff8a6b' : t >= 30 ? '#ffc04d' : '#fff';
+const uv = u => u >= 8 ? '#ff9b85' : u >= 6 ? '#ffc04d' : u >= 3 ? '#ffe066' : '#b8f5c0';
+
+function day(f){
+  const name = new Date(f.date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' });
+  return `<div class="day"><div class="name">${name}</div><div class="icon">${icon(f.weather_code)}</div>
+    <div class="temp">${num(f.temperature_2m_min)}° / <span style="color:${heat(f.temperature_2m_max)}">${num(f.temperature_2m_max)}°</span></div>
+    <div>${num(f.wind_speed_10m_mean)}–${num(f.wind_speed_10m_max)} kt ${compass(f.winddirection_10m_dominant)}</div>
+    <div>${num(f.precipitation_sum, 1)} mm</div><div style="color:${uv(f.uv_index_max)}">UV ${num(f.uv_index_max)}</div></div>`;
+}
+
+let loaded = false, busy = false;
+async function load(){
+  if(busy) return; busy = true;
+  try {
+    const r = await (await fetch(location.origin + "/gateway?action=getWeatherForecast", { cache: 'no-store', signal: AbortSignal.timeout(20000) })).json();
+    if(!r.success) throw new Error(r.error || 'failed');
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+    const days = r.forecast.filter(f => f.date >= today);                 // never show past days
+    if(!days.length) throw new Error('forecast is out of date');
+    app.innerHTML = `<div class="box"><h2>7 Day Weather Forecast</h2><div class="days">${days.map(day).join('')}</div></div>`;
+    loaded = true;
+  } catch(e){
+    console.warn(e);
+    if(!loaded) app.innerHTML = '<div class="empty">The forecast is unavailable right now. Please try again later.</div>';
+  }
+  busy = false;
+}
+load();
+setInterval(() => { if(!loaded) load(); }, 15000);
+setInterval(load, 30 * 60e3);
+
+// Tell the Weebly page how tall the content is so the iframe can fit it
+let lastH = 0;
+function postHeight(){
+  const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (h && h !== lastH && parent !== window) { lastH = h; parent.postMessage({ smmcForecastHeight: h }, '*'); }
+}
+new ResizeObserver(postHeight).observe(document.body);
+addEventListener('load', postHeight);
+</script>
+</body>
+</html>
