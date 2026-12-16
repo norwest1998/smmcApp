@@ -145,3 +145,16 @@ test("weekend events: next weekend only, rescheduled duplicate dropped, time pre
   assert.deepEqual(out.days.map(d => d.date), ["2026-12-19"]);
   assert.deepEqual(out.days[0].events.map(e => e.name), ["Soling Scratch Rd 5"]);
 });
+
+test("notices: only current, unfinished notices, with links split", () => {
+  const rows = [
+    { topic: "Current", note: "Hi", publish_date: "2026-12-16", publish_days: "21", status: "Active", links: "Results|https://example.org/r" },
+    { topic: "Expired", publish_date: "2026-12-07", publish_days: "7", status: "Active" },
+    { topic: "Future", publish_date: "2026-12-30", publish_days: "", status: "Active" },
+  ];
+  const db = { prepare: () => ({ all: () => rows }) };
+  const out = require("../src/handlers/home").notices(db, new Date("2026-12-16T09:00:00Z"));
+  assert.deepEqual(out.values.map(n => n.title), ["Current"]);
+  assert.equal(out.values[0].expires, "2027-01-05");
+  assert.deepEqual(out.values[0].links, [{ label: "Results", url: "https://example.org/r" }]);
+});

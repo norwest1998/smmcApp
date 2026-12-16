@@ -185,6 +185,20 @@ function weekendEvents(db, now = new Date()) {
   return { ok: true, days };
 }
 
+/** Current notices for the club website noticeboard (?action=getNotices): Notes of type Notice, inside their publish window. */
+function notices(db, now = new Date()) {
+  const today = now.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+  const addDays = (ymd, k) => new Date(Date.parse(ymd + "T00:00:00Z") + k * 86400000).toISOString().slice(0, 10);
+  const ymd = v => { const d = toDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : ""; };
+  const values = db.prepare("SELECT * FROM notes WHERE lower(trim(type)) = 'notice' AND lower(trim(coalesce(status,''))) <> 'complete'").all().map(n => {
+    const published = ymd(n.publish_date) || ymd(n.date), days = parseInt(n.publish_days, 10);
+    return { title: s(n.topic), text: s(n.note), published, expires: published && days > 0 ? addDays(published, days - 1) : "",   // blank days = no expiry
+      links: s(n.links).split(/\r?\n/).map(s).filter(Boolean).map(l => { const i = l.lastIndexOf("|"); return { label: s(l.slice(0, Math.max(i, 0))), url: s(l.slice(i + 1)) }; }) };
+  }).filter(n => (!n.published || n.published <= today) && (!n.expires || n.expires >= today))
+    .sort((a, b) => b.published.localeCompare(a.published));
+  return { success: true, values };
+}
+
 /** One public Home Data API call: { action, key? } to the JSON Home expects. */
 function homeData(db, config, p) {
   const a = s(p.action);
@@ -195,6 +209,7 @@ function homeData(db, config, p) {
     }
     if (a === "latestResults") return latestResults(db);
     if (a === "weekend") return weekendEvents(db);
+    if (a === "getNotices") return notices(db);
     if (a === "membershipStats") return membershipStats(db);
     if (a === "membersList") return membersList(db);
     if (a === "applicationsList") return applicationsList(db);
@@ -206,4 +221,4 @@ function homeData(db, config, p) {
   } catch (e) { return { error: s(e.message) }; }
 }
 
-module.exports = { clearCache, homeData, weekendEvents, latestResults, membershipStats, membersList, boatsList, applicationsList, reqList, bootstrap };
+module.exports = { clearCache, homeData, weekendEvents, notices, latestResults, membershipStats, membersList, boatsList, applicationsList, reqList, bootstrap };
