@@ -88,7 +88,7 @@ function applicationsList(db) {
 
 function reqList(db) {
   const requests = db.prepare("SELECT * FROM avg_score_requests WHERE trim(coalesce(request_id,'')) <> ''").all().map(r => ({
-    reqId: s(r.request_id), timestamp: r.timestamp ?? "", member: s(r.member_name), email: s(r.member_email), eventId: s(r.event_id), date: r.date ?? "",
+    reqId: s(r.request_id), timestamp: r.timestamp ?? "", member: s(r.member_name), eventId: s(r.event_id), date: r.date ?? "",
     className: s(r.class), regattaType: s(r.regatta_type), conflict: s(r.conflicting_regatta), status: s(r.status), readon: s(r.rejected_reason),
     committee: s(r.decision_by), decisionDate: r.decision_date ?? "", emailSent: s(r.email_sent) }));
   return { requests };

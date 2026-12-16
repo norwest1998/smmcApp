@@ -24,7 +24,7 @@ test("home data lists, stats and latest results", () => {
   assert.deepEqual(home.membersList(db).members.map(x => [x.name, x.active, x.committee]), [["Ann", true, true], ["Bob", true, false], ["Cy", false, false]]);
   const b = home.boatsList(db).boats; assert.equal(b[0].ghHcap, "0.9"); assert.equal(b[1].ghHcap, null); assert.equal(b[1].active, false);
   const a = home.applicationsList(db).applications; assert.equal(a[0].timestamp, "3 Oct 2026"); assert.equal(a[1].votesFor, 1);
-  assert.equal(home.reqList(db).requests[0].email, "b@x.y");
+  assert.equal(home.reqList(db).requests[0].email, undefined);   // public list: no email addresses
   const st = home.membershipStats(db, now);
   assert.equal(st.topics.members.total, 3); assert.equal(st.topics.applications.sub, "1 in progress"); assert.equal(st.topics.boats.total, 1);
   assert.deepEqual(st.topics.financial, { total: "50%", sub: "1 of 2 fees up-to-date", breakdown: [{ name: "Paid Up", count: 1 }, { name: "Not Paid", count: 1 }] });
