@@ -1,0 +1,1643 @@
+<!-- --- START OF FILE admin.html --- -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="all">
+<title>Admin Portal — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<!-- Leaflet.js Mapping Library -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Link Shared Theme -->
+<link rel="stylesheet" href="theme.css">
+<style>
+/* Member Health stat board */
+.health-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.health-stat {
+    padding: 22px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.health-stat .health-pct {
+    font-family: var(--font-display);
+    font-size: 34px;
+    color: var(--foam);
+    line-height: 1;
+}
+.health-stat .health-pct.whatsapp { color: var(--whatsapp); }
+.health-stat .health-pct.glow { color: var(--glow); }
+.health-stat .health-pct.amber { color: var(--foam-dim); }
+.health-stat .health-pct.signal { color: var(--signal); }
+.health-stat .health-pct.folder { color: var(--folder); }
+.health-stat .health-label {
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--foam-dim);
+}
+.health-stat .health-sub {
+    font-size: 11.5px;
+    color: var(--foam-dim);
+}
+
+/* Page-specific layout only — tokens/primitives come from theme.css */
+.fn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px,100%), 1fr));
+    gap: 20px;
+}
+.fn-card { 
+    padding: 20px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 12px; 
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.fn-card:not(.placeholder):hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.fn-card.placeholder { 
+    opacity: 0.45; 
+    border-style: dashed; 
+    cursor: default;
+}
+
+.fn-desc { font-size: 13px; color: var(--foam-dim); line-height: 1.4; min-height: 32px; }
+.fn-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.fn-usage { font-size: 10.5px; color: var(--foam-dim); }
+.fn-results.log-box { display: none; }
+.fn-results.log-box.visible { display: block; }
+.fn-message { font-size: 12px; display: none; }
+.fn-message.visible { display: block; }
+.fn-message.success { color: var(--glow); }
+.fn-message.error { color: #ff6b6b; }
+
+/* ============================================================
+   FUNCTIONS LOADING MODAL (COLD START)
+   ============================================================ */
+.fn-loader-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 27, 44, 0.85);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+}
+
+.fn-loader-modal {
+    background: linear-gradient(155deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(2, 10, 18, 0.65);
+    width: 100%;
+    max-width: 440px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.fn-loader-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 14px;
+}
+
+.fn-loader-header h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--foam);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fn-loader-header p {
+    font-size: 12px;
+    color: var(--foam-dim);
+}
+
+.fn-loader-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.fn-loader-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    user-select: none;
+}
+
+.fn-loader-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--foam);
+}
+
+.fn-loader-item-icon {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.fn-loader-item-icon svg,
+.fn-loader-item-icon i {
+    width: 18px;
+    height: 18px;
+}
+
+.fn-loader-item-status {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fn-loader-item.loaded {
+    cursor: pointer;
+    border-color: rgba(94, 234, 212, 0.3);
+}
+
+.fn-loader-item.loaded:hover {
+    background: var(--glass-fill-hi);
+    border-color: var(--glow);
+    transform: translateX(3px);
+}
+
+.fn-loader-item.loaded:hover .fn-loader-item-left {
+    color: var(--glow);
+}
+
+/* ============================================================
+   MEMBER MAP SECTION STYLES
+   ============================================================ */
+.map-panel {
+    margin-top: 10px;
+    margin-bottom: 36px;
+    overflow: hidden;
+}
+
+.map-toolbar {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--glass-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: rgba(0,0,0,0.15);
+}
+
+.map-filters-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.slider-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 5px 14px;
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--foam);
+}
+
+.slider-control input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 140px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+}
+
+.slider-control input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--glow);
+    box-shadow: 0 0 8px var(--glow);
+    cursor: pointer;
+}
+
+.slider-control input[type="range"]::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--glow);
+    border: none;
+    box-shadow: 0 0 8px var(--glow);
+    cursor: pointer;
+}
+
+#memberMap {
+    height: 540px;
+    width: 100%;
+    background: var(--ocean-deep);
+    z-index: 1;
+}
+
+/* Custom Leaflet Dark Theme Overrides */
+.leaflet-popup-content-wrapper {
+    background: #0d2940 !important;
+    color: var(--foam) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5) !important;
+    backdrop-filter: blur(12px) !important;
+}
+
+.leaflet-popup-tip {
+    background: #0d2940 !important;
+    border: 1px solid var(--glass-border) !important;
+}
+
+.leaflet-popup-content {
+    margin: 14px 16px !important;
+    line-height: 1.4 !important;
+    font-family: var(--font-body) !important;
+}
+
+.map-popup-head {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--foam);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.map-popup-item {
+    font-size: 11.5px;
+    color: var(--foam-dim);
+    margin: 3px 0;
+}
+
+.map-popup-boats {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+    font-size: 11px;
+}
+
+.map-marker-pin {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--glow);
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 10px rgba(94, 234, 212, 0.85);
+    cursor: pointer;
+}
+.map-marker-pin.inactive {
+    background: var(--signal);
+    box-shadow: 0 0 8px rgba(255, 106, 61, 0.7);
+}
+
+.map-club-pin {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ff6a3d;
+    border: 3px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 13px;
+    box-shadow: 0 0 16px rgba(255,106,61,0.9);
+    animation: pulse 2.4s infinite;
+}
+</style>
+</head>
+<body>
+
+<!-- Shared Navigation Header -->
+<div id="nav-placeholder"></div>
+
+<main class="container">
+    <div class="section-head">
+        <h2>Member Health</h2>
+        <p>Contactability of the current membership list.</p>
+    </div>
+
+    <section class="health-grid" id="healthGrid">
+        <div class="glass health-stat" id="health-phone">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">With telephone number</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-email">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">With email</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-whatsapp">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">Using WhatsApp</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-financial">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">Financial</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-active">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">Active members</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-address">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">With an address</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-contacts">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">With an emergency contact</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-primary">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">Full members</div>
+            <div class="health-sub"></div>
+        </div>
+        <div class="glass health-stat" id="health-users" data-min-role="admin">
+            <div class="health-pct"><span class="spinner spinner-lg"></span></div>
+            <div class="health-label">Members with a login</div>
+            <div class="health-sub"></div>
+        </div>
+    </section>
+
+    <div class="section-head" id="admin-ops">
+        <h2>Admin Operations</h2>
+        <p>Launch functions that update the Google Sheet backing index.html.</p>
+    </div>
+
+    <section class="fn-grid" id="fnGrid"></section>
+
+    <!-- MEMBER GEOGRAPHICAL DISTRIBUTION MAP (EDITOR ROLE) -->
+    <div class="section-head" data-min-role="editor">
+        <h2><i data-lucide="map-pin" class="inline-icon" style="color:var(--glow);"></i> Member Geographic Distribution</h2>
+        <p>Spatial analysis of membership, active fleet, and catchment radius around Norwest Lake.</p>
+    </div>
+
+    <section class="panel map-panel" data-min-role="editor" id="memberMapPanel">
+        <div class="panel-header">
+            <div class="panel-title-left">
+                <span class="dot"></span>
+                <h3>Club Footprint & Catchment</h3>
+                <span class="badge badge-full" id="mapMatchBadge">Loading...</span>
+            </div>
+            <div style="font-size: 11px; color: var(--foam-dim); display: flex; align-items: center; gap: 8px;">
+                <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#ff6a3d;"></span>
+                Venue: <strong>Norwest Lake, Baulkham Hills</strong>
+            </div>
+        </div>
+
+        <div class="map-toolbar">
+            <div class="map-filters-group">
+                <!-- Active Filter -->
+                <select id="mapFilterActive" class="member-filter-select" aria-label="Filter Active Status">
+                    <option value="active">Active Members Only</option>
+                    <option value="all">All Members</option>
+                    <option value="inactive">Inactive / Expired</option>
+                </select>
+
+                <!-- Class Filter -->
+                <select id="mapFilterClass" class="member-filter-select" aria-label="Filter Class">
+                    <option value="all">All Boat Classes</option>
+                </select>
+
+                <!-- Active Boats Filter -->
+                <select id="mapFilterBoatStatus" class="member-filter-select" aria-label="Filter Active Boats">
+                    <option value="all">Any Fleet Status</option>
+                    <option value="has_active_boat">Has Active Boat(s)</option>
+                    <option value="has_any_boat">Has Registered Boat(s)</option>
+                </select>
+
+                <!-- Reset view -->
+                <button type="button" class="member-filter-btn" id="mapResetViewBtn">
+                    <i data-lucide="crosshair" style="width:12px;height:12px;vertical-align:-1px;"></i> Center Club
+                </button>
+            </div>
+
+            <!-- Radius Slider (1km - 200km) -->
+            <div class="slider-control">
+                <span>Radius:</span>
+                <input type="range" id="mapRadiusSlider" min="1" max="200" value="50" step="1">
+                <span id="mapRadiusLabel" style="font-weight:600;min-width:48px;color:var(--glow);">50 km</span>
+            </div>
+        </div>
+
+        <div id="memberMap"></div>
+    </section>
+
+    <!-- Sheet Layout monitor-->
+    <div id="systemHealth-placeholder" data-min-role="admin"></div>
+
+    <!-- Injected into public/Home/admin.html by sync-home: shows the smmcApp version and changelog to editors and above. -->
+<section class="glass panel" id="versionCard" data-min-role="editor" style="margin:16px 0;padding:16px">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline">
+    <strong>What's new</strong><span id="versionMeta" style="opacity:.7;font-size:.85rem">Loading…</span>
+  </div>
+  <div id="versionLog" style="margin-top:8px"></div>
+</section>
+<script>
+(async () => {
+  const meta = document.getElementById("versionMeta"), log = document.getElementById("versionLog");
+  try {
+    const r = await apiGet("getVersionInfo");
+    if (!r.success) throw new Error(r.error || "Unavailable");
+    meta.textContent = `smmcApp v${r.version} · engine v${r.engine} · ${r.actions} actions built · started ${new Date(r.started).toLocaleString()}`;
+    r.changelog.forEach((v, i) => {
+      const d = document.createElement("details"); d.open = i === 0;
+      const s = document.createElement("summary"); s.textContent = "v" + v.version + (v.date ? " · " + v.date : ""); s.style.cursor = "pointer";
+      const ul = document.createElement("ul"); v.changes.forEach(c => { const li = document.createElement("li"); li.textContent = c; ul.appendChild(li); });
+      d.append(s, ul); log.appendChild(d);
+    });
+  } catch (e) { meta.textContent = "Version info unavailable"; }
+})();
+</script>
+
+    <!-- AUDIT LOG -->
+    <div id="auditLog-placeholder" data-min-role="editor"></div>
+
+    <footer>
+        <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+    </footer>
+</main>
+
+<script src="shared.js"></script>  
+<script src="nav.js"></script> 
+<script src="auditLog.js"></script>
+
+<script>
+window.SMMC_Sheets = { fetchSheet, batchFetchSheets, updateSheet, appendSheet, DOMAIN };
+
+function getRowVal(row, possibleKeys) {
+    if (!row) return "";
+    const rowKeys = Object.keys(row);
+    for (const targetKey of possibleKeys) {
+        const match = rowKeys.find(k => k.toLowerCase().trim() === targetKey.toLowerCase().trim());
+        if (match && row[match] !== undefined && row[match] !== null) {
+            return String(row[match]).trim();
+        }
+    }
+    return "";
+}
+
+/* ============================================================
+FUNCTIONS PROGRESSIVE LOADING MODAL
+============================================================ */
+const FunctionsLoader = {
+    overlay: null,
+    itemsMap: new Map(),
+
+    create(functions) {
+        if (!functions || functions.length === 0) return;
+        const overlay = document.createElement("div");
+        overlay.id = "fnLoaderOverlay";
+        overlay.className = "fn-loader-overlay";
+        overlay.innerHTML = `
+            <div class="fn-loader-modal">
+                <div class="fn-loader-header">
+                    <h3>
+                        <span class="dot"></span>
+                        Initialising Admin Functions
+                    </h3>
+                    <p>Fetching workspace modules. Click any ticked item to jump directly to it.</p>
+                </div>
+                <div class="fn-loader-list" id="fnLoaderList"></div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        this.overlay = overlay;
+
+        const list = overlay.querySelector("#fnLoaderList");
+        functions.forEach(fn => {
+            const item = document.createElement("div");
+            item.className = "fn-loader-item";
+            item.id = `fn-loader-${fn.id}`;
+            item.innerHTML = `
+                <div class="fn-loader-item-left">
+                    <div class="fn-loader-item-icon">${fn.icon}</div>
+                    <span>${escapeHtml(fn.title)}</span>
+                </div>
+                <div class="fn-loader-item-status">
+                    <span class="spinner" style="width:14px;height:14px;margin:0;border-width:2px;"></span>
+                </div>
+            `;
+            list.appendChild(item);
+            this.itemsMap.set(fn.id, { element: item, fn });
+        });
+
+        if (window.lucide) lucide.createIcons();
+    },
+
+    async tickAllProgressive(delayMs = 110) {
+        if (!this.overlay) return;
+        const entries = Array.from(this.itemsMap.values());
+        for (const { element, fn } of entries) {
+            await new Promise(r => setTimeout(r, delayMs));
+            element.classList.add("loaded");
+            const statusBox = element.querySelector(".fn-loader-item-status");
+            if (statusBox) {
+                statusBox.innerHTML = `
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--glow)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                `;
+            }
+            if (fn.href) {
+                element.title = `Open ${fn.title}`;
+                element.onclick = () => {
+                    window.location.href = fn.href;
+                };
+            }
+        }
+
+        // Brief delay before dismissal
+        await new Promise(r => setTimeout(r, 500));
+        this.dismiss();
+    },
+
+    dismiss() {
+        if (!this.overlay) return;
+        this.overlay.style.opacity = "0";
+        setTimeout(() => {
+            if (this.overlay && this.overlay.parentNode) {
+                this.overlay.parentNode.removeChild(this.overlay);
+                this.overlay = null;
+            }
+        }, 350);
+    }
+};
+
+async function initAdmin() {
+    // 1. Instant Cache Load
+    const cachedRaw = localStorage.getItem(ADMIN_CACHE_KEY);
+    const isColdStart = !cachedRaw;
+
+    if (cachedRaw) {
+        try {
+            const cachedData = JSON.parse(cachedRaw);
+            if (cachedData) renderAll(cachedData);
+        } catch (e) {
+            console.warn("Admin cache parse error", e);
+        }
+    }
+
+    // Prepare role-filtered modal on cold start
+    let allowedFns = [];
+    if (isColdStart) {
+        const user = JSON.parse(localStorage.getItem("SMMC_USER") || "{}");
+        const userRole = user.role || "viewer";
+        const userRank = ROLE_RANK[userRole] || 0;
+        allowedFns = FUNCTIONS.filter(fn => {
+            if (fn.placeholder) return false;
+            const requiredRank = ROLE_RANK[fn.minRole || "editor"] || 3;
+            return userRank >= requiredRank;
+        });
+        FunctionsLoader.create(allowedFns);
+    }
+
+    // 2. Fetch all required tables in a single HTTP request
+    try {
+        const reqs = [
+            { domain: DOMAIN.members, sheet: "Members" },
+            { domain: DOMAIN.members, sheet: "ClassMembers" },
+            { domain: DOMAIN.apps, sheet: "Membership Applications" },
+            { domain: DOMAIN.documents, sheet: "Documents" },
+            { domain: DOMAIN.notes, sheet: "Notes" },
+            { domain: DOMAIN.notes, sheet: "Actions" },
+            { domain: DOMAIN.calendar, sheet: "Event Data" },
+            { domain: DOMAIN.tracking, sheet: "Tracking" },
+            { domain: DOMAIN.media, sheet: "Queue" },
+            { domain: DOMAIN.racing, sheet: "RacingFormats"},
+            { domain: DOMAIN.racing, sheet: "RaceSpecs"}
+        ];
+
+        const res = await batchFetchSheets(reqs);
+        const freshData = {
+            members: res[`${DOMAIN.members}|Members`],
+            boats: res[`${DOMAIN.members}|ClassMembers`],
+            apps: res[`${DOMAIN.apps}|Membership Applications`],
+            docs: res[`${DOMAIN.documents}|Documents`],
+            notes: res[`${DOMAIN.notes}|Notes`],
+            actions: res[`${DOMAIN.notes}|Actions`],
+            events: res[`${DOMAIN.calendar}|Event Data`],
+            tracking: res[`${DOMAIN.tracking}|Tracking`],
+            media: res[`${DOMAIN.media}|Queue`],
+            racingFormats: res[`${DOMAIN.racing}|RacingFormat`],
+            raceSpecs: res[`${DOMAIN.racing}|RaceSpecs`]
+        };
+
+        try {
+            const _role = (JSON.parse(localStorage.getItem("SMMC_USER") || "{}")).role;
+            freshData.users = _role === "admin"
+                ? (await apiGet("listUsers")).values
+                    .map(u => ({ Email: u.Email, Role: u.Role, LockedUntil: u.LockedUntil }))
+                : null;
+        } catch (e) { freshData.users = null; }
+
+        // Cache and re-render
+        localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(freshData));
+        renderAll(freshData);
+
+        // Progressive ticks on cold start
+        if (isColdStart) {
+            await FunctionsLoader.tickAllProgressive();
+        }
+
+    } catch (err) {
+        console.error("Failed to bootstrap fresh admin data", err);
+        if (isColdStart) {
+            FunctionsLoader.dismiss();
+        }
+        if (!cachedRaw) {
+            document.querySelectorAll('.spinner').forEach(s => {
+                s.parentElement.innerHTML = '<span class="badge badge-expired">Error loading</span>';
+            });
+        }
+    }
+}
+
+/* ============================================================
+ADMIN FUNCTIONS GRID
+============================================================ */
+const FUNCTIONS = [
+    {
+        id: "Member-Applications",
+        minRole: "editor",
+        icon: '<i data-lucide="user-plus" color="#257fb6"></i>',
+        title: "Online Membership Applications",
+        description: "Manage online applications through the process.",
+        href: "applications.html",
+        status: (data) => {
+            const apps = data.apps || [];
+            const getStatus = (r) => getRowVal(r, ["Status", "App Status", "Application Status"]);
+            const getApproved = (r) => getRowVal(r, ["Membership Approved", "Approved"]);
+
+            const received = apps.filter(a => getStatus(a).toLowerCase() === "received").length;
+            const inProgress = apps.filter(a => getStatus(a).toLowerCase() === "in progress").length;
+            const awaiting = apps.filter(a => ["awaiting approval", "pending"].includes(getStatus(a).toLowerCase())).length;
+
+            const approved = apps.filter(a => {
+                const st = getStatus(a).toLowerCase();
+                const appv = getApproved(a).toLowerCase();
+                return st === "processed" && (appv === "true" || appv === "yes" || appv === "approved");
+            }).length;
+
+            const rejected = apps.filter(a => {
+                const st = getStatus(a).toLowerCase();
+                const appv = getApproved(a).toLowerCase();
+                return st === "processed" && (appv === "false" || appv === "no" || appv === "rejected");
+            }).length;
+
+            return {
+                pills: [
+                    { label: "Received", value: received, className: "badge-affiliate" },
+                    { label: "In Progress", value: inProgress, className: "badge-default" },
+                    { label: "Awaiting Approval", value: awaiting, className: "badge-renewal" },
+                    { label: "Approved", value: approved, className: "badge-full" },
+                    { label: "Rejected", value: rejected, className: "badge-default" }
+                ]
+            };
+        }
+    },
+    { 
+        id: "member-management",
+        minRole: "editor",
+        icon: '<i data-lucide="user-group" color="#257fb6"></i>', 
+        title: "Member Management", 
+        description: "Manage member details and communcation",
+        href: "memberManagement.html",
+        status: (data) => {
+            const members = data.members || [];
+            const getStatus = (r) => getRowVal(r, ["Active", "Membership Status"]).toLowerCase();
+            const getType = (r) => getRowVal(r, ["Membership Type", "Type", "Membership"]).toLowerCase();
+            const getPaid = (r) => getRowVal(r, ["Paid-up", "Paid Up", "PaidUp", "Paid"]).toLowerCase();
+
+            const isActive = (r) => ["true", "yes", "paid"].includes(getStatus(r));
+            const isPaid = (r) => ["true", "yes", "paid"].includes(getPaid(r));
+
+            const active = members.filter(isActive).length;
+            const full = members.filter(r => isActive(r) && getType(r) === "full").length;
+            const affiliate = members.filter(r => isActive(r) && getType(r) === "affiliate").length;
+            const expired = members.filter(r => !isActive(r) && getType(r) === "expired").length;
+            const paidUp = members.filter(r => isActive(r) && isPaid(r)).length;
+
+            return {
+                pills: [
+                    { label: "Active", value: active, className: "badge-full" },
+                    { label: "Full", value: full, className: "badge-affiliate" },
+                    { label: "Affiliate", value: affiliate, className: "badge-default" },
+                    { label: "Expired", value: expired, className: "badge-default" },
+                    { label: "Paid-up", value: paidUp, className: "badge-renewal" }
+                ]
+            };
+        }
+    },
+    {
+        id: "documentRepository",
+        minRole: "editor",
+        icon: '<i data-lucide="folder-open" color="#257fb6"></i>',
+        title: "Document Management",
+        description: "Library, search, versioning, review and sign-off.",
+        href: "documentManagement.html",
+        status: (data) => {
+            const docs = data.docs || [];
+            const count = (s) => docs.filter(d => getRowVal(d, ["Status"]) === s).length;
+            return {
+                pills: [
+                    { label: "Draft", value: count("Draft"), className: "badge-default" },
+                    { label: "In Review", value: count("In Review"), className: "badge-renewal" },
+                    { label: "Signed Off", value: count("Signed Off"), className: "badge-full" }
+                ]
+            };
+        }
+    },
+    {
+        id: "notes",
+        minRole: "editor",
+        icon: '<i data-lucide="notebook-pen" color="#257fb6"></i>',
+        title: "Notes",
+        description: "Capture, manage and action meeting and topic notes.",
+        href: "notes.html",
+        status: (data) => {
+            const noteRows = data.notes || [];
+            const actionRows = data.actions || [];
+            const now = new Date();
+            
+            const open = actionRows.filter(a => getRowVal(a,["Status"]).toLowerCase() !== "done").length;
+            const overdue = actionRows.filter(a => {
+                const d = new Date(getRowVal(a,["By Date"]));
+                return getRowVal(a,["Status"]).toLowerCase() !== "done" && !isNaN(d) && d < now;
+            }).length;
+            
+            return {
+                pills: [
+                    { label: "Notes",           value: noteRows.length, className: "badge-full" },
+                    { label: "Open Actions",    value: open,            className: "badge-renewal" },
+                    { label: "Overdue",         value: overdue,         className: overdue > 0 ? "badge-expired" : "badge-default" }
+                ]
+            };
+        }
+    },
+    {
+        id: "calendar-management",
+        minRole: "coord",
+        icon: '<i data-lucide="calendar-sync" color="#257fb6"></i>',
+        title: "Calendar Management",
+        description: "Create and manage Calendar Events, reschedule and update events. Complete and create seasons.",
+        href: "calendarManagement.html",
+        status: (data) => {
+            const events = data.events || [];
+
+            const getCompVal = (row) => getRowVal(row, ["Event Type", "competition"]).trim().toLowerCase();
+            const getReschedVal = (row) => getRowVal(row, ["Rescheduled Date", "RescheduledDate", "Reschedule Date"]).trim().toLowerCase();
+
+            const compCount = events.filter(e => getCompVal(e).includes("competition")).length;
+            const maintCount = events.filter(e => getCompVal(e).includes("maintenance")).length;
+            const pendingCount = events.filter(e => getReschedVal(e).includes("pending")).length;
+            const rescheduledCount = events.filter(e => {
+                const val = getReschedVal(e);
+                return val !== "" && !val.includes("pending");
+            }).length;
+
+            return {
+                pills: [
+                    { label: "Regattas", value: compCount, className: "badge-full" },
+                    { label: "Socials", value: events.length - compCount, className: "badge-full" },
+                    { label: "Maintenance", value: maintCount, className: "badge-full" },
+                    { label: "Rescheduled", value: rescheduledCount, className: "badge-full" },
+                    { label: "Pending", value: pendingCount, className:  pendingCount > 0 ? "badge-expired" : "badge-default"},
+                ]
+            };
+        }
+    },
+    {
+        id: "results-management",
+        minRole: "coord",
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#257fb6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v3" /><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6" /><rect x="8" y="2" width="8" height="4" rx="1" ry="1" /><line x1="8" y1="10" x2="14" y2="10" /><line x1="8" y1="14" x2="11" y2="14" /><line x1="8" y1="18" x2="11" y2="18" /><path d="M17 11v8h4c0 0-1-6-4-8z" /><path d="M15 14.5v4.5h1.5c0 0-.5-3.5-1.5-4.5z" /><path d="M18 22l1.5 1.5L23 20" /></svg>`,
+        title: "Results Management",
+        description: "Manage Regatta Results, capture and publish results for the current season. View all historic results captured in the system.",
+        href: "resultsManagement.html",
+        status: (data) => {
+            const events = data.events || [];
+            const now = new Date();
+            const year = now.getFullYear();
+
+            const seasonStart = new Date(now.getMonth() >= 6 ? year : year - 1, 6, 1);
+            const seasonEnd   = new Date(now.getMonth() >= 6 ? year + 1 : year, 5, 30, 23, 59, 59);
+
+            const isComp = (r) => {
+                const val = getRowVal(r, ["Event Type", "Type", "competition"]).toLowerCase();
+                return val.includes("competition") || val.includes("regatta") || val.includes("race");
+            };
+
+            const seasonRegattas = events.filter(e => {
+                if (!isComp(e)) return false;
+                const d = new Date(getRowVal(e, ["Date", "Event Date", "Start Date"]));
+                return !isNaN(d) && d >= seasonStart && d <= seasonEnd;
+            });
+
+            const completed = seasonRegattas.filter(e => {
+                const d = new Date(getRowVal(e, ["Date", "Event Date", "Start Date"]));
+                return d <= now;
+            });
+
+            const published = seasonRegattas.filter(e => {
+                const st = getRowVal(e, ["Results", "Result Status", "Status"]).toLowerCase();
+                return st.includes("published") || st.includes("yes") || st.includes("complete") || st.includes("done");
+            });
+
+            const pending = completed.filter(e => {
+                const st = getRowVal(e, ["Results", "Result Status", "Status"]).toLowerCase();
+                return !(st.includes("published") || st.includes("yes") || st.includes("complete") || st.includes("done"));
+            });
+
+            const upcoming = seasonRegattas.length - completed.length;
+
+            return {
+                pills: [
+                    { label: "Season Regattas", value: seasonRegattas.length, className: "badge-full" },
+                    { label: "Completed", value: completed.length, className: "badge-affiliate" },
+                    { label: "Published", value: published.length, className: "badge-full" },
+                    { label: "Pending Entry", value: pending.length, className: pending.length > 0 ? "badge-renewal" : "badge-default" },
+                    { label: "Upcoming", value: upcoming, className: "badge-default" }
+                ]
+            };
+        }
+    },
+    {
+        id: "email-management",
+        minRole: "editor",
+        icon: '<i data-lucide="mail" color="#257fb6"></i>',
+        title: "Email Management",
+        description: "Create and send emails and campaigns.Track sent emails, responses, open rates and reminders across all communication campaigns.",
+        href: "emailManagement.html",
+        status: (data) => {
+            const rows = data.tracking || [];
+            const total = rows.length;
+            const responded = rows.filter(r => ["Responded","Updated"].includes(r["Email Status"])).length;
+            const pending = rows.filter(r => r["Email Status"] === "Sent").length;
+            const opened = rows.filter(r => Number(r["Open Count"] || 0) > 0).length;
+            const reminders = rows.filter(r => r["Reminder Sent"] === "Yes").length;
+        
+            return {
+                pills: [
+                    { label: "Sent", value: total, className: "badge-default" },
+                    { label: "Responded", value: responded, className: "badge-full" },
+                    { label: "Pending", value: pending, className: "badge-renewal" },
+                    { label: "Opened", value: opened, className: "badge-affiliate" },
+                    { label: "Reminders", value: reminders, className: "badge-default" },
+                ]
+            };
+        }
+    },
+    {
+        id: "user-management",
+        minRole: "admin",
+        icon: '<i data-lucide="users" color="#257fb6"></i>',
+        title: "User Management",
+        description: "Manage portal users, roles, login methods and access levels.",
+        href: "userManagement.html",
+        status: (data) => {
+            const u = data.users;
+            if (!u) return { pills: [{ label: "Admin only", value: "🔒", className: "badge-default" }] };
+            const locked = u.filter(x => x.LockedUntil).length;
+            return { pills: [
+                { label: "Users",  value: u.length, className: "badge-full" },
+                { label: "Admins", value: u.filter(x => x.Role === "admin").length, className: "badge-admin" },
+                { label: "Locked", value: locked, className: locked ? "badge-expired" : "badge-default" }
+            ]};
+        }
+    },
+    {
+        id: "media-management",
+        minRole: "editor",
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" color="#257fb6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-facebook"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+        title: "Media Management",
+        description: "Create, manage and monitor Facebook posts and queue for race reports and event notices.",
+        href: "mediaManagement.html",
+        status: (data) => {
+            const queue = data.media || [];
+            const posted = queue.filter(r => r.Status === 'POSTED').length;
+            const failed = queue.filter(r => r.Status === 'FAILED' || r.Status === 'VIEWED-FAILED').length;
+            const unviewedFailed = queue.filter(r => r.Status === 'FAILED').length;
+            const pending = queue.filter(r => r.Status === 'PENDING' || r.Status === 'PROCESSING').length;
+            
+            return {
+                pills: [
+                    { label: "Pending", value: pending, className: pending > 0 ? "badge-renewal" : "badge-default" },
+                    { label: "Posted", value: posted, className: "badge-full" },
+                    { label: "Failed", value: failed, className: unviewedFailed > 0 ? "badge-expired" : "badge-default" }
+                ]
+            };
+        }
+    },
+    {
+        id: "racing-management",
+        minRole: "coord",
+        icon: '<i data-lucide="flag-triangle-right" color="#257fb6"></i>',
+        title: "Racing Management",
+        description: "Create and manageRacing formats, race specs and regatta format assignment.",
+        href: "racingManagement.html",
+        status: (data) => {
+            const f = data.racingFormats || [], s = data.raceSpecs || [], r = data.regattas || [];
+            const act = x => { const a = getRowVal(x, ["active"]).toUpperCase(); return a === "" || a === "TRUE"; };
+            const used = new Set(r.map(x => getRowVal(x, ["formatId"])).filter(Boolean));
+            const none = r.filter(x => !getRowVal(x, ["formatId"])).length;
+            return { pills: [
+                { label: "Formats",   value: f.filter(act).length, className: "badge-full" },
+                { label: "Specs",     value: s.filter(act).length, className: "badge-default" },
+                { label: "In Use",    value: used.size,            className: "badge-affiliate" },
+                { label: "No Format", value: none,                 className: none ? "badge-renewal" : "badge-default" }
+            ]};
+        }
+    },
+    { id: "add-new-function", placeholder: true, icon: "➕", title: "Add Function", description: "Reserved slot." }
+];
+
+const USAGE_KEY = "admin_fn_usage";
+const getUsage = () => { try { return JSON.parse(localStorage.getItem(USAGE_KEY)) || {}; } catch(e) { return {}; } };
+const bumpUsage = (id) => { const u = getUsage(); u[id] = (u[id]||0)+1; localStorage.setItem(USAGE_KEY, JSON.stringify(u)); };
+
+function renderGrid(data) {
+    const grid = document.getElementById("fnGrid");
+    if (!grid) return;
+
+    const user = JSON.parse(localStorage.getItem("SMMC_USER") || "{}");
+    const userRole = user.role || "viewer";
+    const userRank = ROLE_RANK[userRole] || 0;
+    
+    const usage = getUsage();
+    grid.innerHTML = "";
+
+    const allowed = FUNCTIONS.filter(fn => {
+        if (fn.placeholder) return userRank >= ROLE_RANK.admin;
+        const requiredRank = ROLE_RANK[fn.minRole || "editor"] || 3;
+        return userRank >= requiredRank;
+    });
+
+    const sorted = [...allowed].sort((a,b) => (usage[b.id]||0) - (usage[a.id]||0));
+
+    sorted.forEach((fn, idx) => {
+        const card = document.createElement("div");
+        card.className = "glass fn-card" + (fn.placeholder ? " placeholder" : "");
+        card.style.order = idx;
+
+        if (!fn.placeholder && fn.href) {
+            card.onclick = () => {
+                bumpUsage(fn.id);
+                location.href = fn.href;
+            };
+        }
+
+        card.innerHTML = `
+            <div class="tile-title">
+                <div class="tile-icon">${fn.icon}</div>
+                <div>
+                    <div style="font-weight:600;font-size:15px;">${fn.title}</div>
+                    <div class="fn-desc">${fn.description || ""}</div>
+                </div>
+            </div>
+            ${!fn.placeholder ? `
+                <div class="fn-status-row" id="status-row-${fn.id}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;">
+                    <span class="badge badge-default"><span class="spinner"></span></span>
+                </div>
+            ` : ""}
+        `;
+
+        grid.appendChild(card);
+
+        if (!fn.placeholder && fn.status && data) {
+            try {
+                const s = fn.status(data);
+                const row = card.querySelector(`#status-row-${fn.id}`);
+                if (row) {
+                    row.innerHTML = (s.pills || []).map(p => `
+                        <span class="badge ${p.className}">${p.value} ${p.label}</span>
+                    `).join("");
+                }
+            } catch (err) {
+                console.error(`Error loading status for ${fn.id}:`, err);
+                const row = card.querySelector(`#status-row-${fn.id}`);
+                if (row) {
+                    row.innerHTML = `<span class="badge badge-expired">Status unavailable</span>`;
+                }
+            }
+        }
+    });
+
+    if (window.lucide) lucide.createIcons();
+}
+
+/* ============================================================
+MEMBER HEALTH BOARD
+============================================================ */
+function pctClass(pct){
+    if (pct < 85)   return "signal";
+    if (pct < 92)   return "folder";
+    if (pct === 100) return "whatsapp";
+    if (pct >= 96)  return "glow";
+    return "amber";   // 92–95
+}
+
+function renderMemberHealth(membersData) {
+    if (!membersData || membersData.length === 0) {
+        ["health-phone", "health-email", "health-whatsapp"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.querySelector(".health-pct").textContent = "—";
+                el.querySelector(".health-pct").className = "health-pct bad";
+                el.querySelector(".health-sub").textContent = "Unavailable";
+            }
+        });
+        return;
+    }
+
+    const activeMembers = membersData.filter(m => String(m.Active).toLowerCase() === 'true');
+    const total = activeMembers.length;
+    const hasVal = (r, keys) => getRowVal(r, keys) !== "";
+
+    const withPhone = activeMembers.filter(m => hasVal(m, ["Telephone", "Phone", "Mobile", "Telephone Number", "Phone Number"])).length;
+    const withEmail = activeMembers.filter(m => hasVal(m, ["Email", "Email Address"])).length;
+    const withWhatsapp = activeMembers.filter(m => String(m.WhatsApp).toLowerCase() === 'true').length;
+    const withPaidUp   = activeMembers.filter(m => String(m["Paid up"]).toLowerCase() === 'true').length;
+    const withActive = total;
+    const withAddr = activeMembers.filter(m => hasVal(m, ["Address Line", "Post Code", "Suburb", "PCode"])).length;
+    const withCont = activeMembers.filter(m => hasVal(m, ["Emergency Contact Name", "Emergency Contact"])).length;
+    const withMulti    = activeMembers.filter(m => !m["Home Club"] || m["Home Club"].trim() === '').length; 
+
+    const stats = [
+        { id: "health-phone", count: withPhone },
+        { id: "health-email", count: withEmail },
+        { id: "health-whatsapp", count: withWhatsapp },
+        { id: "health-financial", count: withPaidUp },
+        { id: "health-active", count: withActive },
+        { id: "health-address", count: withAddr },
+        { id: "health-contacts", count: withCont },
+        { id: "health-primary", count: withMulti }
+    ];
+
+    stats.forEach(s => {
+        const pct = total ? Math.round((s.count / total) * 100) : 0;
+        const el = document.getElementById(s.id);
+        if (el) {
+            el.querySelector(".health-pct").textContent = pct + "%";
+            el.querySelector(".health-pct").className = "health-pct " + pctClass(pct);
+            el.querySelector(".health-sub").textContent = `${s.count} of ${total} members`;
+        }
+    });
+}
+
+function renderUserHealth(data) {
+    const el = document.getElementById("health-users"); if (!el) return;
+    const pctEl = el.querySelector(".health-pct"), sub = el.querySelector(".health-sub");
+    if (!data.users) { pctEl.textContent = "—"; sub.textContent = "Admin only"; return; }
+    const active = (data.members || []).filter(m => String(m.Active).toLowerCase() === "true");
+    const have = new Set(data.users.map(u => String(u.Email).toLowerCase()));
+    const n = active.filter(m => have.has(getRowVal(m, ["email", "Email"]).toLowerCase())).length;
+    const pct = active.length ? Math.round(n / active.length * 100) : 0;
+    pctEl.textContent = pct + "%"; pctEl.className = "health-pct " + pctClass(pct);
+    sub.textContent = `${n} of ${active.length} members`;
+}
+
+/* ============================================================
+   MEMBER GEOGRAPHIC MAP MODULE
+   ============================================================ */
+const MemberMap = {
+    map: null,
+    radiusCircle: null,
+    clubMarker: null,
+    memberLayerGroup: null,
+    data: null,
+    clubCoords: [-33.7335, 150.9634], // SMMC Sailing Venue: Norwest Lake, Baulkham Hills
+
+    suburbCoords: {
+        "north rocks": [-33.7667, 151.0250],
+        "wahroonga": [-33.7192, 151.1167],
+        "castle hill": [-33.7317, 151.0044],
+        "pennant hills": [-33.7397, 151.0717],
+        "mosman": [-33.8286, 151.2442],
+        "prospect": [-33.8053, 150.9117],
+        "kellyville": [-33.7083, 150.9583],
+        "west pennant hills": [-33.7483, 151.0417],
+        "oatlands": [-33.8000, 151.0333],
+        "waverton": [-33.8383, 151.1967],
+        "beecroft": [-33.7500, 151.0667],
+        "baulkham hills": [-33.7600, 150.9900],
+        "blacktown": [-33.7689, 150.9064],
+        "toongabbie": [-33.7883, 150.9550],
+        "cherrybrook": [-33.7217, 151.0500],
+        "carlingford": [-33.7783, 151.0500],
+        "kurrajong": [-33.5500, 150.6667],
+        "seven hills": [-33.7750, 150.9367],
+        "belrose": [-33.7250, 151.2167],
+        "maroubra": [-33.9500, 151.2400],
+        "monterey": [-33.9783, 151.1500],
+        "lemon tree passage": [-32.7300, 152.0400],
+        "smithfield": [-33.8617, 150.9317],
+        "caddens": [-33.7700, 150.7250],
+        "belmont": [-33.0333, 151.6583],
+        "west pymble": [-33.7583, 151.1333],
+        "leumeah": [-34.0533, 150.8367],
+        "umina beach": [-33.5283, 151.3167],
+        "stanhope gdns": [-33.7167, 150.9167],
+        "stanhope gardens": [-33.7167, 150.9167],
+        "rydalmere": [-33.8167, 151.0333],
+        "norwest": [-33.7335, 150.9634],
+        "epping": [-33.7733, 151.1117],
+        "south turramurra": [-33.7433, 151.1217],
+        "dural": [-33.6800, 151.0300],
+        "glenwood": [-33.7300, 150.9300],
+        "winston hills": [-33.7800, 150.9850],
+        "blaxland": [-33.7450, 150.6133],
+        "turramurra": [-33.7333, 151.1250],
+        "constitution hill": [-33.7917, 150.9750],
+        "chipping norton": [-33.9167, 150.9667],
+        "north haven": [-31.6367, 152.8100],
+        "parramatta": [-33.8150, 151.0011],
+        "hornsby": [-33.7033, 151.0983],
+        "penrith": [-33.7510, 150.6942]
+    },
+
+    haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    },
+
+    initMap() {
+        if (this.map) return;
+        const container = document.getElementById("memberMap");
+        if (!container) return;
+
+        this.map = L.map('memberMap', {
+            center: this.clubCoords,
+            zoom: 10,
+            zoomControl: true
+        });
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_4jl4_1_74dd73f838df6080f26d1f30', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 19
+        }).addTo(this.map);
+
+        this.memberLayerGroup = L.layerGroup().addTo(this.map);
+
+        const clubIcon = L.divIcon({
+            className: 'custom-club-icon',
+            html: '<div class="map-club-pin" title="SMMC Venue - Norwest Lake">⛵</div>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+        });
+
+        this.clubMarker = L.marker(this.clubCoords, { icon: clubIcon }).addTo(this.map);
+        this.clubMarker.bindPopup(`
+            <div style="font-family:var(--font-body);padding:2px;">
+                <div style="font-weight:700;color:var(--signal);font-size:13.5px;margin-bottom:3px;">
+                    Sydney Maritime Modellers Club
+                </div>
+                <div style="font-size:11.5px;color:var(--foam);">Norwest Lake, Solent Circuit</div>
+                <div style="font-size:10.5px;color:var(--foam-dim);">Baulkham Hills, NSW</div>
+            </div>
+        `);
+
+        this.radiusCircle = L.circle(this.clubCoords, {
+            radius: 50 * 1000,
+            color: '#5eead4',
+            weight: 1.5,
+            opacity: 0.8,
+            fillColor: '#164a56',
+            fillOpacity: 0.18
+        }).addTo(this.map);
+
+        this.bindEvents();
+    },
+
+    bindEvents() {
+        const slider = document.getElementById("mapRadiusSlider");
+        const radiusLbl = document.getElementById("mapRadiusLabel");
+        const activeFilter = document.getElementById("mapFilterActive");
+        const classFilter = document.getElementById("mapFilterClass");
+        const boatFilter = document.getElementById("mapFilterBoatStatus");
+        const resetBtn = document.getElementById("mapResetViewBtn");
+
+        if (slider) {
+            slider.addEventListener("input", (e) => {
+                const val = parseInt(e.target.value, 10);
+                if (radiusLbl) radiusLbl.textContent = `${val} km`;
+                if (this.radiusCircle) this.radiusCircle.setRadius(val * 1000);
+                this.render();
+            });
+        }
+
+        [activeFilter, classFilter, boatFilter].forEach(el => {
+            if (el) el.addEventListener("change", () => this.render());
+        });
+
+        if (resetBtn) {
+            resetBtn.addEventListener("click", () => {
+                if (this.map) {
+                    this.map.setView(this.clubCoords, 10);
+                    if (this.clubMarker) this.clubMarker.openPopup();
+                }
+            });
+        }
+    },
+
+    populateClasses(boats) {
+        const classSelect = document.getElementById("mapFilterClass");
+        if (!classSelect || !boats) return;
+
+        const currentVal = classSelect.value;
+        const classes = new Set();
+
+        boats.forEach(b => {
+            const cls = getRowVal(b, ["Class", "ClassId", "Model"]);
+            if (cls) classes.add(cls);
+        });
+
+        const sorted = Array.from(classes).sort();
+        let opts = `<option value="all">All Boat Classes</option>`;
+        sorted.forEach(c => {
+            opts += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+        });
+        classSelect.innerHTML = opts;
+        if (currentVal) classSelect.value = currentVal;
+    },
+
+    resolveCoords(member) {
+        const suburb = getRowVal(member, ["Suburb", "Address Line", "City"]).toLowerCase().trim();
+        const pcode = getRowVal(member, ["PCode", "Postcode", "Post Code"]).trim();
+
+        for (const [sub, coords] of Object.entries(this.suburbCoords)) {
+            if (suburb.includes(sub) || sub.includes(suburb && suburb.length > 3 ? suburb : "###")) {
+                const jitterLat = (Math.random() - 0.5) * 0.007;
+                const jitterLng = (Math.random() - 0.5) * 0.007;
+                return [coords[0] + jitterLat, coords[1] + jitterLng];
+            }
+        }
+
+        if (pcode.startsWith("21")) return [-33.76 + (Math.random() - 0.5) * 0.06, 151.01 + (Math.random() - 0.5) * 0.06];
+        if (pcode.startsWith("20")) return [-33.82 + (Math.random() - 0.5) * 0.06, 151.15 + (Math.random() - 0.5) * 0.06];
+        if (pcode.startsWith("27")) return [-33.72 + (Math.random() - 0.5) * 0.08, 150.80 + (Math.random() - 0.5) * 0.08];
+        if (pcode.startsWith("22")) return [-33.50 + (Math.random() - 0.5) * 0.15, 151.30 + (Math.random() - 0.5) * 0.15];
+
+        return null;
+    },
+
+    render() {
+        if (!this.data || !this.data.members) return;
+        this.initMap();
+        if (!this.map || !this.memberLayerGroup) return;
+
+        this.memberLayerGroup.clearLayers();
+
+        const activeMode = document.getElementById("mapFilterActive")?.value || "active";
+        const selectedClass = document.getElementById("mapFilterClass")?.value || "all";
+        const boatFilter = document.getElementById("mapFilterBoatStatus")?.value || "all";
+        const maxRadiusKm = parseInt(document.getElementById("mapRadiusSlider")?.value || "50", 10);
+
+        const members = this.data.members || [];
+        const boats = this.data.boats || [];
+
+        const boatsByMember = {};
+        boats.forEach(b => {
+            const owner = getRowVal(b, ["Member", "MemberName", "Owner"]).toLowerCase().trim();
+            if (!owner) return;
+            if (!boatsByMember[owner]) boatsByMember[owner] = [];
+            boatsByMember[owner].push(b);
+        });
+
+        let matchedCount = 0;
+        let plottedCount = 0;
+
+        members.forEach(m => {
+            const name = getRowVal(m, ["MemberName", "Member", "FirstName"]).trim();
+            const rawActive = getRowVal(m, ["Active", "Membership Status"]).toLowerCase();
+            const isActive = ["true", "yes", "paid"].includes(rawActive);
+
+            if (activeMode === "active" && !isActive) return;
+            if (activeMode === "inactive" && isActive) return;
+
+            const memberBoats = boatsByMember[name.toLowerCase()] || [];
+            const hasActiveBoat = memberBoats.some(b => ["true", "yes", "active"].includes(getRowVal(b, ["Active"]).toLowerCase()));
+
+            if (selectedClass !== "all") {
+                const ownsClass = memberBoats.some(b => {
+                    const cls = getRowVal(b, ["Class", "ClassId", "Model"]);
+                    return cls.toLowerCase() === selectedClass.toLowerCase();
+                });
+                if (!ownsClass) return;
+            }
+
+            if (boatFilter === "has_active_boat" && !hasActiveBoat) return;
+            if (boatFilter === "has_any_boat" && memberBoats.length === 0) return;
+
+            const coords = this.resolveCoords(m);
+            if (!coords) return;
+
+            const distKm = this.haversineKm(this.clubCoords[0], this.clubCoords[1], coords[0], coords[1]);
+            if (distKm > maxRadiusKm) return;
+
+            matchedCount++;
+            plottedCount++;
+
+            const isMemberActive = isActive;
+            const pinClass = isMemberActive ? 'map-marker-pin' : 'map-marker-pin inactive';
+            const markerIcon = L.divIcon({
+                className: 'custom-member-icon',
+                html: `<div class="${pinClass}" title="${escapeHtml(name)}"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+            });
+
+            const marker = L.marker(coords, { icon: markerIcon });
+
+            const membershipType = getRowVal(m, ["Membership", "Membership Type", "Type"]) || "Member";
+            const suburb = getRowVal(m, ["Suburb"]);
+            const pcode = getRowVal(m, ["PCode"]);
+            const address = [suburb, pcode].filter(Boolean).join(", ") || "Address on file";
+
+            const boatsHtml = memberBoats.length > 0
+                ? memberBoats.map(b => {
+                    const bClass = getRowVal(b, ["Class", "Model"]) || "Boat";
+                    const bSail = getRowVal(b, ["SailNo", "Sail Number"]);
+                    const bActive = ["true", "yes"].includes(getRowVal(b, ["Active"]).toLowerCase()) ? "Active" : "Inactive";
+                    return `<div>• <strong>${escapeHtml(bClass)}</strong> ${bSail ? `#${escapeHtml(bSail)}` : ''} <span style="opacity:0.7">(${bActive})</span></div>`;
+                }).join("")
+                : '<div style="opacity:0.6;font-style:italic;">No registered boats</div>';
+
+            const popupContent = `
+                <div class="map-popup-head">
+                    <span>${escapeHtml(name)}</span>
+                    <span class="badge ${isMemberActive ? 'badge-full' : 'badge-expired'}">${isMemberActive ? 'Active' : 'Inactive'}</span>
+                </div>
+                <div class="map-popup-item"><strong>Type:</strong> ${escapeHtml(membershipType)}</div>
+                <div class="map-popup-item"><strong>Location:</strong> ${escapeHtml(address)}</div>
+                <div class="map-popup-item"><strong>Distance:</strong> ${distKm.toFixed(1)} km from Norwest Lake</div>
+                <div class="map-popup-boats">
+                    <strong style="color:var(--glow);">Fleet:</strong>
+                    ${boatsHtml}
+                </div>
+            `;
+
+            marker.bindPopup(popupContent);
+            this.memberLayerGroup.addLayer(marker);
+        });
+
+        const badge = document.getElementById("mapMatchBadge");
+        if (badge) {
+            badge.textContent = `${matchedCount} Member${matchedCount === 1 ? '' : 's'} within ${maxRadiusKm} km`;
+            badge.className = matchedCount > 0 ? "badge badge-full" : "badge badge-default";
+        }
+    }
+};
+
+// SystemHealth Panel Module
+const SystemHealth = {
+    entries: [],
+    init() {
+        const refreshBtn = document.getElementById('refreshHealthBtn');
+        const clearBtn = document.getElementById('clearCacheBtn');
+        if (clearBtn) clearBtn.addEventListener('click', async () => {
+            const origHtml = clearBtn.innerHTML;
+            clearBtn.disabled = true;
+            clearBtn.innerHTML = '<span class="spinner" style="width:12px;height:12px;margin:0 6px 0 0;border-width:2px;vertical-align:-1px;display:inline-block;"></span> Clearing...';
+            try {
+                await apiGet("clearCache");
+            } catch (err) {
+                alert("Cache clear failed: " + err.message);
+            } finally {
+                clearBtn.innerHTML = origHtml;
+                clearBtn.disabled = false;
+            }
+        });
+
+        const schemaBtn = document.getElementById('refreshSchemaBtn');
+        if (schemaBtn) schemaBtn.addEventListener('click', async () => {
+            const origHtml = schemaBtn.innerHTML;
+            schemaBtn.disabled = true;
+            schemaBtn.innerHTML = '<span class="spinner" style="width:12px;height:12px;margin:0 6px 0 0;border-width:2px;vertical-align:-1px;display:inline-block;"></span> Refreshing...';
+            try {
+                await apiGet("getRegistry", { forceRefresh: true });
+                this.load();
+            } catch (err) {
+                alert("Schema refresh failed: " + err.message);
+            } finally {
+                schemaBtn.innerHTML = origHtml;
+                schemaBtn.disabled = false;
+            }
+        });
+
+        if (refreshBtn) refreshBtn.addEventListener('click', () => this.load());
+        if (document.getElementById('sysHealthBody')) this.load();
+    },
+    async load() {
+        const sysHealthBody = document.getElementById('sysHealthBody');
+        const sysHealthDriftAlert = document.getElementById('sysHealthDriftAlert');
+        const sysHealthSummary = document.getElementById('sysHealthSummary');
+        
+        if (sysHealthBody) sysHealthBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;"><span class="spinner"></span></td></tr>`;
+        if (sysHealthDriftAlert) sysHealthDriftAlert.style.display = 'none';
+        if (sysHealthSummary) sysHealthSummary.textContent = '';
+
+        try {
+            const rows = await fetchSheet(DOMAIN.audit, "SchemaRegistry");
+            if (!Array.isArray(rows)) throw new Error("SchemaRegistry data invalid.");
+            this.entries = rows;
+            this.render();
+        } catch (err) {
+            if (sysHealthBody) sysHealthBody.innerHTML = `<tr><td colspan="6" style="color:var(--signal);padding:16px;">Error loading registry: ${escapeHtml(err.message)}</td></tr>`;
+            this._setDot('error');
+        }
+    },
+    render() {
+        const sysHealthBody = document.getElementById('sysHealthBody');
+        const sysHealthDriftAlert = document.getElementById('sysHealthDriftAlert');
+        const sysHealthSummary = document.getElementById('sysHealthSummary');
+        
+        if (!sysHealthBody) return;
+        const entries = this.entries;
+        if (!entries.length) {
+            sysHealthBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--foam-dim);">No schema data recorded yet. Data populates automatically as sheets are accessed.</td></tr>`;
+            this._setDot('idle');
+            return;
+        }
+
+        let driftFound = false;
+        const okCount = entries.filter(e => (e['Status'] || 'OK') === 'OK').length;
+
+        sysHealthBody.innerHTML = entries.map(e => {
+            const status    = e['Status']       || 'OK';
+            const domain    = e['Domain']       || '—';
+            const sheet     = e['Sheet']        || '—';
+            const cols      = e['Columns']      || '';
+            const rowCount  = e['Row Count']    || '—';
+            const checked   = e['Last Checked'] || '';
+            const baseline  = e['Baseline Columns'] || '';
+
+            const isDrift   = status === 'DRIFT';
+            const isError   = status === 'ERROR';
+            if (isDrift) driftFound = true;
+
+            let colList = [];
+            try { colList = JSON.parse(cols); } catch { colList = cols ? cols.split(',') : []; }
+
+            let colDisplay = '';
+            if (isDrift && baseline) {
+                let baseList = [];
+                try { baseList = JSON.parse(baseline); } catch { baseList = baseline.split(','); }
+                const added   = colList.filter(c => !baseList.includes(c));
+                const removed = baseList.filter(c => !colList.includes(c));
+                colDisplay = [
+                    ...added.map(c => `<span style="color:var(--glow)">+${escapeHtml(c)}</span>`),
+                    ...removed.map(c => `<span style="color:var(--signal)">-${escapeHtml(c)}</span>`)
+                ].join(', ') || escapeHtml(colList.join(', '));
+            } else {
+                colDisplay = `<span style="color:var(--foam-dim);font-size:11px;">${escapeHtml(colList.join(', '))}</span>`;
+            }
+
+            const checkedFmt = checked
+                ? new Date(checked).toLocaleString(undefined, { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
+                : '—';
+
+            const badgeClass = isError ? 'badge-expired' : isDrift ? 'badge-renewal' : 'badge-full';
+            const badgeText  = isError ? 'Error' : isDrift ? 'Drift' : 'OK';
+
+            return `
+            <tr class="${isError || isDrift ? 'audit-error' : ''}">
+                <td style="font-size:11px;text-transform:capitalize;">${escapeHtml(domain)}</td>
+                <td style="font-weight:500;">${escapeHtml(sheet)}</td>
+                <td style="font-size:11px;max-width:320px;word-break:break-word;">${colDisplay}</td>
+                <td style="text-align:center;">${escapeHtml(String(rowCount))}</td>
+                <td style="white-space:nowrap;font-size:11px;color:var(--foam-dim);">${checkedFmt}</td>
+                <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+            </tr>`;
+        }).join('');
+
+        if (driftFound && sysHealthDriftAlert) sysHealthDriftAlert.style.display = 'block';
+        if (sysHealthSummary) sysHealthSummary.textContent = `${okCount} of ${entries.length} sheets OK`;
+
+        const allOk = okCount === entries.length;
+        this._setDot(driftFound ? 'warn' : allOk ? 'ok' : 'error');
+    },
+    _setDot(state) {
+        const dot = document.getElementById('sysHealthDot');
+        if (!dot) return;
+        const colours = { ok: 'var(--glow)', warn: 'var(--folder)', error: 'var(--signal)', idle: 'var(--foam-dim)' };
+        dot.style.background   = colours[state] || colours.idle;
+        dot.style.boxShadow    = `0 0 8px ${colours[state] || colours.idle}`;
+    }
+};
+
+function renderAll(data) {
+    if (!data) return;
+    renderMemberHealth(data.members);
+    renderUserHealth(data);
+    renderGrid(data);
+
+    // Render Geographic Map for Editor rank
+    MemberMap.data = data;
+    MemberMap.populateClasses(data.boats);
+    MemberMap.render();
+}
+
+window.SystemHealth = SystemHealth;
+window.MemberMap = MemberMap;
+
+// Wait for DOM to exist before triggering bootstrapper
+document.addEventListener('DOMContentLoaded', initAdmin);
+</script>
+
+<script>
+    Promise.all([
+        fetch('nav.html').then(r => r.text()),
+        fetch('auditLog.html').then(r => r.text()),
+        fetch('systemHealth.html').then(r => r.text()),
+    ]).then(([navHtml, auditHtml, healthHtml]) => {
+        const navP = document.getElementById('nav-placeholder');
+        const auditP = document.getElementById('auditLog-placeholder');
+        const sysHealthP = document.getElementById('systemHealth-placeholder');
+
+        if (navP) navP.innerHTML = navHtml;
+        if (auditP) auditP.innerHTML = auditHtml;
+        if (sysHealthP) sysHealthP.innerHTML = healthHtml;
+
+        if (window.AuditLog && typeof AuditLog.init === 'function') AuditLog.init();
+        const _role = (JSON.parse(localStorage.getItem('SMMC_USER') || '{}')).role;
+        if (_role === 'admin' && window.SystemHealth && typeof SystemHealth.init === 'function') SystemHealth.init();
+        if (window.Nav && typeof Nav.init === 'function') Nav.init();
+
+        if (window.lucide) lucide.createIcons();
+    }).catch(err => {
+        console.error("Failed to load layout partials:", err);
+    });
+</script>
+</body>
+</html>

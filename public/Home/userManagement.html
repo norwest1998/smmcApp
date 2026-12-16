@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="audit">
+<title>Users &amp; Access Log — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:16px; margin-bottom:28px; }
+.stat-card { padding:18px 16px; text-align:center; display:flex; flex-direction:column; gap:5px; }
+.stat-card .stat-val { font-family:var(--font-display); font-size:30px; color:var(--foam); line-height:1; }
+.stat-card .stat-val.warn { color:#ffb347; }
+.stat-card .stat-val.accent { color:var(--signal); }
+.stat-card .stat-val.glow { color:var(--glow); }
+.stat-card .stat-label { font-family:var(--font-data); font-size:10px; letter-spacing:.06em; color:var(--foam-dim); text-transform:uppercase; }
+
+.users-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.users-toolbar .search-wrap { flex:1; min-width:220px; margin-bottom:0; }
+
+.glass-select {
+    appearance:none; -webkit-appearance:none;
+    background:rgba(255,255,255,0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a0b8c8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+    border:1px solid var(--glass-border); border-radius:8px; color:var(--foam);
+    font-family:var(--font-body,'Inter',sans-serif); font-size:12px; padding:5px 30px 5px 12px;
+    cursor:pointer; min-width:120px;
+}
+.glass-select:focus { outline:none; border-color:var(--foam); }
+.glass-select option { background:#0f2535; color:var(--foam); }
+
+.users-table-wrap { max-height:520px; overflow:auto; border-radius:10px; border:1px solid var(--glass-border); }
+table.users-table { width:100%; border-collapse:collapse; font-size:12px; }
+.users-table th { position:sticky; top:0; background:var(--ocean-mid); text-align:left; padding:8px 10px;
+    font-family:var(--font-data); font-size:10px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--foam-dim); border-bottom:1px solid var(--glass-border); white-space:nowrap; }
+.users-table td { padding:8px 10px; border-bottom:1px solid var(--glass-border); color:var(--foam); vertical-align:middle; }
+.users-table tr:last-child td { border-bottom:none; }
+.users-table tr.clickable { cursor:pointer; }
+.users-table tr.clickable:hover td { background:rgba(255,255,255,0.04); }
+
+.traffic-pill-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px;}
+
+@media (max-width: 900px) { .traffic-pill-grid {grid-template-columns: repeat(1, 1fr);} }
+
+@media (max-width: 520px) { .traffic-pill-grid {grid-template-columns: 1fr; }}
+
+.traffic-pill { background: var(--glass-fill); border: 1px solid var(--glass-border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; min-width: 0;}
+.traffic-pill strong { font-size: 13px; color: var(--foam); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.traffic-pill span { font-size: 12px; color: var(--glow); font-family: var(--font-data); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30%; text-align: right; }
+
+/* Usage dashboard */
+.ua-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:18px; }
+.ua-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+@media (max-width: 900px) { .ua-grid { grid-template-columns:1fr; } }
+.ua-card { background:var(--glass-fill); border:1px solid var(--glass-border); border-radius:10px; padding:14px; min-width:0; }
+.ua-card h4 { font-family:var(--font-data); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--foam-dim); margin:0 0 10px; font-weight:600; }
+.ua-card svg { display:block; width:100%; height:auto; overflow:visible; }
+.ua-card svg text { fill:var(--foam-dim); font-size:10px; font-family:var(--font-data); }
+.ua-bar { fill:var(--glow); }
+.ua-hit:hover + .ua-bar, .ua-hit:hover ~ .ua-bar { opacity:.75; }
+.ua-hbar { display:grid; grid-template-columns:minmax(90px,38%) 1fr 44px; gap:8px; align-items:center; font-size:12px; color:var(--foam); padding:3px 0; }
+.ua-hbar .lbl { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ua-hbar .trk { height:10px; }
+.ua-hbar .fill { height:100%; background:var(--glow); border-radius:0 4px 4px 0; min-width:2px; }
+.ua-hbar .val { text-align:right; font-family:var(--font-data); color:var(--foam-dim); }
+.ua-tip { position:fixed; pointer-events:none; background:var(--ocean-deep); border:1px solid var(--glass-border); border-radius:8px;
+    padding:6px 9px; font-size:11.5px; color:var(--foam); z-index:2000; display:none; white-space:nowrap; }
+.ua-heat td { width:calc(100%/25); height:18px; border-radius:3px; padding:0; }
+.ua-heat th { font-family:var(--font-data); font-size:9.5px; color:var(--foam-dim); font-weight:400; padding:0 4px 0 0; text-align:right; }
+.ua-heat { border-collapse:separate; border-spacing:2px; width:100%; }
+.ua-th-sort { cursor:pointer; }
+.ua-th-sort:hover { color:var(--foam); }
+
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:1000; align-items:center; justify-content:center; padding:20px; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--ocean-mid); border:1px solid var(--glass-border); border-radius:16px; width:100%; max-width:540px;
+    max-height:90vh; overflow-y:auto; padding:28px; display:flex; flex-direction:column; gap:18px; }
+.modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.modal-header h3 { font-size:18px; color:var(--foam); }
+.modal-close { background:none; border:none; color:var(--foam-dim); cursor:pointer; padding:4px; font-size:20px; }
+.modal-close:hover { color:var(--foam); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-row.full { grid-template-columns:1fr; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-group label { font-family:var(--font-data); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--foam-dim); }
+.form-group input[type=text], .form-group input[type=email], .form-group select {
+    background:rgba(255,255,255,0.06); border:1px solid var(--glass-border); border-radius:8px; color:var(--foam);
+    font-family:var(--font-body,'Inter',sans-serif); font-size:13px; padding:8px 12px; width:100%; box-sizing:border-box; }
+.form-group input:focus, .form-group select:focus { outline:none; border-color:var(--foam); }
+.form-group input:disabled, .form-group select:disabled { opacity:.55; cursor:not-allowed; }
+.form-group select option { background:var(--ocean-mid); }
+.chk-row { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--foam); }
+.chk-row label { display:inline-flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-family:inherit; font-size:13px; color:var(--foam); }
+.hint { font-size:11px; color:var(--foam-dim); }
+.lock-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--foam); }
+.modal-footer { display:flex; justify-content:flex-end; align-items:center; gap:10px; flex-wrap:wrap; padding-top:4px; }
+.modal-status { font-size:12px; display:none; margin-right:auto; }
+.modal-status.visible { display:block; }
+.modal-status.success { color:var(--glow); }
+.modal-status.error { color:#ff6b6b; }
+
+.spinner { display:inline-block; width:18px; height:18px; border:2px solid rgba(255,255,255,.15); border-top-color:var(--foam);
+    border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.spinner-row td { text-align:center; color:var(--foam-dim); font-size:12px; padding:24px; }
+</style>
+</head>
+<body>
+<div id="nav-placeholder"></div>
+<main class="container">
+
+    <div class="admin-header">
+        <div class="admin-title-group"><h1>User Management &amp; Access Log</h1></div>
+        <a href="admin.html" class="btn btn-ghost" style="flex-shrink:0;">Back to Dashboard</a>
+    </div>
+
+    <!-- Stats board -->
+    <section class="stats-grid" id="statsGrid">
+        <div class="glass stat-card"><div class="stat-val" id="stat-total">—</div><div class="stat-label">Total Users</div></div>
+        <div class="glass stat-card"><div class="stat-val glow" id="stat-active30">—</div><div class="stat-label">Active (30d)</div></div>
+        <div class="glass stat-card"><div class="stat-val accent" id="stat-admin">—</div><div class="stat-label">Admins</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-coord">—</div><div class="stat-label">Coordinators</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-viewer">—</div><div class="stat-label">Viewers</div></div>
+        <div class="glass stat-card"><div class="stat-val warn" id="stat-locked">—</div><div class="stat-label">Locked</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-nologin">—</div><div class="stat-label">Members w/o Login</div></div>
+    </section>
+
+    <!-- Main Workspace with Tabs -->
+    <div class="panel">
+        <div class="panel-header panel-header--tabbed">
+            <div class="panel-title-left"><span class="dot"></span><h3>Directory &amp; Access Logs</h3></div>
+            <div class="tab-row-wrap">
+                <div class="tab-row">
+                    <button class="tab active" data-tab="tabUsers">Users Directory</button>
+                    <button class="tab" data-tab="tabLogins" id="tabLoginsBtn">Login Log</button>
+                    <button class="tab" data-tab="tabUsage" id="tabUsageBtn">Usage</button>
+                    <button class="tab" data-tab="tabTraffic" id="tabTrafficBtn">Page Traffic</button>
+                    <button class="tab" data-tab="tabAccess" id="tabAccessBtn">Access</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: USERS DIRECTORY -->
+        <div class="tab-content active" id="tabUsers">
+            <div class="users-toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search" size="8"></i>
+                    <input class="search-input" id="userSearch" placeholder="Search name or email…">
+                </div>
+                <select class="glass-select" id="filterRole">
+                    <option value="">All Roles</option>
+                    <option value="viewer">Viewer</option>
+                    <option value="coord">Coordinator</option>
+                    <option value="editor">Editor</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <select class="glass-select" id="filterLogin">
+                    <option value="">All Login Types</option>
+                    <option value="google">Google</option>
+                    <option value="code">Emailed code</option>
+                    <option value="password">Password</option>
+                </select>
+                <button class="btn btn-ghost" id="refreshBtn" style="padding:5px 12px;font-size:11px;">Refresh</button>
+                <button class="btn btn-primary" id="newUserBtn" style="padding:5px 14px;font-size:12px;">+ New User</button>
+            </div>
+            <div class="users-table-wrap">
+                <table class="users-table">
+                    <thead><tr>
+                        <th>Name</th><th>Email</th><th>Role</th><th>Login Type</th>
+                        <th>Last Login</th><th>Last Active</th><th>Password</th><th>Lock</th>
+                    </tr></thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="usersEmpty" style="display:none;">No users found.</div>
+        </div>
+
+        <!-- TAB 2: LOGIN LOG VIEW (ADMIN ONLY) -->
+        <div class="tab-content" id="tabLogins">
+            <div class="users-toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search" size="8"></i>
+                    <input class="search-input" id="loginSearch" placeholder="Search email, status, session…">
+                </div>
+                <button class="btn btn-ghost" id="refreshLoginsBtn" style="padding:5px 12px;font-size:11px;">Refresh Log</button>
+            </div>
+            <p style="font-size:12px;color:var(--foam-dim);margin-bottom:10px;">
+                <i class="inline-icon" data-lucide="info"></i> Click any row below to view page telemetry and views for that session.
+            </p>
+            <div class="users-table-wrap">
+                <table class="users-table">
+                    <thead><tr>
+                        <th>Time</th><th>User / Email</th><th>Method</th><th>Status</th><th>Reason</th><th>Session ID</th>
+                    </tr></thead>
+                    <tbody id="loginsBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="loginsEmpty" style="display:none;">No login activity recorded yet.</div>
+        </div>
+
+        <!-- USAGE DASHBOARD (ADMIN ONLY) -->
+        <div class="tab-content" id="tabUsage">
+            <div class="users-toolbar">
+                <select class="glass-select" id="uaRange">
+                    <option value="7">Last 7 days</option>
+                    <option value="30" selected>Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="365">Last 12 months</option>
+                </select>
+                <select class="glass-select" id="uaRole"><option value="">All Roles</option></select>
+                <button class="btn btn-ghost" id="uaRefresh" style="padding:5px 12px;font-size:11px;">Refresh</button>
+                <span id="uaNote" style="font-size:11px;color:var(--foam-dim);margin-left:auto;"></span>
+            </div>
+            <div class="ua-kpis" id="uaKpis"></div>
+            <div class="ua-card" style="margin-bottom:16px;"><h4>Active users per day</h4><div id="uaDaily"></div></div>
+            <div class="ua-grid">
+                <div class="ua-card"><h4>Most used pages</h4><div id="uaPages"></div></div>
+                <div class="ua-card"><h4>When people use the system (logins + page views)</h4><div id="uaHeat"></div></div>
+            </div>
+            <div class="ua-grid">
+                <div class="ua-card"><h4>Sign-in method</h4><div id="uaMethods"></div></div>
+                <div class="ua-card"><h4>Users with no sign-in in this period</h4><div id="uaDormant" style="max-height:220px;overflow:auto;"></div></div>
+            </div>
+            <div class="users-table-wrap">
+                <table class="users-table">
+                    <thead><tr id="uaHead">
+                        <th class="ua-th-sort" data-k="name">User</th><th class="ua-th-sort" data-k="role">Role</th>
+                        <th class="ua-th-sort" data-k="logins">Logins</th><th class="ua-th-sort" data-k="days">Active days</th>
+                        <th class="ua-th-sort" data-k="views">Page views</th><th class="ua-th-sort" data-k="fails">Failed</th>
+                        <th class="ua-th-sort" data-k="last">Last active</th><th>Top page</th>
+                    </tr></thead>
+                    <tbody id="uaBody"></tbody>
+                </table>
+            </div>
+            <div class="ua-tip" id="uaTip"></div>
+        </div>
+
+        <!-- TAB 3: PAGE TRAFFIC BREAKDOWN -->
+        <div class="tab-content" id="tabTraffic">
+            <p style="font-size:13px;color:var(--foam-dim);">Deduplicated 15-minute beacons showing system feature usage across all members.</p>
+            <div class="traffic-pill-grid" id="trafficGrid">
+                <div class="traffic-pill"><span>Loading traffic…</span></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tabAccess"></div>
+    </div>
+
+    <!-- ===================== SESSION PAGE VIEWS MODAL ===================== -->
+    <div class="modal-overlay" id="sessionModal">
+        <div class="modal" style="max-width:620px;">
+            <div class="modal-header">
+                <div>
+                    <h3 id="sessionModalTitle">Session Activity</h3>
+                    <span class="hint" id="sessionModalSub" style="display:block;margin-top:2px;"></span>
+                </div>
+                <button class="modal-close" id="sessionModalClose" title="Close">✕</button>
+            </div>
+            
+            <div class="detail-grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
+                <div class="detail-item">
+                    <span class="detail-label">Session ID</span>
+                    <span class="detail-value" id="smSid" style="font-family:var(--font-data);font-size:11.5px;color:var(--glow);">—</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Auth Method</span>
+                    <span class="detail-value" id="smMethod">—</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Outcome</span>
+                    <span class="detail-value" id="smStatus">—</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Login Time</span>
+                    <span class="detail-value" id="smTime" style="font-size:11px;">—</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Client User-Agent</label>
+                <div id="smUserAgent" style="font-size:11px;color:var(--foam-dim);word-break:break-word;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;border:1px solid var(--glass-border);">—</div>
+            </div>
+
+            <div>
+                <label style="font-family:var(--font-data);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--foam-dim);margin-bottom:6px;display:block;">Page Views In This Session</label>
+                <div class="users-table-wrap" style="max-height:240px;">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Page Visited</th>
+                                <th>User</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionPagesBody"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="sessionPagesEmpty" style="display:none;padding:20px;">No page views recorded for this session.</div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-ghost" id="sessionModalDone">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== CREATE MODAL ===================== -->
+    <div class="modal-overlay" id="createModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>New User</h3>
+                <button class="modal-close" id="createClose" title="Close">✕</button>
+            </div>
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Active Member *</label>
+                    <select id="cMember"><option value="">— Select Member —</option></select>
+                    <span class="hint">Only active members with an email and no existing user are listed.</span>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="cEmail" disabled>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="cRole">
+                        <option value="viewer" selected>Viewer</option>
+                        <option value="coord">Coordinator</option>
+                        <option value="editor">Editor</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Login Type</label>
+                <div class="chk-row" id="cLogin">
+                    <label><input type="checkbox" value="google"> Google</label>
+                    <label><input type="checkbox" value="code"> Emailed code</label>
+                    <label><input type="checkbox" value="password"> Password</label>
+                </div>
+                <span class="hint">Defaults come from Access → Settings.</span>
+            </div>
+            <div class="modal-footer">
+                <span class="modal-status" id="createStatus"></span>
+                <button class="btn btn-ghost" id="createCancel">Cancel</button>
+                <button class="btn btn-primary" id="createSave">Create User</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== EDIT MODAL ===================== -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="editTitle">Maintain User</h3>
+                <button class="modal-close" id="editClose" title="Close">✕</button>
+            </div>
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="eEmail">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="eRole">
+                        <option value="viewer">Viewer</option>
+                        <option value="coord">Coordinator</option>
+                        <option value="editor">Editor</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Login Type</label>
+                    <div class="chk-row" id="eLogin" style="flex-direction:column;gap:6px;">
+                        <label><input type="checkbox" value="google"> Google</label>
+                        <label><input type="checkbox" value="code"> Emailed code</label>
+                        <label><input type="checkbox" value="password"> Password</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" id="eLockGroup">
+                <label>Locked Until</label>
+                <div class="lock-row">
+                    <span id="eLockText">—</span>
+                    <button class="btn btn-ghost" id="eClearLock" style="padding:4px 10px;font-size:11px;">Clear Lock</button>
+                </div>
+            </div>
+            <div class="hint" id="eSelfNote" style="display:none;">This is your own account — role and email can't be changed here.</div>
+            <div class="modal-footer">
+                <span class="modal-status" id="editStatus"></span>
+                <button class="btn btn-ghost" id="editCancel">Cancel</button>
+                <button class="btn btn-primary" id="editSave">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIT LOG -->
+    <div id="auditLog-placeholder"></div>
+
+    <footer>
+        <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+    </footer>
+</main>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script src="auditLog.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const me = JSON.parse(localStorage.getItem("SMMC_USER") || "{}");
+const isAdmin = me.role === "admin";
+const lc = s => String(s || "").trim().toLowerCase();
+
+let users = [], members = [], loginLogs = [], editing = null, clearLock = false;
+
+function mv(m, ...keys) {
+    for (const k of keys) {
+        const hit = Object.keys(m).find(x => x.toLowerCase().trim() === k.toLowerCase());
+        if (hit && m[hit] !== undefined && m[hit] !== null) return String(m[hit]).trim();
+    }
+    return "";
+}
+let DEFAULT_LOGIN = [{ domain: "gmail.com", types: ["google", "code"] }, { domain: "*", types: ["code"] }];   // replaced by Access > Settings
+const defaultLT = email => {
+    const d = String(email).split("@")[1]?.toLowerCase();
+    return (DEFAULT_LOGIN.find(x => x.domain === d) || DEFAULT_LOGIN.find(x => x.domain === "*") || { types: ["code"] }).types;
+};
+function setRoleOptions(rl) {
+    DEFAULT_LOGIN = rl.defaultLogin || DEFAULT_LOGIN;
+    const act = rl.roles.filter(r => r.active), opt = a => a.map(r => `<option value="${escapeHtml(r.role)}">${escapeHtml(r.label)}</option>`).join("");
+    $("filterRole").innerHTML = `<option value="">All Roles</option>` + opt(rl.roles);
+    $("cRole").innerHTML = opt(act); $("eRole").innerHTML = opt(act);
+}
+const fmtDT = v => {
+    if (!v) return "—";
+    const d = new Date(v);
+    return isNaN(d) ? String(v) : d.toLocaleString("en-AU", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+};
+const isLocked = u => u.LockedUntil && (isNaN(new Date(u.LockedUntil)) || new Date(u.LockedUntil) > new Date());
+const isRecent = iso => {
+    if (!iso) return false;
+    const d = new Date(iso);
+    return !isNaN(d) && (Date.now() - d.getTime()) <= 30 * 24 * 60 * 60 * 1000;
+};
+
+function getLT(wrapId) { return [...$(wrapId).querySelectorAll("input:checked")].map(i => i.value); }
+function setLT(wrapId, arr) { $(wrapId).querySelectorAll("input").forEach(i => i.checked = arr.includes(i.value)); }
+function status(id, msg, type) { const el = $(id); el.textContent = msg; el.className = "modal-status visible " + type; }
+
+/* ---------- TAB ROUTING ---------- */
+document.querySelectorAll(".tab[data-tab]").forEach(tabBtn => {
+    tabBtn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+        tabBtn.classList.add("active");
+        $(tabBtn.dataset.tab).classList.add("active");
+        if (tabBtn.dataset.tab === "tabLogins" && !loginLogs.length) loadLogins();
+        if (tabBtn.dataset.tab === "tabTraffic") loadTraffic();
+        if (tabBtn.dataset.tab === "tabUsage") Usage.open();
+        if (tabBtn.dataset.tab === "tabAccess") Access.open();
+    });
+});
+
+/* ---------- LOAD DATA ---------- */
+async function loadAll() {
+    $("usersBody").innerHTML = `<tr class="spinner-row"><td colspan="8"><span class="spinner"></span> Loading users…</td></tr>`;
+    ["total","active30","admin","coord","viewer","locked","nologin"].forEach(k => $("stat-" + k).innerHTML = `<span class="spinner"></span>`);
+    try {
+        const [u, m, rl] = await Promise.all([
+            apiGet("listUsers"),
+            fetchSheet(DOMAIN.members, "Members").catch(() => []),
+            apiGet("getRoles").catch(() => null)
+        ]);
+        if (rl) setRoleOptions(rl);
+        users = Array.isArray(u.values) ? u.values : null;
+        if (!users) throw new Error("listUsers returned unexpected data: " + JSON.stringify(u).slice(0, 300));
+        members = m || [];
+        renderStats();
+        renderTable();
+    } catch (e) {
+        $("usersBody").innerHTML = `<tr><td colspan="8" style="color:#ff6b6b;padding:16px;">Error: ${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+async function loadLogins() {
+    if (!isAdmin) return;
+    $("loginsBody").innerHTML = `<tr class="spinner-row"><td colspan="6"><span class="spinner"></span> Loading login logs…</td></tr>`;
+    try {
+        const res = await apiGet("getLoginLogs", { limit: 150 });
+        loginLogs = res.values || [];
+        renderLogins();
+    } catch(e) {
+        $("loginsBody").innerHTML = `<tr><td colspan="6" style="color:#ff6b6b;padding:16px;">Error: ${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+async function loadTraffic() {
+    if (!isAdmin) return;
+    $("trafficGrid").innerHTML = `<div class="traffic-pill"><span><span class="spinner"></span> Loading usage metrics…</span></div>`;
+    try {
+        const summary = await apiGet("getUsageSummary");
+        const pages = summary.pageCounts || {};
+        const entries = Object.entries(pages).sort((a,b) => b[1] - a[1]);
+        if (!entries.length) {
+            $("trafficGrid").innerHTML = `<div class="empty-state">No traffic recorded yet.</div>`;
+            return;
+        }
+        $("trafficGrid").innerHTML = entries.map(([pg, count]) => `
+            <div class="traffic-pill">
+                <strong>${escapeHtml(pg)}</strong>
+                <span>${count} visits</span>
+            </div>
+        `).join("");
+    } catch(e) {
+        $("trafficGrid").innerHTML = `<div style="color:#ff6b6b;">Error: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function availableMembers() {
+    const have = new Set(users.map(u => lc(u.Email)));
+    return members.filter(m => lc(mv(m, "Active")) === "true" && mv(m, "email", "Email") && !have.has(lc(mv(m, "email", "Email"))))
+        .sort((a, b) => mv(a, "MemberName").localeCompare(mv(b, "MemberName")));
+}
+
+function renderStats() {
+    const n = r => users.filter(u => u.Role === r).length;
+    $("stat-total").textContent   = users.length;
+    $("stat-active30").textContent = users.filter(u => isRecent(u.LastActiveAt) || isRecent(u.LastLoginAt)).length;
+    $("stat-admin").textContent   = n("admin");
+    $("stat-coord").textContent   = n("coord");
+    $("stat-viewer").textContent  = n("viewer");
+    $("stat-locked").textContent  = users.filter(isLocked).length;
+    $("stat-nologin").textContent = availableMembers().length;
+}
+
+/* ---------- RENDER USERS ---------- */
+function renderTable() {
+    const q = lc($("userSearch").value), role = $("filterRole").value, lt = $("filterLogin").value;
+    const rows = users.filter(u =>
+        (!q || lc(u.Name).includes(q) || lc(u.Email).includes(q)) &&
+        (!role || u.Role === role) &&
+        (!lt || String(u.LoginType).toLowerCase().split(",").map(s => s.trim()).includes(lt))
+    ).sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
+
+    const roleBadge = { admin: "badge-admin", editor: "badge-affiliate", coord: "badge-affiliate", viewer: "badge-default" };
+    $("usersBody").innerHTML = rows.map(u => `
+        <tr class="clickable" data-email="${escapeHtml(u.Email)}">
+            <td><strong>${escapeHtml(u.Name)}</strong></td>
+            <td>${escapeHtml(u.Email)}</td>
+            <td><span class="badge ${roleBadge[u.Role] || "badge-default"}">${escapeHtml(u.Role)}</span></td>
+            <td>${String(u.LoginType).split(",").map(s => s.trim()).filter(Boolean).map(s => `<span class="badge badge-default">${escapeHtml(s)}</span>`).join("")}</td>
+            <td>${u.LastLoginAt ? `<span style="font-size:11px;">${escapeHtml(fmtDT(u.LastLoginAt))}</span>` : `<span style="opacity:.4">Never</span>`}</td>
+            <td>${u.LastActiveAt ? `<span style="font-size:11px;color:var(--glow);">${escapeHtml(fmtDT(u.LastActiveAt))}</span> <span style="opacity:.5;font-size:10px;">(${escapeHtml(u.LastPage || "")})</span>` : `<span style="opacity:.4">—</span>`}</td>
+            <td>${u.HasPassword ? `<span class="badge badge-full">Set</span>` : `<span style="opacity:.4">—</span>`}${u.MustChange ? ` <span class="badge badge-expired">Must change</span>` : ""}</td>
+            <td>${u.LockedUntil ? `<span class="badge ${isLocked(u) ? "badge-expired" : "badge-default"}">${escapeHtml(fmtDT(u.LockedUntil))}</span>` : `<span style="opacity:.4">—</span>`}</td>
+        </tr>`).join("");
+    $("usersEmpty").style.display = rows.length ? "none" : "block";
+}
+
+/* ---------- RENDER LOGINS ---------- */
+function renderLogins() {
+    const q = lc($("loginSearch").value);
+    const rows = loginLogs.filter(l =>
+        !q || lc(l.Email).includes(q) || lc(l.Status).includes(q) || lc(l.Reason).includes(q) || lc(l.SessionID).includes(q)
+    );
+    $("loginsBody").innerHTML = rows.map((l, idx) => {
+        const isOk = String(l.Status).toUpperCase() === "SUCCESS";
+        const isFail = String(l.Status).toUpperCase().includes("FAIL") || String(l.Status).toUpperCase() === "LOCKED";
+        const badgeCls = isOk ? "badge-full" : (isFail ? "badge-expired" : "badge-default");
+        return `
+        <tr class="clickable" data-idx="${idx}">
+            <td style="white-space:nowrap;font-size:11px;">${escapeHtml(fmtDT(l.Timestamp))}</td>
+            <td><strong>${escapeHtml(l.Email)}</strong></td>
+            <td><span class="badge badge-default">${escapeHtml(l.Method || "—")}</span></td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(l.Status || "—")}</span></td>
+            <td style="font-size:11.5px;color:${isFail ? '#ff6b6b' : 'inherit'}">${escapeHtml(l.Reason || "—")}</td>
+            <td style="font-family:var(--font-data);font-size:11px;color:var(--glow);">${escapeHtml(l.SessionID || "—")}</td>
+        </tr>`;
+    }).join("");
+    $("loginsEmpty").style.display = rows.length ? "none" : "block";
+}
+
+/* ---------- SESSION PAGE VIEWS MODAL ---------- */
+async function openSessionModal(loginRec) {
+    if (!isAdmin) return;
+    $("sessionModalTitle").textContent = "Session: " + (loginRec.Email || "Unknown");
+    $("sessionModalSub").textContent = "Login attempted at " + fmtDT(loginRec.Timestamp);
+    $("smSid").textContent = loginRec.SessionID || "None";
+    $("smMethod").textContent = loginRec.Method || "—";
+    
+    const isOk = String(loginRec.Status).toUpperCase() === "SUCCESS";
+    $("smStatus").innerHTML = `<span class="badge ${isOk ? 'badge-full' : 'badge-expired'}">${escapeHtml(loginRec.Status || '—')}</span>`;
+    $("smTime").textContent = fmtDT(loginRec.Timestamp);
+    $("smUserAgent").textContent = loginRec.UserAgent || "No User-Agent provided";
+
+    $("sessionPagesBody").innerHTML = `<tr class="spinner-row"><td colspan="3"><span class="spinner"></span> Loading session page views…</td></tr>`;
+    $("sessionPagesEmpty").style.display = "none";
+    $("sessionModal").classList.add("open");
+
+    try {
+        const res = await apiGet("getSessionPageViews", {
+            sessionId: loginRec.SessionID || "",
+            email: loginRec.Email || ""
+        });
+        const views = res.values || [];
+        if (!views.length) {
+            $("sessionPagesBody").innerHTML = "";
+            $("sessionPagesEmpty").style.display = "block";
+            return;
+        }
+
+        $("sessionPagesBody").innerHTML = views.map(v => `
+            <tr>
+                <td style="white-space:nowrap;font-size:11px;">${escapeHtml(fmtDT(v.Timestamp))}</td>
+                <td><strong style="color:var(--glow);">${escapeHtml(v.Page || "index.html")}</strong></td>
+                <td style="font-size:11px;color:var(--foam-dim);">${escapeHtml(v.Email || "—")}</td>
+            </tr>
+        `).join("");
+        $("sessionPagesEmpty").style.display = "none";
+    } catch (err) {
+        $("sessionPagesBody").innerHTML = `<tr><td colspan="3" style="color:#ff6b6b;padding:12px;">Failed to load page views: ${escapeHtml(err.message)}</td></tr>`;
+    }
+}
+
+$("loginsBody").addEventListener("click", e => {
+    if (!isAdmin) return;
+    const tr = e.target.closest("tr.clickable");
+    if (!tr) return;
+    const idx = Number(tr.dataset.idx);
+    const loginRec = loginLogs[idx];
+    if (loginRec) openSessionModal(loginRec);
+});
+
+$("sessionModalClose").addEventListener("click", () => $("sessionModal").classList.remove("open"));
+$("sessionModalDone").addEventListener("click", () => $("sessionModal").classList.remove("open"));
+$("sessionModal").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("open"); });
+
+/* ---------- CREATE ---------- */
+function openCreate() {
+    const opts = availableMembers().map(m =>
+        `<option value="${escapeHtml(mv(m,"email","Email"))}" data-name="${escapeHtml(mv(m,"MemberName"))}">${escapeHtml(mv(m,"MemberName"))} — ${escapeHtml(mv(m,"email","Email"))}</option>`).join("");
+    $("cMember").innerHTML = `<option value="">— Select Member —</option>` + opts;
+    $("cEmail").value = ""; $("cRole").value = "viewer"; setLT("cLogin", []);
+    $("createStatus").className = "modal-status";
+    $("createModal").classList.add("open");
+}
+$("cMember").addEventListener("change", e => {
+    const em = e.target.value;
+    $("cEmail").value = em;
+    setLT("cLogin", em ? defaultLT(em) : []);
+});
+async function saveCreate() {
+    const sel = $("cMember"), email = sel.value;
+    if (!email) return status("createStatus", "Select a member.", "error");
+    const lt = getLT("cLogin");
+    if (!lt.length) return status("createStatus", "Choose at least one login type.", "error");
+    const btn = $("createSave"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`;
+    try {
+        await gw({ action: "createUser", email, name: sel.selectedOptions[0].dataset.name, role: $("cRole").value, loginType: lt.join(",") });
+        status("createStatus", "User created.", "success");
+        inBackground(loadAll()); AuditLog.load();
+        setTimeout(() => $("createModal").classList.remove("open"), 600);
+    } catch (e) { status("createStatus", "Error: " + e.message, "error"); }
+    finally { btn.disabled = false; btn.textContent = "Create User"; }
+}
+
+/* ---------- EDIT ---------- */
+function openEdit(email) {
+    const u = users.find(x => lc(x.Email) === lc(email)); if (!u) return;
+    editing = u; clearLock = false;
+    const self = lc(u.Email) === lc(me.email);
+    $("editTitle").textContent = u.Name || "Maintain User";
+    if (![...$("eRole").options].some(o => o.value === u.Role)) $("eRole").add(new Option(u.Role, u.Role));
+    $("eEmail").value = u.Email; $("eRole").value = u.Role;
+    $("eEmail").disabled = self; $("eRole").disabled = self;
+    $("eSelfNote").style.display = self ? "block" : "none";
+    setLT("eLogin", String(u.LoginType).toLowerCase().split(",").map(s => s.trim()));
+    $("eLockText").textContent = u.LockedUntil ? fmtDT(u.LockedUntil) : "Not locked";
+    $("eClearLock").style.display = u.LockedUntil ? "" : "none";
+    $("editStatus").className = "modal-status";
+    $("editModal").classList.add("open");
+}
+$("eClearLock").addEventListener("click", () => {
+    clearLock = true; $("eLockText").textContent = "Will be cleared on save"; $("eClearLock").style.display = "none";
+});
+async function saveEdit() {
+    if (!editing) return;
+    const lt = getLT("eLogin");
+    if (!lt.length) return status("editStatus", "Choose at least one login type.", "error");
+    const newEmail = lc($("eEmail").value);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) return status("editStatus", "Enter a valid email.", "error");
+    const btn = $("editSave"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`;
+    try {
+        await gw({
+            action: "updateUser", email: editing.Email, role: $("eRole").value, loginType: lt.join(","),
+            newEmail: newEmail !== lc(editing.Email) ? newEmail : "", clearLock
+        });
+        status("editStatus", "Saved.", "success");
+        inBackground(loadAll()); AuditLog.load();
+        setTimeout(() => $("editModal").classList.remove("open"), 600);
+    } catch (e) { status("editStatus", "Error: " + e.message, "error"); }
+    finally { btn.disabled = false; btn.textContent = "Save"; }
+}
+
+/* ---------- WIRING ---------- */
+$("usersBody").addEventListener("click", e => { const tr = e.target.closest("tr.clickable"); if (tr) openEdit(tr.dataset.email); });
+$("newUserBtn").addEventListener("click", openCreate);
+$("createClose").addEventListener("click", () => $("createModal").classList.remove("open"));
+$("createCancel").addEventListener("click", () => $("createModal").classList.remove("open"));
+$("createSave").addEventListener("click", saveCreate);
+$("editClose").addEventListener("click", () => $("editModal").classList.remove("open"));
+$("editCancel").addEventListener("click", () => $("editModal").classList.remove("open"));
+$("editSave").addEventListener("click", saveEdit);
+$("createModal").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("open"); });
+$("editModal").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("open"); });
+$("userSearch").addEventListener("input", renderTable);
+$("loginSearch").addEventListener("input", renderLogins);
+$("filterRole").addEventListener("change", renderTable);
+$("filterLogin").addEventListener("change", renderTable);
+$("refreshBtn").addEventListener("click", async () => {
+    const b = $("refreshBtn"); b.disabled = true; b.innerHTML = `<span class="spinner"></span>`;
+    await loadAll(); b.disabled = false; b.textContent = "Refresh";
+});
+$("refreshLoginsBtn").addEventListener("click", loadLogins);
+
+// ADMIN ACCESS GATE
+if (isAdmin) {
+    loadAll();
+} else {
+    document.querySelector(".stats-grid").insertAdjacentHTML("beforebegin",
+        `<div class="glass" style="padding:24px;margin-bottom:24px;">Administrator access is required to view user management and access logs.</div>`);
+    $("tabLoginsBtn").style.display = "none";
+    $("tabTrafficBtn").style.display = "none";
+    $("tabUsageBtn").style.display = "none";
+    $("tabAccessBtn").style.display = "none";
+    $("newUserBtn").style.display = "none";
+}
+if (window.lucide) lucide.createIcons();
+</script>
+<script>
+/* ---------- USAGE DASHBOARD ---------- */
+const Usage = (() => {
+    let data = null, loadedDays = 0, sortK = "views", sortDir = -1;
+    const DAY = 864e5, WD = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    const dayKey = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+    const userOf = em => users.find(u => lc(u.Email) === em) || { Name: em, Role: "", Email: em };
+    const tip = (e, html) => { const t = $("uaTip"); if (!html) { t.style.display = "none"; return; }
+        t.innerHTML = html; t.style.display = "block"; t.style.left = (e.clientX + 12) + "px"; t.style.top = (e.clientY + 12) + "px"; };
+
+    async function open(force) {
+        if (!isAdmin) return;
+        const days = Number($("uaRange").value);
+        const roles = [...new Set(users.map(u => u.Role).filter(Boolean))].sort();
+        const cur = $("uaRole").value;
+        $("uaRole").innerHTML = `<option value="">All Roles</option>` + roles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+        $("uaRole").value = cur;
+        if (data && !force && loadedDays >= days) return render();
+        $("uaKpis").innerHTML = `<div class="glass stat-card"><span><span class="spinner"></span> Loading usage…</span></div>`;
+        try {
+            data = await apiGet("getUsageAnalytics", { days: Math.max(days, 90) });
+            loadedDays = data.days;
+            render();
+        } catch (e) { $("uaKpis").innerHTML = `<div style="color:#ff6b6b;">Error: ${escapeHtml(e.message)}</div>`; }
+    }
+
+    function render() {
+        const days = Number($("uaRange").value), role = $("uaRole").value, cutoff = Date.now() - days * DAY;
+        const keep = (ts, em) => new Date(ts).getTime() >= cutoff && (!role || userOf(em).Role === role);
+        const logins = data.logins.filter(r => keep(r[0], r[1])), views = data.views.filter(r => keep(r[0], r[1]));
+        const ok = logins.filter(r => r[3] === "SUCCESS"), fails = logins.filter(r => r[3] !== "SUCCESS");
+
+        // per user
+        const per = {};
+        const P = em => per[em] = per[em] || { em, logins: 0, fails: 0, views: 0, days: new Set(), last: 0, pages: {} };
+        ok.forEach(r => { const p = P(r[1]), t = new Date(r[0]).getTime(); p.logins++; p.days.add(dayKey(t)); p.last = Math.max(p.last, t); });
+        fails.forEach(r => P(r[1]).fails++);
+        views.forEach(r => { const p = P(r[1]), t = new Date(r[0]).getTime(); p.views++; p.days.add(dayKey(t)); p.last = Math.max(p.last, t); p.pages[r[2]] = (p.pages[r[2]] || 0) + 1; });
+        const active = Object.values(per).filter(p => p.logins || p.views);
+        const sessions = new Set(ok.map(r => r[4]).filter(Boolean)).size;
+        const sessViews = views.filter(r => r[3]).length;
+
+        const kpi = (v, l, cls = "") => `<div class="glass stat-card"><div class="stat-val ${cls}">${v}</div><div class="stat-label">${l}</div></div>`;
+        $("uaKpis").innerHTML =
+            kpi(active.length, "Active users", "glow") +
+            kpi(ok.length, "Successful logins") +
+            kpi(views.length, "Page views") +
+            kpi(sessions ? (sessViews / sessions).toFixed(1) : "—", "Pages per session") +
+            kpi(fails.length, "Failed logins", fails.length ? "warn" : "");
+        $("uaNote").textContent = "Page views are counted at most once per page every 15 minutes.";
+
+        renderDaily(days, cutoff, ok, views);
+        hbars("uaPages", tally(views.map(r => r[2])).slice(0, 10), "views");
+        hbars("uaMethods", tally(ok.map(r => r[2] || "unknown")), "logins");
+        renderHeat(ok.concat(views));
+
+        const seen = new Set(active.map(p => p.em));
+        const dormant = users.filter(u => u.Active !== false && !seen.has(lc(u.Email)) && (!role || u.Role === role))
+            .sort((a, b) => String(a.LastLoginAt || "").localeCompare(String(b.LastLoginAt || "")));
+        $("uaDormant").innerHTML = dormant.length ? dormant.map(u => `<div class="ua-hbar" style="grid-template-columns:1fr auto;">
+            <span class="lbl">${escapeHtml(u.Name || u.Email)}</span>
+            <span class="val" style="text-align:right;">${u.LastLoginAt ? "last " + escapeHtml(fmtDT(u.LastLoginAt)) : "never"}</span></div>`).join("")
+            : `<div class="empty-state">Everyone signed in during this period.</div>`;
+
+        const rows = active.map(p => { const u = userOf(p.em), top = Object.entries(p.pages).sort((a, b) => b[1] - a[1])[0];
+            return { name: u.Name || p.em, email: p.em, role: u.Role || "", logins: p.logins, days: p.days.size, views: p.views, fails: p.fails, last: p.last, top: top ? top[0] : "" }; });
+        rows.sort((a, b) => (a[sortK] > b[sortK] ? 1 : a[sortK] < b[sortK] ? -1 : 0) * sortDir);
+        $("uaBody").innerHTML = rows.map(r => `<tr>
+            <td><strong>${escapeHtml(r.name)}</strong><div style="font-size:10.5px;color:var(--foam-dim);">${escapeHtml(r.email)}</div></td>
+            <td><span class="badge badge-default">${escapeHtml(r.role || "—")}</span></td>
+            <td>${r.logins}</td><td>${r.days}</td><td>${r.views}</td>
+            <td style="color:${r.fails ? "#ff6b6b" : "inherit"}">${r.fails || "—"}</td>
+            <td style="font-size:11px;">${r.last ? escapeHtml(fmtDT(r.last)) : "—"}</td>
+            <td style="font-size:11px;">${escapeHtml(r.top || "—")}</td></tr>`).join("")
+            || `<tr><td colspan="8" class="empty-state">No activity in this period.</td></tr>`;
+    }
+
+    function tally(arr) { const m = {}; arr.forEach(k => m[k] = (m[k] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
+
+    function hbars(id, entries, unit) {
+        if (!entries.length) { $(id).innerHTML = `<div class="empty-state">No data in this period.</div>`; return; }
+        const max = entries[0][1];
+        $(id).innerHTML = entries.map(([k, v]) => `<div class="ua-hbar" title="${escapeHtml(k)}: ${v} ${unit}">
+            <span class="lbl">${escapeHtml(k)}</span><div class="trk"><div class="fill" style="width:${(v / max * 100).toFixed(1)}%"></div></div>
+            <span class="val">${v}</span></div>`).join("");
+    }
+
+    function renderDaily(days, cutoff, ok, views) {
+        const n = Math.min(days, 365), buckets = [];
+        const start = new Date(); start.setHours(0, 0, 0, 0); start.setTime(start.getTime() - (n - 1) * DAY);
+        for (let i = 0; i < n; i++) { const d = new Date(start.getTime() + i * DAY); buckets.push({ d, k: dayKey(d), users: new Set(), logins: 0, views: 0 }); }
+        const idx = Object.fromEntries(buckets.map((b, i) => [b.k, i]));
+        ok.forEach(r => { const b = buckets[idx[dayKey(r[0])]]; if (b) { b.users.add(r[1]); b.logins++; } });
+        views.forEach(r => { const b = buckets[idx[dayKey(r[0])]]; if (b) { b.users.add(r[1]); b.views++; } });
+        const W = 800, H = 170, pl = 28, pb = 20, pt = 6, max = Math.max(1, ...buckets.map(b => b.users.size));
+        const step = Math.ceil(max / 4), top = step * 4, bw = (W - pl) / n, gap = Math.min(2, bw * .25);
+        const y = v => pt + (H - pt - pb) * (1 - v / top);
+        let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Active users per day">`;
+        for (let v = 0; v <= top; v += step) svg += `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${v ? .07 : .2})"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+        const every = Math.ceil(n / 8);
+        buckets.forEach((b, i) => {
+            const x = pl + i * bw + gap / 2, w = Math.max(1, bw - gap), v = b.users.size, h = y(0) - y(v), r = Math.min(4, w / 2, h);
+            svg += `<g data-i="${i}"><rect class="ua-hit" x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>`;
+            if (v) svg += `<path class="ua-bar" d="M${x},${y(0)} V${y(v) + r} Q${x},${y(v)} ${x + r},${y(v)} H${x + w - r} Q${x + w},${y(v)} ${x + w},${y(v) + r} V${y(0)} Z"/>`;
+            svg += `</g>`;
+            if (i % every === 0) svg += `<text x="${x + w / 2}" y="${H - 5}" text-anchor="middle">${b.d.toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</text>`;
+        });
+        $("uaDaily").innerHTML = svg + `</svg>`;
+        $("uaDaily").querySelectorAll("g[data-i]").forEach(g => {
+            const b = buckets[g.dataset.i];
+            g.addEventListener("mousemove", e => tip(e, `<strong>${b.d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</strong><br>
+                ${b.users.size} active user${b.users.size === 1 ? "" : "s"} · ${b.logins} logins · ${b.views} page views`));
+            g.addEventListener("mouseleave", e => tip(e, ""));
+        });
+    }
+
+    function renderHeat(rows) {
+        const grid = WD.map(() => Array(24).fill(0));
+        rows.forEach(r => { const d = new Date(r[0]); grid[(d.getDay() + 6) % 7][d.getHours()]++; });
+        const max = Math.max(1, ...grid.flat());
+        let html = `<table class="ua-heat"><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th style="text-align:center;">${h % 6 === 0 ? h : ""}</th>`).join("")}</tr>`;
+        grid.forEach((row, d) => {
+            html += `<tr><th>${WD[d]}</th>` + row.map((v, h) => `<td data-t="${WD[d]} ${String(h).padStart(2, "0")}:00 · ${v} event${v === 1 ? "" : "s"}"
+                style="background:${v ? `rgba(94,234,212,${(0.12 + 0.88 * v / max).toFixed(2)})` : "rgba(255,255,255,0.04)"}"></td>`).join("") + `</tr>`;
+        });
+        $("uaHeat").innerHTML = html + `</table><div style="font-size:10px;color:var(--foam-dim);margin-top:6px;">Brighter = busier. Times are your local time.</div>`;
+        $("uaHeat").querySelectorAll("td").forEach(td => {
+            td.addEventListener("mousemove", e => tip(e, escapeHtml(td.dataset.t)));
+            td.addEventListener("mouseleave", e => tip(e, ""));
+        });
+    }
+
+    $("uaRange").addEventListener("change", () => open());
+    $("uaRole").addEventListener("change", () => data && render());
+    $("uaRefresh").addEventListener("click", () => open(true));
+    document.querySelectorAll("#uaHead .ua-th-sort").forEach(th => th.addEventListener("click", () => {
+        sortDir = sortK === th.dataset.k ? -sortDir : (th.dataset.k === "name" || th.dataset.k === "role" ? 1 : -1);
+        sortK = th.dataset.k; if (data) render();
+    }));
+    return { open };
+})();
+</script>
+<script src="access.js"></script>
+<script>
+Promise.all([
+    fetch('nav.html').then(r => r.text()),
+    fetch('auditLog.html').then(r => r.text())
+]).then(([navHtml, auditHtml]) => {
+    $('nav-placeholder').innerHTML = navHtml;
+    $('auditLog-placeholder').innerHTML = auditHtml;
+    AuditLog.init();
+    Nav.init();
+    if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

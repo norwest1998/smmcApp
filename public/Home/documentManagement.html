@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="documents">
+<title>Document Management — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<!-- Link Shared Theme -->
+<link rel="stylesheet" href="theme.css">
+<style>
+/* =========================================================
+   DOCUMENT MANAGEMENT — page-specific layout & workspace elements
+   ========================================================= */
+
+.panel-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.panel-toolbar .search-wrap { flex: 1; min-width: 200px; margin-bottom: 0; }
+.inline-icon { width: 15px; height: 15px; flex-shrink: 0; vertical-align: -3px; }
+
+.doc-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.doc-toolbar .search-wrap { flex:1; min-width:220px; margin-bottom:0; }
+.doc-layout { display:grid; grid-template-columns: 240px 1fr; gap:20px; align-items:start; }
+@media (max-width: 820px) { .doc-layout { grid-template-columns: 1fr; } }
+
+.lib-tree { padding:16px; }
+.lib-tree h3 { font-size:13px; margin-bottom:10px; }
+.lib-node { display:block; width:100%; text-align:left; background:none; border:none; cursor:pointer;
+    padding:6px 8px; border-radius:6px; color:var(--foam-dim); font-size:13px; font-family:inherit; }
+.lib-node:hover { background: rgba(255,255,255,0.06); color:var(--foam); }
+.lib-node.active { background: rgba(37,127,182,0.18); color:var(--foam); font-weight:600; }
+.lib-node.child { padding-left:22px; font-size:12.5px; }
+
+.doc-card { padding:18px; display:flex; flex-direction:column; gap:10px; }
+.doc-card-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+.doc-title { font-weight:600; font-size:15px; }
+.doc-meta { font-size:11.5px; color:var(--foam-dim); }
+.doc-keywords { display:flex; flex-wrap:wrap; gap:6px; }
+.kw-chip { font-size:10.5px; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.08); color:var(--foam-dim); }
+.doc-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:6px; }
+.doc-actions button { font-size:11.5px; padding:6px 10px; }
+
+.modal-backdrop { position:fixed; inset:0; background:rgba(0,10,20,0.6); display:none; align-items:center; justify-content:center; z-index:50; }
+.modal-backdrop.visible { display:flex; }
+.modal-box { max-width:480px; width:92%; padding:24px; max-height:86vh; overflow:auto; }
+.modal-box h3 { margin-bottom:14px; }
+.modal-box label { display:block; font-size:12px; color:var(--foam-dim); margin:10px 0 4px; }
+.modal-box input, .modal-box select, .modal-box textarea {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.04); color:var(--foam); font-family:inherit; font-size:13px;
+}
+.modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+
+.ver-row { display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:8px 0; border-bottom:1px solid var(--glass-border); }
+.ver-row:last-child { border-bottom:none; }
+
+.progress-box { display:none; margin-top:14px; }
+.progress-box.visible { display:block; }
+.progress-spinner {
+    width:22px; height:22px; border-radius:50%;
+    border:3px solid rgba(255,255,255,0.15); border-top-color: var(--signal, #ff6a3d);
+    animation: progress-spin 0.8s linear infinite; margin:0 auto 12px;
+}
+@keyframes progress-spin { to { transform: rotate(360deg); } }
+.progress-steps { display:flex; flex-direction:column; gap:8px; }
+.progress-step { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--foam-dim); }
+.progress-step .step-icon {
+    width:16px; height:16px; border-radius:50%; border:2px solid var(--glass-border);
+    flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px;
+}
+.progress-step.active { color: var(--foam); font-weight:600; }
+.progress-step.active .step-icon { border-color: var(--signal, #ff6a3d); }
+.progress-step.active .step-icon::after { content:""; width:6px; height:6px; border-radius:50%; background: var(--signal, #ff6a3d); }
+.progress-step.done { color: var(--foam); }
+.progress-step.done .step-icon { border-color: var(--glow, #4ade80); background: var(--glow, #4ade80); }
+.progress-step.done .step-icon::after { content:"✓"; color:#08210f; font-size:10px; }
+.progress-step.error .step-icon { border-color:#ff6b6b; }
+.progress-step.error .step-icon::after { content:"✕"; color:#ff6b6b; font-size:10px; }
+.progress-step.error { color:#ff6b6b; }
+
+.gdrive-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; margin-bottom:18px; }
+
+/* #driveBreadcrumbs{
+    grid-column:2;
+    grid-row:1;
+}
+
+#docGrid{
+    grid-column:2;
+    grid-row:2;
+} */
+
+.fn-grid{
+    display:flex;
+    flex-direction:column;
+    gap:12px
+}
+.fn-card{
+    width:100%;
+}
+
+.doc-main-column {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Audit Log Table Styling */
+.log-table-wrap { max-height: 360px; overflow: auto; border-radius: 10px; border: 1px solid var(--glass-border); }
+table.log-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.log-table th {
+    position: sticky; top: 0; background: var(--ocean-mid, #0f2030); text-align: left;
+    padding: 8px 10px; font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--foam-dim);
+    border-bottom: 1px solid var(--glass-border);
+}
+.log-table td { padding: 8px 10px; border-bottom: 1px solid var(--glass-border); color: var(--foam); vertical-align: top; }
+.log-table tr:last-child td { border-bottom: none; }
+
+.lib-node-wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border-radius: 6px;
+}
+.lib-node-wrap:hover { background: rgba(255,255,255,0.06); }
+.lib-node-wrap.active { background: rgba(37,127,182,0.18); }
+
+.tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    color: var(--foam-dim);
+    font-size: 9px;
+    flex-shrink: 0;
+    user-select: none;
+}
+.tree-toggle:hover { color: var(--foam); }
+.tree-spacer { width: 20px; flex-shrink: 0; }
+
+.lib-node-btn {
+    flex: 1;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px 8px 6px 2px;
+    color: var(--foam-dim);
+    font-size: 13px;
+    font-family: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.lib-node-wrap.active .lib-node-btn {
+    color: var(--foam);
+    font-weight: 600;
+}
+/* Interactive Status Pill Dropdown */
+.status-pill-select {
+    padding: 4px 14px 4px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 12px;
+    padding-right: 22px;
+    transition: all 0.2s ease;
+}
+
+/* Replace the 4 existing .status-pill-select colour blocks with: */
+.status-pill-select.status-draft     { background-color:rgba(156,163,175,0.18); color:#9ca3af;  border-color:rgba(156,163,175,0.4); }
+.status-pill-select.status-review    { background-color:rgba(249,115,22,0.18);  color:#fb923c;  border-color:rgba(249,115,22,0.4); }
+.status-pill-select.status-signedoff { background-color:rgba(34,197,94,0.18);   color:#4ade80;  border-color:rgba(34,197,94,0.4); }
+.status-pill-select.status-published { background-color:rgba(94,234,212,0.18);  color:#5eead4;  border-color:rgba(94,234,212,0.4); }
+.status-pill-select.status-archived  { background-color:rgba(100,116,139,0.18); color:#94a3b8;  border-color:rgba(100,116,139,0.4); }
+
+/* Visibility badge */
+.vis-badge { font-size:10px; padding:2px 8px; border-radius:10px; font-weight:600; white-space:nowrap; }
+.vis-internal { background:rgba(156,163,175,0.12); color:#9ca3af;  border:1px solid rgba(156,163,175,0.3); }
+.vis-members  { background:rgba(96,165,250,0.12);  color:#93c5fd;  border:1px solid rgba(96,165,250,0.3); }
+.vis-public   { background:rgba(94,234,212,0.12);  color:#5eead4;  border:1px solid rgba(94,234,212,0.3); }
+
+
+/* Dropdown menu item styling */
+.status-pill-select option {
+    background-color: var(--ocean-dark, #0b1724);
+    color: var(--foam, #e0f2fe);
+}
+</style>
+</head>
+<body>
+
+<!-- Shared Navigation Header -->
+<div id="nav-placeholder"></div>
+
+<main class="container">
+
+    <!-- Admin Workspace Header (Matching memberManagement style) -->
+    <div class="admin-header">
+        <div class="admin-title-group">
+            <h1>Document Management</h1>
+            <p style="color:var(--foam-dim);font-size:13px;">Club document library — storage, keywords, versioning, review and sign-off.</p>
+        </div>
+        <a href="admin.html" class="btn btn-ghost">Back to Dashboard</a>
+    </div>
+
+    <div id="docStats" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+        <span class="badge badge-default"><span id="statTotal">—</span> Total</span>
+        <span class="badge badge-default" style="color:#9ca3af;border-color:rgba(156,163,175,0.3);"><span id="statDraft">—</span> Draft</span>
+        <span class="badge" style="background:rgba(249,115,22,0.15);border:1px solid rgba(249,115,22,0.35);color:#fb923c;"><span id="statReview">—</span> In Review</span>
+        <span class="badge badge-full"><span id="statSigned">—</span> Signed Off</span>
+        <span class="badge badge-affiliate"><span id="statPublished">—</span> Published</span>
+        <span class="badge badge-expired"><span id="statArchived">—</span> Archived</span>
+    </div>
+
+    <!-- Google Drive Banner -->
+    <div class="glass gdrive-banner" id="driveBanner">
+        <div>
+            <div style="font-weight:600;font-size:13px;">Google Drive</div>
+            <div class="fn-usage" id="driveStatusText" style="color: #ff6b6b; font-weight: 600;">Not connected</div>
+        </div>
+        <button class="app-filter-btn" id="driveConnectBtn">Connect Google Drive</button>
+        <button class="app-filter-btn" id="browseDriveBtn">Browse Root Folder</button>
+        <button class="app-filter-btn" id="syncDriveBtn">Sync All Drive Files</button>
+    </div>
+    
+    <div id="repository" class="tile glass">
+        <div class="doc-toolbar">
+            <div class="search-wrap">
+                <div class="search-wrap">
+                    <i data-lucide="search" class="nav-icon"></i>
+                    <input class="search-input" id="docSearch" placeholder="Search by title, keyword, category or owner…">
+                </div>
+            </div>
+            <select id="statusFilter" class="member-filter-select">
+                <option value="all">All statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="In Review">In Review</option>
+                <option value="Signed Off">Signed Off</option>
+                <option value="Published">Published</option>
+                <option value="Archived">Archived</option>
+            </select>
+            <select id="visibilityFilter" class="member-filter-select">
+                <option value="all">All visibility</option>
+                <option value="Internal">Internal</option>
+                <option value="Members">Members</option>
+                <option value="Public">Public</option>
+            </select>
+            <button class="app-filter-btn active" id="uploadBtn">+ Upload Document</button>
+        </div>
+
+        <div class="doc-layout">
+            <div class="glass lib-tree" id="libTree">
+                <h3>Library</h3>
+                <div id="libTreeBody"></div>
+            </div>
+            
+            <!-- Wrapper for right side content -->
+            <div class="doc-main-column">
+                <div id="driveBreadcrumbs" style="margin-bottom:14px; font-size:13px; display:none; color:var(--foam-dim);"></div>
+                <section class="fn-grid" id="docGrid"></section>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIT LOG -->
+    <div id="auditLog-placeholder"></div>
+
+</main>
+
+<!-- Upload / New Version modal -->
+<div class="modal-backdrop" id="uploadModal">
+    <div class="glass modal-box">
+        <h3 id="uploadModalTitle">Upload Document</h3>
+        <label>File</label>
+        <input type="file" id="fileInput">
+        <label>Title</label>
+        <input type="text" id="titleInput">
+        <label>Library category (e.g. Governance/Constitution)</label>
+        <input type="text" id="categoryInput" list="categoryList">
+        <datalist id="categoryList"></datalist>
+        <label>Keywords (comma separated)</label>
+        <input type="text" id="keywordsInput">
+        <!-- Add after the Keywords label/input in the upload modal -->
+        <label>Visibility</label>
+        <select id="visibilityInput">
+            <option value="Internal">Internal — committee only</option>
+            <option value="Members">Members — all financial members</option>
+            <option value="Public" disabled>Public — requires Signed Off status first</option>
+        </select>
+        <label>Change notes</label>
+        <textarea id="notesInput" rows="2"></textarea>
+
+        <div class="progress-box" id="uploadProgress">
+            <div class="progress-spinner"></div>
+            <div class="progress-steps" id="progressSteps"></div>
+        </div>
+
+        <div class="modal-actions" id="uploadModalActions">
+            <button class="app-filter-btn" id="uploadCancelBtn">Cancel</button>
+            <button class="app-filter-btn active" id="uploadSaveBtn">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Detail / version history / review / sign-off modal -->
+<div class="modal-backdrop" id="detailModal">
+    <div class="glass modal-box">
+        <h3 id="detailTitle">Document</h3>
+        <div class="fn-desc" id="detailMeta"></div>
+        <div id="detailVersions" style="margin:14px 0;"></div>
+        <label>Your name</label>
+        <input type="text" id="actorName" placeholder="For review / sign-off / change records">
+        <div class="modal-actions" style="flex-wrap:wrap;">
+            <button class="app-filter-btn" id="markReviewBtn">Mark In Review</button>
+            <button class="app-filter-btn" id="markSignoffBtn">Sign Off</button>
+            <button class="app-filter-btn" id="detailCloseBtn">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Drive Document Details Modal -->
+<div class="modal-backdrop" id="driveFileModal">
+    <div class="glass modal-box">
+        <h3 id="driveFileTitle">Document Details</h3>
+        <div class="fn-desc" id="driveFileMeta" style="line-height: 1.6; margin: 14px 0;"></div>
+        <div class="modal-actions" style="flex-wrap:wrap;">
+            <a class="app-filter-btn active" id="driveFileOpenBtn" href="#" target="_blank">Open Document</a>
+            <button class="app-filter-btn" id="driveFileArchiveBtn">Archive Document</button>
+            <button class="app-filter-btn" id="driveFileCloseBtn">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Drive Sync Progress Modal -->
+<div class="modal-backdrop" id="syncModal">
+    <div class="glass modal-box" style="text-align:center;">
+        <h3 id="syncModalTitle">Syncing with Google Drive</h3>
+        <div class="progress-spinner" id="syncSpinner" style="margin:20px auto;"></div>
+        
+        <div id="syncStatusLabel" style="font-weight:600; font-size:14px; margin-bottom:12px; color:var(--foam);">Initializing...</div>
+        
+        <div style="background:rgba(255,255,255,0.08); border-radius:10px; height:10px; width:100%; overflow:hidden; margin-bottom:12px;">
+            <div id="syncProgressBar" style="background:var(--signal, #ff6a3d); height:100%; width:0%; transition:width 0.3s ease;"></div>
+        </div>
+
+        <div id="syncDetailText" style="font-size:12px; color:var(--foam-dim); margin-bottom:16px;">Preparing scan...</div>
+
+        <div class="modal-actions" id="syncModalActions" style="justify-content:center; display:none;">
+            <button class="app-filter-btn active" id="syncCloseBtn">Done</button>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+</footer>
+
+<!-- GATEWAY_URL, DOMAIN, fetchSheet, etc -->
+<script src="shared.js"></script>
+<script src="nav.js"></script>   
+<script src="auditLog.js"></script>
+
+<script>
+const DOC_CONFIG = {
+    docWebAppUrl: "documents",   // forwarded by dataGateway
+    documentsSheet: "Documents",
+    versionsSheet: "DocumentVersions",
+    rootFolderId: "1h-nPRC_EH2G-SG8PqDWU0WXfTTpO4feM"
+};
+
+/* ---------- Sheets helpers ---------- */
+
+function genRowId() {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function getStatusPillClass(status) {
+    switch (status) {
+        case "In Review":      return "status-review";
+        case "Signed Off":     return "status-signedoff";
+        case "Final":          return "status-signedoff"; // legacy alias
+        case "Published":      return "status-published";
+        case "Archived":       return "status-archived";
+        case "Draft":
+        default:               return "status-draft";
+    }
+}
+
+/* ---------- Google Drive auth (Google Identity Services) ---------- */
+document.getElementById("driveStatusText").textContent = "Connected (via gateway)";
+document.getElementById("driveStatusText").style.color = "#4ade80";
+document.getElementById("driveConnectBtn").style.display = "none";
+
+
+function fileToBase64(file) {
+    return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload  = () => res(r.result.split(",")[1]);
+        r.onerror = () => rej(new Error("Read failed"));
+        r.readAsDataURL(file);
+    });
+}
+
+async function driveUploadNew(file) {
+    const data = await fileToBase64(file);
+    const d = await gw({ action: "uploadNew", folder: "documents", name: file.name, data,
+                         mimeType: file.type || "application/octet-stream" }, FILE_GATEWAY_URL);
+    return { fileId: d.fileId, link: d.link };
+}
+
+async function driveUpdateContent(fileId, file) {
+    const data = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload  = () => res(r.result.split(",")[1]);   // strip "data:...;base64,"
+        r.onerror = () => rej(new Error("Read failed"));
+        r.readAsDataURL(file);
+    });
+    return gw({ action: "updateFile", fileId, data,
+                mimeType: file.type || "application/octet-stream" }, FILE_GATEWAY_URL);
+}
+
+/* ---------- State + rendering ---------- */
+let DOCS = [];
+let activeCategory = null;
+
+async function loadDocs() {
+
+    DOCS = await fetchSheet(DOMAIN.documents, "Documents");
+    
+    renderLibraryTree();
+    renderGrid();
+    // Update stats pills
+    const total   = DOCS.length;
+    const draft   = DOCS.filter(d => d.Status === "Draft").length;
+    const review  = DOCS.filter(d => d.Status === "In Review").length;
+    const signed  = DOCS.filter(d => d.Status === "Signed Off").length;
+    const archived= DOCS.filter(d => d.Status === "Archived").length;
+    document.getElementById("statTotal").textContent    = DOCS.length;
+    document.getElementById("statDraft").textContent    = DOCS.filter(d=>d.Status==="Draft").length;
+    document.getElementById("statReview").textContent   = DOCS.filter(d=>d.Status==="In Review").length;
+    document.getElementById("statSigned").textContent   = DOCS.filter(d=>["Signed Off","Final"].includes(d.Status)).length;
+    document.getElementById("statPublished").textContent= DOCS.filter(d=>d.Status==="Published").length;
+    document.getElementById("statArchived").textContent = DOCS.filter(d=>d.Status==="Archived").length;
+    if (window.lucide) lucide.createIcons();
+}
+
+// Global set to track open folder paths (e.g. "Governance", "Governance/Policies")
+let expandedCategories = new Set();
+
+function renderLibraryTree() {
+    const body = document.getElementById("libTreeBody");
+
+    // 1. Collect all folder paths and direct parent relationships
+    const allPaths = new Set();
+    DOCS.forEach(d => {
+        if (!d.Category) return;
+        const parts = String(d.Category).trim().split("/");
+        let current = "";
+        parts.forEach(part => {
+            current = current ? `${current}/${part}` : part;
+            allPaths.add(current);
+        });
+    });
+
+    const sortedPaths = [...allPaths].sort();
+    
+    // Determine which paths contain subfolders
+    const parentPaths = new Set();
+    sortedPaths.forEach(path => {
+        const parent = path.substring(0, path.lastIndexOf("/"));
+        if (parent) parentPaths.add(parent);
+    });
+
+    // 2. Render Root "All documents" option
+    let html = `
+        <div class="lib-node-wrap ${activeCategory === null ? "active" : ""}">
+            <span class="tree-spacer"></span>
+            <button class="lib-node-btn" data-cat="">All documents</button>
+        </div>
+    `;
+
+    // 3. Render tree items
+    sortedPaths.forEach(catPath => {
+        const parts = catPath.split("/");
+        const depth = parts.length - 1;
+        const displayName = parts[parts.length - 1];
+        const hasChildren = parentPaths.has(catPath);
+        const isExpanded = expandedCategories.has(catPath);
+
+        // Check if all parent folders in this path are currently expanded
+        let isVisible = true;
+        let ancestorPath = "";
+        for (let i = 0; i < depth; i++) {
+            ancestorPath = ancestorPath ? `${ancestorPath}/${parts[i]}` : parts[i];
+            if (!expandedCategories.has(ancestorPath)) {
+                isVisible = false;
+                break;
+            }
+        }
+
+        // Hide item if any ancestor folder is collapsed
+        if (!isVisible) return;
+
+        const isActive = activeCategory === catPath;
+        const indentPadding = depth * 14;
+
+        html += `
+            <div class="lib-node-wrap ${isActive ? "active" : ""}" style="padding-left: ${indentPadding}px;">
+                ${hasChildren 
+                    ? `<span class="tree-toggle" data-toggle="${catPath}">${isExpanded ? "▼" : "►"}</span>` 
+                    : `<span class="tree-spacer"></span>`
+                }
+                <button class="lib-node-btn" data-cat="${catPath}">${displayName}</button>
+            </div>
+        `;
+    });
+
+    body.innerHTML = html;
+
+    // 4. Attach click listener to toggle arrows (expand/collapse without selecting category)
+    body.querySelectorAll(".tree-toggle").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const path = btn.dataset.toggle;
+            if (expandedCategories.has(path)) {
+                expandedCategories.delete(path);
+            } else {
+                expandedCategories.add(path);
+            }
+            renderLibraryTree();
+        });
+    });
+
+    // 5. Attach click listener to category names (selects category & auto-expands it)
+    body.querySelectorAll(".lib-node-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeCategory = btn.dataset.cat || null;
+            if (activeCategory) {
+                expandedCategories.add(activeCategory);
+            }
+            renderLibraryTree();
+            renderGrid();
+        });
+    });
+
+    // Update upload category dropdown
+    const dl = document.getElementById("categoryList");
+    if (dl) dl.innerHTML = sortedPaths.map(c => `<option value="${c}">`).join("");
+    
+    if (window.lucide) lucide.createIcons();
+}
+
+function statusBadgeClass(status) {
+    return {
+        "Draft":      "badge-default",
+        "In Review":  "badge-renewal",
+        "Signed Off": "badge-full",
+        "Final":      "badge-full",
+        "Published":  "badge-affiliate",
+        "Archived":   "badge-expired"
+    }[status] || "badge-default";
+}
+
+function getDocIcon(title) {
+    const ext = (title || "").split(".").pop().toLowerCase();
+    switch(ext) {
+        case "pdf":  return "file-text";
+        case "png":
+        case "jpg":
+        case "jpeg":
+        case "gif":  return "file-image";
+        case "doc":
+        case "docx": return "file-type-2";
+        case "xls":
+        case "xlsx": return "file-spreadsheet";
+        case "ppt":
+        case "pptx": return "presentation";
+        case "zip":
+        case "rar":  return "file-archive";
+        case "mp4":
+        case "mov":  return "file-video";
+        default:     return "file";
+    }
+}
+
+function renderGrid() {
+    const grid = document.getElementById("docGrid");
+    const q = document.getElementById("docSearch").value.trim().toLowerCase();
+    const statusF = document.getElementById("statusFilter").value;
+
+    let list = DOCS.slice();
+    if (activeCategory) list = list.filter(d => d.Category === activeCategory || String(d.Category || "").startsWith(activeCategory + "/"));
+    if (statusF !== "all") list = list.filter(d => d.Status === statusF);
+    // Add to renderGrid(), after the statusF filter line:
+    const visF = document.getElementById("visibilityFilter").value;
+    if (visF !== "all") list = list.filter(d => (d.Visibility || "Internal") === visF);
+    if (q) list = list.filter(d =>
+        String(d.Title || "").toLowerCase().includes(q) ||
+        String(d.Keywords || "").toLowerCase().includes(q) ||
+        String(d.Category || "").toLowerCase().includes(q) ||
+        String(d.Owner || "").toLowerCase().includes(q)
+    );
+
+    grid.innerHTML = list.map(d => `
+<div class="glass doc-card" style="flex-direction:row;gap:16px;align-items:stretch;">
+    <div style="display:flex;align-items:center;justify-content:center;min-width:48px;opacity:0.35;">
+        <i data-lucide="${getDocIcon(d.Title)}" style="width:40px;height:40px;"></i>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:10px;">
+        <div class="doc-card-top">
+            <div>
+                <div class="doc-title">${d.Title || "Untitled"}</div>
+                <div class="doc-meta">${d.Category || "Uncategorised"} · v${d.Version || "1"} · ${d.Owner || ""}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                <select class="status-pill-select ${getStatusPillClass(d.Status)}" 
+                        data-rowid="${d.RowID}" 
+                        onchange="handleStatusPillChange(this)">
+                    <option value="Draft"      ${d.Status==="Draft"      ? "selected":""}>Draft</option>
+                    <option value="In Review"  ${d.Status==="In Review"  ? "selected":""}>In Review</option>
+                    <option value="Signed Off" ${d.Status==="Signed Off"||d.Status==="Final" ? "selected":""}>Signed Off</option>
+                    <option value="Published"  ${d.Status==="Published"  ? "selected":""}>Published</option>
+                    <option value="Archived"   ${d.Status==="Archived"   ? "selected":""}>Archived</option>
+                </select>
+                <span class="vis-badge vis-${(d.Visibility||'internal').toLowerCase()}">${d.Visibility || "Internal"}</span>
+            </div>
+        </div>
+        <div class="doc-keywords">${String(d.Keywords || "").split(",").filter(Boolean).map(k => `<span class="kw-chip">${k.trim()}</span>`).join("")}</div>
+        <div class="doc-card-top">
+            <div class="doc-meta">Last modified by ${d.LastModifiedBy || "—"} on ${d.LastModifiedDate || "—"}</div>
+            <div class="doc-actions">
+                ${d.DriveLink ? `<a class="app-filter-btn" href="${d.DriveLink}" target="_blank" title="Open Document"><i class="inline-icon" data-lucide="book-open-text"></i></a>` : ""}
+                <button class="app-filter-btn" data-action="version" data-id="${d.RowID}" title="Upload New Version"><i class="inline-icon" data-lucide="file-up"></i></button>
+                <button class="app-filter-btn" data-action="detail" data-id="${d.RowID}" title="Review / Sign Off"><i class="inline-icon" data-lucide="file-pen-line"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+    `).join("") || `<div class="empty-state">No documents match.</div>`;
+
+    grid.querySelectorAll('[data-action="version"]').forEach(b => b.addEventListener("click", () => openUploadModal(b.dataset.id)));
+    grid.querySelectorAll('[data-action="detail"]').forEach(b => b.addEventListener("click", () => openDetailModal(b.dataset.id)));
+    if (window.lucide) lucide.createIcons();
+}
+document.getElementById("docSearch").addEventListener("input", renderGrid);
+document.getElementById("statusFilter").addEventListener("change", renderGrid);
+document.getElementById("visibilityFilter").addEventListener("change", renderGrid);
+
+async function fetchDriveFolderContents(folderId) {
+    const d = await gwGet({ action: "listChildren", folderId }, FILE_GATEWAY_URL);
+    return d.files || [];
+}
+
+async function handleStatusPillChange(selectEl) {
+    const rowId = selectEl.dataset.rowid;
+    const newStatus = selectEl.value;
+    const doc = DOCS.find(d => d.RowID === rowId);
+    if (!doc) return;
+
+    const oldStatus = doc.Status;
+    if (oldStatus === newStatus) return;
+
+    const actor = prompt("Enter your name to confirm status change:", doc.Owner || "Uploader") || "System User";
+    const now = new Date().toISOString();
+
+    // Dynamically update visual class immediately
+    selectEl.className = `status-pill-select ${getStatusPillClass(newStatus)}`;
+    selectEl.disabled = true;
+
+    try {
+        const updates = { Status: newStatus, LastModifiedBy: actor, LastModifiedDate: now };
+
+        // Published requires Public visibility
+        if (newStatus === "Published") {
+            updates.Visibility = "Public";
+        }
+        // Rolling back from Published locks out Public visibility
+        if (oldStatus === "Published" && newStatus !== "Published") {
+            updates.Visibility = "Members";
+        }
+
+        await updateSheet(DOMAIN.documents, "Documents", rowId, updates);
+
+        if (newStatus === "In Review") {
+            await triggerReviewEmailNotification(doc, actor);
+            alert(`Status set to 'In Review'. Email notification dispatched to committee.`);
+        }
+        if (newStatus === "Published") {
+            alert(`Document published. Visibility automatically set to Public.`);
+        }
+
+        inBackground(loadDocs());
+    } catch (err) {
+        alert("Status update failed: " + err.message);
+        selectEl.value = oldStatus;
+        selectEl.className = `status-pill-select ${getStatusPillClass(oldStatus)}`;
+    } finally {
+        selectEl.disabled = false;
+    }
+}
+
+async function triggerReviewEmailNotification(doc, uploaderName) {
+    await gw({ action: "sendReviewNotification", docTitle: doc.Title,
+            docLink: doc.DriveLink || "No link provided", category: doc.Category || "Uncategorised",
+            version: doc.Version || "1", uploader: uploaderName }, DOC_CONFIG.docWebAppUrl);
+}
+
+let driveFolderStack = [{ id: DOC_CONFIG.rootFolderId, name: "Root" }];
+
+function renderBreadcrumbs() {
+    const container = document.getElementById("driveBreadcrumbs");
+    if (driveFolderStack.length <= 1) { container.style.display = "none"; return; }
+    container.style.display = "block";
+    container.innerHTML = "<strong>Path:</strong> " + driveFolderStack.map((item, index) => {
+        if (index === driveFolderStack.length - 1) return `<span style="color:var(--foam); font-weight:600;">${item.name}</span>`;
+        return `<a href="#" onclick="navigateToFolderIndex(${index}); return false;" style="color:var(--foam-dim); text-decoration:underline;">${item.name}</a>`;
+    }).join(" &gt; ");
+}
+
+async function navigateToFolderIndex(index) {
+    driveFolderStack = driveFolderStack.slice(0, index + 1);
+    const current = driveFolderStack[driveFolderStack.length - 1];
+    const items = await fetchDriveFolderContents(current.id);
+    renderDriveItems(items);
+    renderBreadcrumbs();
+}
+
+document.getElementById("browseDriveBtn").addEventListener("click", async () => {
+    try {
+        driveFolderStack = [{ id: DOC_CONFIG.rootFolderId, name: "Root" }];
+        const items = await fetchDriveFolderContents(DOC_CONFIG.rootFolderId);
+        renderDriveItems(items);
+        renderBreadcrumbs();
+    } catch (err) {
+        alert("Error fetching Drive files: " + err.message);
+    }
+});
+
+function renderDriveItems(items) {
+    const grid = document.getElementById("docGrid");
+    if (!items.length) { grid.innerHTML = `<div class="empty-state">No files or folders found.</div>`; return; }
+
+    grid.innerHTML = items.map(item => {
+        const isFolder = item.mimeType === "application/vnd.google-apps.folder";
+        const icon = isFolder ? "📁" : "📄";
+        const typeLabel = isFolder ? "Folder" : "File";
+        const safeName = item.name.replace(/'/g, "\\'");
+
+        return `
+            <div class="glass doc-card">
+                <div class="doc-card-top">
+                    <div>
+                        <div class="doc-title">${icon} ${item.name}</div>
+                        <div class="doc-meta">Type: ${typeLabel}</div>
+                    </div>
+                </div>
+                <div class="doc-actions">
+                    ${isFolder 
+                        ? `<button class="app-filter-btn active" onclick="openFolder('${item.id}', '${safeName}')">Open Folder</button>` 
+                        : item.webViewLink ? `<a class="app-filter-btn" href="${item.webViewLink}" target="_blank">Open in Drive</a>` : ""
+                    }
+                    ${!isFolder ? `<button class="app-filter-btn" onclick="selectDriveDocument('${item.id}')">Select Document</button>` : ""}
+                </div>
+            </div>
+        `;
+    }).join("");
+    if (window.lucide) lucide.createIcons();
+}
+
+async function openFolder(folderId, folderName) {
+    try {
+        const items = await fetchDriveFolderContents(folderId);
+        driveFolderStack.push({ id: folderId, name: folderName });
+        renderDriveItems(items);
+        renderBreadcrumbs();
+    } catch (err) {
+        alert("Error opening folder: " + err.message);
+    }
+}
+
+document.getElementById("driveFileArchiveBtn").addEventListener("click", async () => {
+    if (!currentDriveFile) return;
+    if (!confirm(`Are you sure you want to move "${currentDriveFile.name}" to the Archive folder?`)) return;
+
+    try {
+        await logDocumentAction(currentDriveFile.id, currentDriveFile.name, "Archive Document");
+
+        // FIXED: Hit the document gateway
+        await gw({ action: "archiveFile", fileId: currentDriveFile.id }, FILE_GATEWAY_URL);
+
+        const matchedDoc = DOCS.find(d => d.DriveFileId === currentDriveFile.id);
+        if (matchedDoc) {
+            const who = prompt("Enter your name for the change log:") || "System Admin";
+            const now = new Date().toISOString();
+            await updateSheet(DOMAIN.documents, "Documents", matchedDoc.RowID, {
+                Status: "Archived", LastModifiedBy: who, LastModifiedDate: now
+            });
+            inBackground(loadDocs());
+        }
+
+        alert(`"${currentDriveFile.name}" moved to Archive${matchedDoc ? ' and updated in database.' : '.'}`);
+        document.getElementById("driveFileModal").classList.remove("visible");
+
+        const currentFolder = driveFolderStack[driveFolderStack.length - 1];
+        const items = await fetchDriveFolderContents(currentFolder.id);
+        renderDriveItems(items);
+        renderBreadcrumbs();
+        if (window.lucide) lucide.createIcons();
+    } catch (err) {
+        alert("Failed to archive document: " + err.message);
+    }
+});
+
+let currentDriveFile = null;
+
+async function selectDriveDocument(fileId) {
+    try {
+        // FIXED: Use gwGet and hit the correct document gateway
+        const file = await gwGet({ action: "fileMeta", fileId }, FILE_GATEWAY_URL);
+
+        currentDriveFile = file;
+        await logDocumentAction(file.id, file.name, "View Document Details");
+
+        const matchedDoc = DOCS.find(d => d.DriveFileId === file.id);
+        const sizeKb = file.size ? (file.size / 1024).toFixed(1) + " KB" : "N/A";
+        const created = new Date(file.createdTime).toLocaleString();
+        const modified = new Date(file.modifiedTime).toLocaleString();
+        const driveEditor = file.lastModifyingUser ? `${file.lastModifyingUser.displayName}` : "Unknown";
+        const driveOwner = file.owners && file.owners.length > 0 ? file.owners[0].displayName : "Unknown";
+
+        document.getElementById("driveFileTitle").textContent = file.name;
+        document.getElementById("driveFileMeta").innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin: 12px 0; text-align:left;">
+                <div>
+                    <div style="font-weight:600; color:var(--foam); margin-bottom:6px;">Google Drive Meta</div>
+                    <strong>Drive Owner:</strong> ${driveOwner}<br>
+                    <strong>Last Modified By:</strong> ${driveEditor}<br>
+                    <strong>Last Modified:</strong> ${modified}<br>
+                    <strong>Created:</strong> ${created}<br>
+                    <strong>File Size:</strong> ${sizeKb}<br>
+                    <strong>Drive Revision:</strong> v${file.version || 1}
+                </div>
+                <div>
+                    <div style="font-weight:600; color:var(--foam); margin-bottom:6px;">Database Record</div>
+                    ${matchedDoc ? `
+                        <strong>Status:</strong> <span class="badge ${statusBadgeClass(matchedDoc.Status)}">${matchedDoc.Status || "Draft"}</span><br>
+                        <strong>Doc Version:</strong> v${matchedDoc.Version || "1"}<br>
+                        <strong>Category:</strong> ${matchedDoc.Category || "Uncategorised"}<br>
+                        <strong>Doc Owner:</strong> ${matchedDoc.Owner || "—"}<br>
+                        <strong>Reviewed By:</strong> ${matchedDoc.ReviewedBy || "—"}<br>
+                        <strong>Signed Off By:</strong> ${matchedDoc.SignedOffBy || "—"}
+                    ` : `<em style="color:var(--foam-dim);">Not registered in database sheet</em>`}
+                </div>
+            </div>
+            ${file.description ? `<div style="margin-top:10px; padding:8px 10px; background:rgba(255,255,255,0.04); border-radius:6px; font-size:12px;"><strong>Description:</strong> ${file.description}</div>` : ""}
+            ${matchedDoc && matchedDoc.Keywords ? `<div class="doc-keywords" style="margin-top:10px;">${matchedDoc.Keywords.split(",").map(k => `<span class="kw-chip">${k.trim()}</span>`).join("")}</div>` : ""}
+        `;
+
+        document.getElementById("driveFileOpenBtn").href = file.webViewLink || "#";
+        document.getElementById("driveFileModal").classList.add("visible");
+    } catch (err) {
+        alert("Failed to load document details: " + err.message);
+    }
+}
+
+document.getElementById("driveFileCloseBtn").addEventListener("click", () => {
+    document.getElementById("driveFileModal").classList.remove("visible");
+});
+
+/* ---------- Audit Logging Functions ---------- */
+async function logDocumentAction(fileId, fileName, action) {
+    try {
+        const who = document.getElementById("actorName")?.value.trim() || "Web App User";
+        const now = new Date().toISOString();
+        
+        await appendSheet(DOMAIN.audit, "AuditLog", {
+
+            RowID: genRowId(),
+            Timestamp: now,   
+            User: who,         
+            Action: action,
+            Domain: "Documents",
+            Sheet: "Documents",
+            Detail: fileName,
+            OldValue: fileId,
+            Success: "Success"
+            
+            
+        });
+    } catch (err) {
+        console.error("Failed to log document action:", err);
+    }
+}
+
+function fmtTime(v) {
+    if (!v) return "—";
+    const d = new Date(v);
+    return isNaN(d) ? String(v) : d.toLocaleString(undefined, { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit" });
+}
+
+/* ---------- Save progress indicator ---------- */
+let progressSteps = [];
+function initProgress(steps) {
+    progressSteps = steps;
+    const box = document.getElementById("uploadProgress");
+    const list = document.getElementById("progressSteps");
+    list.innerHTML = steps.map((s, i) => `
+        <div class="progress-step" id="pstep-${i}"><span class="step-icon"></span><span>${s}</span></div>
+    `).join("");
+    box.classList.add("visible");
+    document.getElementById("uploadModalActions").style.display = "none";
+    ["fileInput","titleInput","categoryInput","keywordsInput","notesInput"].forEach(id => document.getElementById(id).disabled = true);
+}
+function setStep(i, state) {
+    progressSteps.forEach((_, idx) => {
+        const el = document.getElementById(`pstep-${idx}`);
+        if (!el) return;
+        el.classList.remove("active", "done", "error");
+        if (idx < i || (idx === i && state === "done")) el.classList.add("done");
+        else if (idx === i && state === "active") el.classList.add("active");
+        else if (idx === i && state === "error") el.classList.add("error");
+    });
+}
+function resetProgress() {
+    document.getElementById("uploadProgress").classList.remove("visible");
+    document.getElementById("uploadModalActions").style.display = "flex";
+    ["fileInput","titleInput","categoryInput","keywordsInput","notesInput"].forEach(id => document.getElementById(id).disabled = false);
+}
+
+/* ---------- Upload / new version modal ---------- */
+let uploadTargetDocId = null;
+function openUploadModal(docId) {
+    const visEl = document.getElementById("visibilityInput");
+    const doc = docId ? DOCS.find(d => d.RowID === docId) : null;
+    visEl.value = doc ? (doc.Visibility || "Internal") : "Internal";
+    // Unlock Public if doc is Signed Off or Published
+    const canBePublic = doc && ["Signed Off","Published"].includes(doc.Status);
+    visEl.querySelector('option[value="Public"]').disabled = !canBePublic;
+    uploadTargetDocId = docId || null;
+
+    document.getElementById("uploadModalTitle").textContent = doc ? `New version — ${doc.Title}` : "Upload Document";
+    document.getElementById("titleInput").value = doc ? doc.Title : "";
+    document.getElementById("titleInput").disabled = !!doc;
+    document.getElementById("categoryInput").value = doc ? doc.Category : "";
+    document.getElementById("categoryInput").disabled = !!doc;
+    document.getElementById("keywordsInput").value = doc ? doc.Keywords : "";
+    document.getElementById("notesInput").value = "";
+    document.getElementById("fileInput").value = "";
+    resetProgress();
+    document.getElementById("uploadSaveBtn").textContent = "Save";
+    document.getElementById("uploadModal").classList.add("visible");
+}
+document.getElementById("uploadBtn").addEventListener("click", () => openUploadModal(null));
+document.getElementById("uploadCancelBtn").addEventListener("click", () => { resetProgress(); document.getElementById("uploadModal").classList.remove("visible"); });
+
+document.getElementById("uploadSaveBtn").addEventListener("click", async () => {
+    const file = document.getElementById("fileInput").files[0];
+    if (!file) { alert("Choose a file."); return; }
+    const title = document.getElementById("titleInput").value.trim();
+    const category = document.getElementById("categoryInput").value.trim();
+    const keywords = document.getElementById("keywordsInput").value.trim();
+    const notes = document.getElementById("notesInput").value.trim();
+    const who = prompt("Your name (for the change record):") || "Unknown";
+    const now = new Date().toISOString();
+    const isNewVersion = !!uploadTargetDocId;
+
+    initProgress(isNewVersion
+        ? ["Uploading new version to Drive", "Updating document record", "Recording version history", "Refreshing library"]
+        : ["Uploading file to Drive", "Creating document record", "Recording version history", "Refreshing library"]);
+
+    try {
+        if (isNewVersion) {
+            const doc = DOCS.find(d => d.RowID === uploadTargetDocId);
+
+            setStep(0, "active");
+            await driveUpdateContent(doc.DriveFileId, file);
+            setStep(0, "done");
+
+            setStep(1, "active");
+            const newVersion = (parseInt(doc.Version, 10) || 1) + 1;
+            // FIXED: Removed DOC_CONFIG.docWebAppUrl override, corrected parameters
+            await updateSheet(DOMAIN.documents, "Documents", doc.RowID, {
+                Version: newVersion, LastModifiedBy: who, LastModifiedDate: now, Status: "Draft"
+            });
+            setStep(1, "done");
+
+            setStep(2, "active");
+            // FIXED: Corrected parameter position
+            await appendSheet(DOMAIN.documents, "DocumentVersions", {
+                RowID: genRowId(), DocID: doc.RowID, Version: newVersion,
+                DriveFileId: doc.DriveFileId, DriveLink: doc.DriveLink, ChangedBy: who, ChangedDate: now, Notes: notes
+            });
+            setStep(2, "done");
+        } else {
+            setStep(0, "active");
+            const { fileId, link } = await driveUploadNew(file);
+            setStep(0, "done");
+
+            setStep(1, "active");
+            const rowId = genRowId();
+            // FIXED: Corrected parameter position
+            await appendSheet(DOMAIN.documents, "Documents", {
+                RowID: rowId, Title: title || file.name, Category: category, Keywords: keywords,
+                DriveFileId: fileId, DriveLink: link, Version: 1, Status: "Draft", Owner: who,
+                LastModifiedBy: who, LastModifiedDate: now, ReviewedBy: "", ReviewDate: "", SignedOffBy: "", SignOffDate: "",
+                Visibility: document.getElementById("visibilityInput").value
+            });
+            setStep(1, "done");
+
+            setStep(2, "active");
+            // FIXED: Corrected parameter position
+            await appendSheet(DOMAIN.documents, "DocumentVersions", {
+                RowID: genRowId(), DocID: rowId, Version: 1, DriveFileId: fileId, DriveLink: link, ChangedBy: who, ChangedDate: now, Notes: notes || "Initial upload"
+            });
+            setStep(2, "done");
+        }
+
+        setStep(3, "active");
+        inBackground(loadDocs());
+        setStep(3, "done");
+
+        setTimeout(() => {
+            resetProgress();
+            document.getElementById("uploadModal").classList.remove("visible");
+        }, 500);
+    } catch (err) {
+        const failedIndex = progressSteps.findIndex((_, i) => document.getElementById(`pstep-${i}`)?.classList.contains("active"));
+        setStep(failedIndex === -1 ? 0 : failedIndex, "error");
+        alert("Save failed: " + err.message);
+        document.getElementById("uploadModalActions").style.display = "flex";
+        document.getElementById("uploadSaveBtn").textContent = "Retry";
+    }
+});
+
+/* ---------- Detail / review / sign-off modal ---------- */
+let detailDocId = null;
+async function openDetailModal(docId) {
+    detailDocId = docId;
+    const doc = DOCS.find(d => d.RowID === docId);
+    document.getElementById("detailTitle").textContent = doc.Title;
+    document.getElementById("detailMeta").textContent =
+        `${doc.Category || "Uncategorised"} · Status: ${doc.Status} · Reviewed by: ${doc.ReviewedBy || "—"} (${doc.ReviewDate || "—"}) · Signed off by: ${doc.SignedOffBy || "—"} (${doc.SignOffDate || "—"})`;
+    document.getElementById("detailModal").classList.add("visible");
+
+    // FIXED: Used searchSheet to correctly grab matching versions for a specific document ID
+    const versions = await searchSheet(DOMAIN.documents, "DocumentVersions", [{ key: "DocID", value: docId }]);
+    document.getElementById("detailVersions").innerHTML = versions.map(v => `
+        <div class="ver-row">
+            <span>v${v.Version} — ${v.ChangedBy} — ${v.ChangedDate}</span>
+            <a href="${v.DriveLink}" target="_blank">Open</a>
+        </div>
+    `).join("") || `<div class="fn-desc">No version history yet.</div>`;
+}
+
+document.getElementById("detailCloseBtn").addEventListener("click", () => document.getElementById("detailModal").classList.remove("visible"));
+
+document.getElementById("markReviewBtn").addEventListener("click", async () => {
+    const who = document.getElementById("actorName").value.trim();
+    if (!who) { alert("Enter your name."); return; }
+    const doc = DOCS.find(d => d.RowID === detailDocId);
+    await updateSheet(DOMAIN.documents, "Documents", detailDocId, {
+        Status: "In Review", ReviewedBy: who, ReviewDate: new Date().toISOString()
+    });
+    document.getElementById("detailModal").classList.remove("visible");
+    inBackground(loadDocs());
+});
+document.getElementById("markSignoffBtn").addEventListener("click", async () => {
+    const who = document.getElementById("actorName").value.trim();
+    if (!who) { alert("Enter your name."); return; }
+    const doc = DOCS.find(d => d.RowID === detailDocId);
+    await updateSheet(DOMAIN.documents, "Documents", detailDocId, {
+        Status: "Signed Off", SignedOffBy: who, SignOffDate: new Date().toISOString()
+    });
+    document.getElementById("detailModal").classList.remove("visible");
+    inBackground(loadDocs());
+});
+
+document.getElementById("syncDriveBtn").addEventListener("click", syncDriveToSheet);
+document.getElementById("syncCloseBtn").addEventListener("click", () => {
+    document.getElementById("syncModal").classList.remove("visible");
+});
+
+// One server call: scan Drive, diff against the sheet, bulk-write new rows, patch renamed/moved, flag missing.
+async function syncDriveToSheet() {
+    const modal = document.getElementById("syncModal");
+    const spinner = document.getElementById("syncSpinner");
+    const statusLabel = document.getElementById("syncStatusLabel");
+    const progressBar = document.getElementById("syncProgressBar");
+    const detailText = document.getElementById("syncDetailText");
+    const actions = document.getElementById("syncModalActions");
+
+    modal.classList.add("visible");
+    spinner.style.display = "block";
+    actions.style.display = "none";
+    progressBar.style.width = "30%";
+    statusLabel.textContent = "Syncing with Google Drive...";
+    detailText.textContent = "Scanning folders and updating the register...";
+
+    try {
+        const r = await gw({ action: "syncDocs" });
+        progressBar.style.width = "100%";
+        const miss = r.missing || [];
+        statusLabel.textContent = (r.added || r.updated || miss.length) ? "Sync Complete!" : "All Files Up To Date!";
+        detailText.innerHTML =
+            `Scanned ${r.scanned} file(s). Added ${r.added}, updated ${r.updated}.` +
+            (miss.length ? `<br><br>${miss.length} registered file(s) no longer in Drive${r.flagged ? " (marked Missing)" : ""}:<br>` +
+                miss.slice(0, 20).map(escapeHtml).join("<br>") + (miss.length > 20 ? `<br>…and ${miss.length - 20} more` : "") : "");
+        if (r.added || r.updated || (r.flagged && miss.length)) await loadDocs();
+    } catch (err) {
+        statusLabel.textContent = "Sync Failed";
+        detailText.textContent = err.message;
+    } finally {
+        spinner.style.display = "none";
+        actions.style.display = "flex";
+    }
+}
+
+    loadDocs();
+    if(window.lucide)lucide.createIcons();
+
+
+</script>
+<script>
+    Promise.all([
+        fetch('nav.html').then(r => r.text()),
+        fetch('auditLog.html').then(r => r.text()),
+    ]).then(([navHtml, auditHtml, healthHtml]) => {
+        document.getElementById('nav-placeholder').innerHTML = navHtml;
+        document.getElementById('auditLog-placeholder').innerHTML = auditHtml;
+
+        AuditLog.init();
+        Nav.init();  // scans after all panels are in the DOM
+
+        if (window.lucide) lucide.createIcons();
+    });
+</script>
+</body>
+</html>

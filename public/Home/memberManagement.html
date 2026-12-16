@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="members">
+<title>Member Management — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<!-- Link Shared Theme -->
+<link rel="stylesheet" href="theme.css">
+<style>
+
+/* Dark select controls */
+select.mm-select {
+    padding: 10px 38px 10px 14px;
+    border-radius: 10px;
+    background-color: var(--ocean-mid, #0f2030);
+    color: var(--foam, #eaf6ff);
+    border: 1px solid var(--glass-border);
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eaf6ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px;
+    cursor: pointer;
+}
+select.mm-select option {
+    background-color: var(--ocean-mid, #0f2030);
+    color: var(--foam, #eaf6ff);
+}
+select.mm-select.mm-select-wide { width: 100%; padding: 12px 40px 12px 16px; font-size: 14px; }
+select.mm-select.mm-select-inline { min-width: 160px; }
+
+.inline-icon { width: 15px; height: 15px; flex-shrink: 0; vertical-align: -3px; }
+
+.badge-whatsapp { background: color-mix(in srgb, var(--whatsapp) 15%, transparent);
+                  border: 1px solid color-mix(in srgb, var(--whatsapp) 40%, transparent); color: var(--whatsapp); }
+.class-pill { width: 28px; height: 28px; padding: 3px; box-sizing: border-box; border-radius: 50%;
+              display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+              border: 1px solid var(--glass-border); background: rgba(213, 200, 200, 0.929); }
+.class-pill img { width: 100%; height: 100%; object-fit: contain; }
+
+.member-rows { display: flex; flex-direction: column; gap: 8px; }
+.member-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+}
+.member-row .m-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.member-row .m-name { font-weight: 600; font-size: 13.5px; color: var(--foam); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.member-row .m-sub { font-size: 11.5px; color: var(--foam-dim); }
+.member-row .m-right { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 12px; color: var(--foam-dim); }
+
+.checkbox-inline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--foam); cursor: pointer; user-select: none; }
+.checkbox-inline input { width: 16px; height: 16px; accent-color: var(--glow, #00c6ff); cursor: pointer; }
+
+.action-btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+
+.bulk-comm-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; }
+.bulk-comm-card .bc-title { font-weight: 600; font-size: 14.5px; color: var(--foam); }
+.bulk-comm-card .bc-desc { font-size: 12.5px; color: var(--foam-dim); line-height: 1.4; }
+.bulk-comm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px,100%), 1fr)); gap: 16px; }
+
+.fn-message { font-size: 12px; margin-top: 8px; display: none; }
+.fn-message.visible { display: block; }
+.fn-message.success { color: var(--glow, #4ade80); }
+.fn-message.error { color: #ff6b6b; }
+
+.list-header-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px 10px; }
+.row-actions { display: flex; align-items: center; gap: 6px; }
+.icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px; padding: 0;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+    cursor: pointer; color: var(--foam-dim, #9db6c9); transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.12); color: var(--foam); }
+.icon-btn .inline-icon { color: inherit; stroke: currentColor; }
+.row-select { margin-left: 4px; }
+.member-row.clickable { cursor: pointer; }
+.member-row .m-left { flex-wrap: wrap; row-gap: 6px; }
+
+/* Member modal styles */
+.modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,10,20,0.75); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.visible { display: flex; }
+.modal-box {
+    width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto;
+    background: var(--ocean-mid, #0f2030); border: 1px solid var(--glass-border);
+    border-radius: 16px; padding: 28px; position: relative;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+.modal-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.modal-title-wrap { flex: 1; min-width: 200px; }
+.modal-title { font-size: 22px; font-weight: 700; color: var(--foam); margin-bottom: 2px; }
+.modal-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modal-close {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center; border-radius: 8px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+    cursor: pointer; color: var(--foam-dim); transition: all .15s ease; flex-shrink: 0;
+}
+.modal-close:hover { background: rgba(255,255,255,0.12); color: var(--foam); }
+
+.modal-section { margin-top: 20px; }
+.modal-section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--glow, #00c6ff); font-weight: 600; margin-bottom: 8px;
+    padding-bottom: 4px; border-bottom: 1px solid var(--glass-border);
+}
+.modal-field-grid { 
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px 14px; 
+    background: rgba(255,255,255,0.02); padding: 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.04);
+}
+.modal-field span { display: block; font-size: 10px; color: var(--foam-dim); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+
+/* Editable input controls inside modal */
+.modal-input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--glass-border);
+    color: var(--foam);
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color .15s ease;
+}
+.modal-input:focus {
+    border-color: var(--glow, #00c6ff);
+}
+select.modal-input option {
+    background-color: var(--ocean-mid, #0f2030);
+    color: var(--foam, #eaf6ff);
+}
+
+table.boat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.boat-table th {
+    text-align: left; padding: 6px 8px; color: var(--foam-dim); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--glass-border);
+}
+table.boat-table td { padding: 6px 8px; border-bottom: 1px solid var(--glass-border); color: var(--foam); }
+
+/* Member Health stat board */
+.stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-grid > * {
+  flex: 1 1 150px; /* grows, shrinks, and has a base size of 150px */
+  max-width: 250px; /* optional: prevents items from getting too wide on large rows */
+}
+
+.stat-glass {
+    padding:14px 16px;
+    border-radius:12px;
+    text-align:center;
+}
+.stat-total {
+    font-size:28px;
+    font-weight:700;
+    color:var(--foam);
+    line-height:1;
+}
+.stat-text {
+    font-size:11px;
+    color:var(--foam-dim);
+    margin-top:4px;
+}
+
+#committeeTable { table-layout: fixed; width: 100%; }
+#committeeTable th, #committeeTable td { padding: 6px 4px; overflow: visible; }
+.cm-in { width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: 12px; border-radius: 8px;
+         background-color: var(--ocean-mid,#0f2030); color: var(--foam,#eaf6ff);
+         border: 1px solid var(--glass-border); color-scheme: dark; }
+select.cm-in { padding-right: 24px; background-position: right 6px center; background-size: 12px; }
+#committeeTable input[type="checkbox"],
+#rolesTable input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    display: inline-block; position: relative; vertical-align: middle;
+    width: 18px; height: 18px; margin: 0; cursor: pointer;
+    border: 1.5px solid var(--foam-dim, #9fb3c8); border-radius: 4px;
+    background: rgba(255,255,255,.08);
+}
+#committeeTable input[type="checkbox"]:checked,
+#rolesTable input[type="checkbox"]:checked {
+    background: var(--glow, #00c6ff); border-color: var(--glow, #00c6ff);
+}
+#committeeTable input[type="checkbox"]:checked::after,
+#rolesTable input[type="checkbox"]:checked::after {
+    content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px;
+    border: solid #04121c; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.cm-txt { font-size: 12px; color: var(--foam); line-height: 1.35; overflow-wrap: anywhere; }
+
+/* Toolbar, card and committee table alignment */
+.panel-toolbar .search-wrap, .panel-toolbar .mm-select, .panel-toolbar .btn { height: 38px; }
+.panel-toolbar .mm-select, .panel-toolbar .btn { padding-top: 0; padding-bottom: 0; }
+@media (max-width: 860px) {
+    .panel-toolbar .search-wrap, .panel-toolbar .mm-select, .panel-toolbar .btn { height: 44px; }
+}
+.bulk-comm-card .btn { align-self: flex-start; margin-top: auto; }
+#rolesTable th, #rolesTable td, #committeeTable th, #committeeTable td { padding: 10px 8px; vertical-align: middle; }
+#rolesTable tr > :first-child, #committeeTable tr > :first-child { padding-left: 24px; }
+#rolesTable tr > :last-child, #committeeTable tr > :last-child { padding-right: 24px; text-align: right; }
+#rolesTable tbody tr:last-child td, #committeeTable tbody tr:last-child td { border-bottom: none; }
+#rolesTable th:nth-child(4), #rolesTable th:nth-child(5),
+#committeeTable th:nth-child(4), #committeeTable th:nth-child(5) { text-align: center; }
+.panel > .fn-message.visible { padding: 0 24px 12px; }
+/* narrow screens: scroll the committee tables instead of squashing them */
+@media (max-width: 860px) { #rolesTable { min-width: 640px; } #committeeTable { min-width: 920px; } #rolesTable td:first-child { white-space: nowrap; } }
+</style>
+</head>
+<body>
+
+<!-- Shared Navigation Header -->
+<div id="nav-placeholder"></div>    
+
+<main class="container">
+    <!-- Admin Workspace Header -->
+    <div class="admin-header">
+        <div class="admin-title-group">
+            <h1>Member Management</h1>
+            <p style="color:var(--foam-dim);font-size:13px;">Update payments, request member updates and send renewal notices.</p>
+        </div>
+        <a href="admin.html" class="btn btn-ghost">Back to Dashboard</a>
+    </div>
+
+    <!-- MEMBER STATS -->
+    <div class="stat-grid" id="memberStats" >
+        <div class="glass stat-glass">
+            <div class="stat-total" id="statActive" ><span class="spinner"></div>
+            <div class="stat-text" >Active Members</div>
+        </div>
+        <div class="glass stat-glass">
+            <div class="stat-total" id="statPaid"><span class="spinner"></div>
+            <div class="stat-text">Financial (Paid Up)</div>
+        </div>
+        <div class="glass stat-glass">
+            <div class="stat-total" id="statComplete" ><span class="spinner"></div>
+            <div class="stat-text">Complete Records</div>
+        </div>
+        <div class="glass stat-glass">
+            <div class="stat-total" id="statAffiliate"><span class="spinner"></div>
+            <div class="stat-text">Affiliate Members</div>
+        </div>
+        <div class="glass stat-glass">
+            <div class="stat-total" id="statTotal"><span class="spinner"></div>
+            <div class="stat-text">Member Records</div>
+        </div>
+    </div>
+
+    <!-- MEMBER ACTIONS -->
+    <div class="section-head" id="member-actions">
+        <h2>Member Actions</h2>
+        <p>Search, filter, and act on members — payments, update requests, and status changes.</p>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Select Members</h3></div>
+            <div>
+                <button type="button" class="icon-btn" title="Copy Phone List" onclick="copyPhoneList()"><i class="inline-icon" data-lucide="phone"></i></button>
+                <button type="button" class="icon-btn" title="Copy Email List" onclick="copyEmailList()"><i class="inline-icon" data-lucide="mail"></i></button>
+            </div>
+        </div>
+
+        <div class="tab-content active">
+            <div class="panel-toolbar">
+                <div class="search-wrap">
+                    <i class="inline-icon" data-lucide="search"></i>
+                    <input
+                        id="memberListSearch"
+                        class="search-input"
+                        type="text"
+                        placeholder="Search members by name..."
+                        oninput="filterMemberDirectory()"
+                    >
+                </div>
+                <select id="memberClassFilter" class="mm-select mm-select-inline">
+                    <option value="all">All Classes</option>
+                </select>
+                <select id="memberStatusFilter" class="mm-select mm-select-inline">
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+                <select id="memberMembershipFilter" class="mm-select mm-select-inline">
+                    <option value="all">All Membership Types</option>
+                </select>
+                <button type="button" class="btn btn-ghost" id="refreshMembersBtn" onclick="loadMembers()" title="Refresh member list">
+                    <i class="inline-icon" data-lucide="refresh-cw" color="#257fb6"></i> Refresh
+                </button>
+            </div>
+
+            <div class="panel-toolbar">
+                <div class="search-wrap" style="margin-bottom:0;">
+                    <input
+                        type="text"
+                        id="memberQuery"
+                        class="search-input"
+                        placeholder="e.g. DF65 sailors, unpaid members, affiliate members"
+                        onkeydown="handleQueryKeyDown(event)"
+                    >
+                </div>
+                <button class="btn btn-primary" style="flex-shrink:0;" onclick="runMemberQuery()">Run Query</button>
+            </div>
+
+
+            <div class="list-header-row" id="memberActionsHeader" style="display:none;justify-content:flex-end;">
+                <div class="row-actions">
+                    <button type="button" class="icon-btn" title="Request update (selected)" onclick="handleBulkAction('requestUpdate')"><i class="inline-icon" data-lucide="mail-plus"></i></button>
+                    <button type="button" class="icon-btn" title="Mark paid (selected)" onclick="handleBulkAction('markPaid')"><i class="inline-icon" data-lucide="dollar-sign"></i></button>
+                    <button type="button" class="icon-btn" title="Inactivate (selected)" onclick="handleBulkAction('inactivate')"><i class="inline-icon" data-lucide="user-x"></i></button>
+                    <button type="button" class="icon-btn" title="Expire (selected)" onclick="handleBulkAction('expire')"><i class="inline-icon" data-lucide="shield-off"></i></button>
+                    <label class="checkbox-inline" style="margin-left:8px;">
+                        <input type="checkbox" id="selectAllMembers" onchange="toggleSelectAllMembers(this)">
+                        <span>All</span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="memberListsResults" class="member-rows">
+                <div class="empty-state">Type a name above or choose a filter to see members.</div>
+            </div>
+            <div class="fn-message" id="memberActionsMsg"></div>
+        </div>
+    </div>
+
+    <!-- BULK COMMUNICATIONS -->
+    <div class="section-head" id="communications"><h2>Member Communications</h2><p>Send to every active member. These actions cannot be targeted or undone.</p></div>
+    <div class="bulk-comm-grid">
+        <div class="glass bulk-comm-card">
+            <div class="bc-title">Request Members Update</div>
+            <div class="bc-desc">Emails every active member a link to review and update their personal &amp; boat details.</div>
+            <button type="button" class="btn btn-ghost" onclick="sendBulkAction('requestAllUpdates', this)">Send to All Active Members</button>
+            <div class="fn-message" id="msg-requestAllUpdates"></div>
+        </div>
+        <div class="glass bulk-comm-card">
+            <div class="bc-title">Send Membership Renewal Emails</div>
+            <div class="bc-desc">Emails every active member their renewal fee and bank details, plus the update link.</div>
+            <button type="button" class="btn btn-ghost" onclick="sendBulkAction('sendRenewals', this)">Send to All Active Members</button>
+            <div class="fn-message" id="msg-sendRenewals"></div>
+        </div>
+    </div>
+
+    <!-- COMMITTEE -->
+    <div class="section-head" id="committee"><h2>Committee</h2><p>Roles, office bearers and term dates.</p></div>
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Committee Roles</h3></div>
+            <button type="button" class="btn btn-ghost" onclick="addRoleRow()"><i class="inline-icon" data-lucide="plus"></i> Add Role</button>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="boat-table" id="rolesTable" style="table-layout:fixed;width:100%">
+                <colgroup><col style="width:8%"><col style="width:20%"><col style="width:46%"><col style="width:10%"><col style="width:8%"><col style="width:8%"></colgroup>
+            <thead><tr><th>ID</th><th>Role</th><th>Description</th><th>Office Bearer</th><th>Active</th><th></th></tr></thead>
+                <tbody id="rolesBody"></tbody>
+            </table>
+        </div>
+        <div class="fn-message" id="rolesMsg"></div>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Committee Members</h3></div>
+            <button type="button" class="btn btn-ghost" onclick="addCommitteeRow()"><i class="inline-icon" data-lucide="plus"></i> Add Member</button>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="boat-table" id="committeeTable">
+                <colgroup><col style="width:14%"><col style="width:16%"><col style="width:20%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:10%"></colgroup>
+                <thead><tr><th>Role</th><th>Member</th><th>Contact</th><th>Notify</th><th>Approve</th><th>Start</th><th>End</th><th></th></tr></thead>
+                <tbody id="committeeBody"></tbody>
+            </table>
+        </div>
+        <div class="fn-message" id="committeeMsg"></div>
+    </div>
+
+    <!-- COMMITTEE FORMATION (election cycle; admin only, built by committeeFormation.js) -->
+    <div id="committeeFormation" hidden></div>
+
+    <!-- AUDIT LOG -->
+    <div id="auditLog-placeholder"></div>
+</main>
+
+<!-- SECTIONED MEMBER MODAL -->
+<div class="modal-overlay" id="memberModalOverlay" onclick="if(event.target===this) closeMemberModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title-wrap">
+                <div class="modal-title" id="modalMemberName">—</div>
+                <p style="color:var(--foam-dim);font-size:12.5px;margin:0;" id="modalMemberSub"></p>
+            </div>
+            <div class="modal-header-actions">
+                <button type="button" class="btn btn-ghost" onclick="handleModalAction('requestUpdate')"><i class="inline-icon" data-lucide="mail-plus"></i> Request Update</button>
+                <button type="button" class="btn btn-ghost" onclick="handleModalAction('markPaid')"><i class="inline-icon" data-lucide="dollar-sign"></i> Mark Paid</button>
+                <button type="button" class="btn btn-primary" id="saveMemberBtn" onclick="saveMemberDetails()" style="display: none;"><i class="inline-icon" data-lucide="save"></i> Save Changes</button>
+                <button type="button" class="modal-close" onclick="closeMemberModal()" title="Close">
+                    <i class="inline-icon" data-lucide="x"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="fn-message" id="modalMsg" style="margin-bottom: 12px;"></div>
+
+        <div id="modalMemberFields"></div>
+
+        <div class="modal-section">
+            <div class="modal-section-title">Boats</div>
+            <div id="modalBoats"><div class="empty-state"><span class="spinner"></div></div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+</footer>
+<!-- GATEWAY_URL, DOMAIN, fetchSheet, etc -->
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>   
+<script src="auditLog.js"></script>
+<script src="statusIcons.js"></script>
+<script src="committeeFormation.js"></script>
+
+<script>
+
+// config.js  (or inline in a shared include)
+const CLB_WEBAPP_URL = "clubManagement";   // forwarded by dataGateway
+let allMembers = [];
+let allBoats = [];
+
+async function apiPost(action, payload) {
+    // Route Gateway write actions through updateSheet/appendSheet/deleteRow
+    if (action === "update") {
+        return updateSheet(payload.domain, payload.sheet, payload.hexKey, payload.updates);
+    }
+    if (action === "append") {
+        return appendSheet(payload.domain, payload.sheet, payload.rowData);
+    }
+    if (action === "delete") {
+        return deleteRow(payload.domain, payload.sheet, payload.hexKey);
+    }
+    // All other actions (emails, queries, etc.) go to ClubManagement, forwarded by dataGateway
+    return gw({ action, ...payload }, CLB_WEBAPP_URL);
+}
+    
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+}
+
+function debounce(fn, delay = 150) {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), delay); };
+}
+
+function showMsg(elId, text, isError) {
+    const el = document.getElementById(elId);
+    el.textContent = text;
+    el.className = "fn-message visible " + (isError ? "error" : "success");
+}
+
+let selectedMemberRows = new Set();
+let activeModalMember = null;
+let lastSearchValue = '';
+
+const ACTION_LABELS = {
+    requestUpdate: 'Request Update',
+    markPaid: 'Mark Paid',
+    inactivate: 'Inactivate',
+    expire: 'Expire'
+};
+
+function parseBoolLike(v) {
+    if (v === true) return true;
+    if (v === false || v === undefined || v === null || v === '') return false;
+    const s = String(v).trim().toLowerCase();
+    return s === 'true' || s === 'yes' || s === 'active' || s === '1';
+}
+
+function getMemberClassList(name) {
+    const n = String(name || '').trim().toLowerCase();
+    return [...new Set((allBoats || [])
+        .filter(b => String(b.member || '').trim().toLowerCase() === n && b.active)
+        .map(b => b.class).filter(Boolean))];
+}
+
+function populateClassFilterOptions() {
+    const sel = document.getElementById('memberClassFilter'), cur = sel.value || 'all';
+    const classes = [...new Set(allBoats.filter(b => b.active).map(b => b.class).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="all">All Classes</option>' +
+        classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    sel.value = classes.includes(cur) ? cur : 'all';
+}
+
+async function loadMembers() {
+    try {
+        await EventFilters.load();
+        const [membersRaw, boatsRaw] = await Promise.all([
+            fetchSheet(DOMAIN.members, "Members"),
+            fetchSheet(DOMAIN.members, "ClassMembers")
+        ]);
+
+        // fetchSheet already returns array of objects — filter out any header-echo rows
+        allMembers = membersRaw
+            .filter(r => r['ID'] && String(r['ID']).trim().toLowerCase() !== 'id')
+            .map((r, i) => ({
+            row: i + 2,
+            id: r['ID'] ?? '',
+            status: r['Active'] ?? '',
+            name: r['MemberName'] ?? '',
+            membershipType: r['Membership'] ?? '',
+            startDate: r['Start Date'] ?? '',
+            endDate: r['End Date'] ?? '',
+            isPaid: parseBoolLike(r['Paid up'] ?? ''),
+            phone: r['Phone']?? '',
+            email: r['email'] ?? '',
+            whatsapp: r['WhatsApp'] ?? '',
+            duplicate: r['Duplicate'] ?? r['duplicate'] ?? '',
+            addressLine: r['AddressLine'] ?? '',
+            suburb: r['Suburb'] ?? '',
+            postcode: r['PCode'] ?? '',
+            emergencyContactName: r['Emergency Contact Name'] ?? '',
+            emergencyContactNumber: r['Emergency Contact Number'] ?? '',
+            calendarSubscription: r['Calendar Subscription'] ?? '',
+            homeClub: r['Home Club'] ?? '',
+            committee: r['Committee'] ?? ''
+        }));
+
+        allBoats = boatsRaw.map(r => ({
+            boatId: r['BoatID']?? '',
+            active: parseBoolLike(r['Active']?? ''),
+            member: r['Member'] ?? '',
+            class: r['Class'] ??'',
+            sailNo: r['SailNo']?? '',
+            model: r['Model'] ??'',
+            handicap: r['Handicap'] ?? '',
+            hrn: r['HRN'] ?? '',
+            gh: r['GH'] ?? '',
+            ghHcap: r['GH Hcap'] ?? '',
+            hull: r['Hull Colour']
+        }));
+        updateAdminCache("members", allMembers);
+        updateAdminCache("members", allBoats);
+        populateMembershipFilterOptions();
+        populateClassFilterOptions();
+        filterMemberDirectory();
+        renderMemberStats();
+    } catch (err) {
+        document.getElementById('memberListsResults').innerHTML =
+            `<div class="empty-state">Error loading members: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+function hasMemberListActivity() {
+    const q = document.getElementById('memberListSearch').value.trim();
+    const statusVal = document.getElementById('memberStatusFilter').value;
+    const membershipVal = document.getElementById('memberMembershipFilter').value;
+    const classVal = document.getElementById('memberClassFilter').value;
+    return !!q || statusVal !== 'all' || membershipVal !== 'all' || classVal !== 'all';
+}
+
+function populateMembershipFilterOptions() {
+    const select = document.getElementById('memberMembershipFilter');
+    const current = select.value || 'all';
+    const types = [...new Set(allMembers.map(m => m.membershipType).filter(Boolean))].sort();
+    select.innerHTML = '<option value="all">All Membership Types</option>' +
+        types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    if (types.includes(current)) select.value = current;
+}
+
+function isActiveStatus(status) {
+    if (status === true) return true;
+    if (status === false || status === undefined || status === null || status === '') return false;
+    const s = String(status).trim().toLowerCase();
+    return s === 'true' || s === 'yes' || s === 'active';
+}
+
+function getMembershipBadgeClass(type) {
+    const t = String(type || '').trim().toLowerCase();
+    if (t.includes('full')) return 'badge-full';
+    if (t.includes('affiliate')) return 'badge-affiliate';
+    if (t.includes('renewal')) return 'badge-renewal';
+    if (t.includes('expired')) return 'badge-expired';
+    return 'badge-default';
+}
+
+const filterMemberDirectory = debounce(function filterMemberDirectoryImpl() {
+    const searchInput = document.getElementById('memberListSearch');
+    lastSearchValue = searchInput.value;
+
+    if (!hasMemberListActivity()) {
+        document.getElementById('memberListsResults').innerHTML =
+            '<div class="empty-state">Type a name above or choose a filter to see members.</div>';
+        document.getElementById('memberActionsHeader').style.display = 'none';
+        return;
+    }
+
+    const q = searchInput.value.trim().toLowerCase();
+    const statusVal = document.getElementById('memberStatusFilter').value;
+    const membershipVal = document.getElementById('memberMembershipFilter').value;
+
+    let filtered = allMembers.filter(m => (m.name || '').toLowerCase().includes(q));
+    if (statusVal !== 'all') {
+        const wantActive = statusVal === 'active';
+        filtered = filtered.filter(m => isActiveStatus(m.status) === wantActive);
+    }
+    if (membershipVal !== 'all') {
+        filtered = filtered.filter(m => (m.membershipType || '') === membershipVal);
+    }
+    const classVal = document.getElementById('memberClassFilter').value;
+    if (classVal !== 'all') {
+        filtered = filtered.filter(m => getMemberClassList(m.name).includes(classVal));
+    }
+    renderMemberDirectory(filtered, false);
+}, 150);
+
+function handleQueryKeyDown(event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        const currentSearch = document.getElementById('memberListSearch').value;
+        if (currentSearch !== lastSearchValue) {
+            filterMemberDirectory();
+        }
+    }
+}
+
+function renderMemberStats() {
+    console.log("allmembers: " + allMembers);
+    const REQUIRED_FIELDS = ['name','email','phone','membershipType','startDate','endDate','addressLine','suburb','postcode','emergencyContactName','emergencyContactNumber'];
+    const active = allMembers.filter(m => isActiveStatus(m.status));
+    const paid = allMembers.filter(m => m.isPaid);
+    const complete = allMembers.filter(m => REQUIRED_FIELDS.every(f => m[f] && String(m[f]).trim() !== ''));
+    const affiliate = allMembers.filter(m => String(m.membershipType || '').toLowerCase().includes('affiliate'));
+    document.getElementById('statActive').textContent = active.length;
+    document.getElementById('statPaid').textContent = paid.length;
+    document.getElementById('statComplete').textContent = complete.length;
+    document.getElementById('statAffiliate').textContent = affiliate.length;
+    document.getElementById('statTotal').textContent = allMembers.length;
+}
+
+document.getElementById('memberStatusFilter').addEventListener('change', filterMemberDirectory);
+document.getElementById('memberMembershipFilter').addEventListener('change', filterMemberDirectory);
+document.getElementById('memberClassFilter').addEventListener('change', filterMemberDirectory);
+
+function renderMemberDirectory(members, isQuery = false) {
+    const container = document.getElementById('memberListsResults');
+    const header = document.getElementById('memberActionsHeader');
+
+    if (!members.length) {
+        const emptyMsg = isQuery ? 'Query found no results' : 'No members found.';
+        container.innerHTML = `<div class="empty-state">${escapeHtml(emptyMsg)}</div>`;
+        header.style.display = 'none';
+        return;
+    }
+
+    header.style.display = 'flex';
+    document.getElementById('selectAllMembers').checked = members.every(m => selectedMemberRows.has(m.row));
+
+    container.innerHTML = members.map(m => {
+        const isPaid = !!m.isPaid;
+        const isActive = isActiveStatus(m.status);
+        const membershipClass = getMembershipBadgeClass(m.membershipType);
+        const checked = selectedMemberRows.has(m.row) ? 'checked' : '';
+        return `
+        <div class="member-row clickable" onclick="handleRowClick(${m.row})">
+            <div class="m-left">
+                <div class="m-name">${escapeHtml(m.name)}</div>
+                <span class="badge ${membershipClass}">${escapeHtml(m.membershipType || '—')}</span>
+                <span class="badge ${isPaid ? 'badge-full' : 'badge-expired'}">${isPaid ? 'Paid' : 'Unpaid'}</span>
+                <span class="badge ${isActive ? 'badge-full' : 'badge-default'}">${isActive ? 'Active' : 'Inactive'}</span>
+                ${parseBoolLike(m.whatsapp) ? '<span class="badge badge-whatsapp">WhatsApp</span>' : ''}
+                <span class="row-actions">${getMemberClassList(m.name).map(c => `<span class="class-pill" title="${escapeHtml(c)}"><img src="${escapeHtml(EventFilters.classImage(c))}" alt="${escapeHtml(c)}"></span>`).join('')}</span>
+            </div>
+            <div class="m-right">
+                <div class="row-actions">
+                    <button type="button" class="icon-btn" title="Request update" onclick="event.stopPropagation(); handleMemberAction('requestUpdate', ${m.row})"><i class="inline-icon" data-lucide="mail-plus"></i></button>
+                    <button type="button" class="icon-btn" title="Mark paid" onclick="event.stopPropagation(); handleMemberAction('markPaid', ${m.row})"><i class="inline-icon" data-lucide="dollar-sign"></i></button>
+                    <button type="button" class="icon-btn" title="Inactivate" onclick="event.stopPropagation(); handleMemberAction('inactivate', ${m.row})"><i class="inline-icon" data-lucide="user-x"></i></button>
+                    <button type="button" class="icon-btn" title="Expire" onclick="event.stopPropagation(); handleMemberAction('expire', ${m.row})"><i class="inline-icon" data-lucide="shield-off"></i></button>
+                </div>
+                <label class="checkbox-inline row-select" onclick="event.stopPropagation()">
+                    <input type="checkbox" class="member-select-chk" data-row="${m.row}" ${checked} onchange="toggleMemberSelect(${m.row}, this.checked)">
+                </label>
+            </div>
+        </div>`;
+    }).join('');
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function handleRowClick(row) {
+    const member = allMembers.find(m => m.row === row);
+    if (member) openMemberModal(member);
+}
+
+function toggleMemberSelect(row, checked) {
+    if (checked) selectedMemberRows.add(row); else selectedMemberRows.delete(row);
+    const boxes = [...document.querySelectorAll('.member-select-chk')];
+    document.getElementById('selectAllMembers').checked = boxes.length > 0 && boxes.every(c => c.checked);
+}
+
+function toggleSelectAllMembers(chk) {
+    document.querySelectorAll('.member-select-chk').forEach(c => {
+        c.checked = chk.checked;
+        const row = parseInt(c.dataset.row, 10);
+        if (chk.checked) selectedMemberRows.add(row); else selectedMemberRows.delete(row);
+    });
+}
+
+async function runMemberActionApi(action, member) {
+    switch (action) {
+        case 'requestUpdate':   return apiPost('sendUpdateRequest', { row: member.row });
+        case 'markPaid':        return apiPost('markPaid', { row: member.row, isPaid: true, name: member.name });
+        // Direct gateway updates (the ClubManagement web app has no setActive / setMembershipStatus action)
+        case 'inactivate':      return updateSheet(DOMAIN.members, "Members", member.id, { "Active": false });
+        case 'expire':          return updateSheet(DOMAIN.members, "Members", member.id,
+                                    { "Paid up": false, "End Date": new Date().toISOString().slice(0, 10).replace(/-/g, "/") });
+    }
+}
+
+async function handleMemberAction(action, row) {
+    const member = allMembers.find(m => m.row === row);
+    if (!member) return;
+    if (!confirm(`${ACTION_LABELS[action]}: ${member.name}?`)) return;
+    try {
+        await runMemberActionApi(action, member);
+        showMsg('memberActionsMsg', `${ACTION_LABELS[action]} completed for ${member.name}.`, false);
+        inBackground(loadMembers().then(() => {
+            if (activeModalMember && activeModalMember.row === row)
+                openMemberModal(allMembers.find(m => m.row === row) || member, true);
+        }));
+    } catch (err) {
+        showMsg('memberActionsMsg', 'Error: ' + err.message, true);
+    }
+}
+
+async function handleBulkAction(action) {
+    const members = allMembers.filter(m => selectedMemberRows.has(m.row));
+    if (!members.length) {
+        showMsg('memberActionsMsg', `No members selected to perform ${ACTION_LABELS[action]} action.`, true);
+        return;
+    }
+    if (!confirm(`${ACTION_LABELS[action]}: ${members.length} selected member(s)?`)) return;
+    try {
+        await Promise.all(members.map(m => runMemberActionApi(action, m)));
+        showMsg('memberActionsMsg', `${ACTION_LABELS[action]} completed for ${members.length} member(s).`, false);
+        selectedMemberRows.clear();
+        inBackground(loadMembers());
+    } catch (err) {
+        showMsg('memberActionsMsg', 'Error: ' + err.message, true);
+    }
+}
+
+async function runMemberQuery() {
+    const queryInput = document.getElementById('memberQuery');
+    const query = queryInput.value.trim();
+    if (!query) return;
+
+    // Reset searchbar, dropdown filters, and action messages
+    document.getElementById('memberListSearch').value = '';
+    document.getElementById('memberStatusFilter').value = 'all';
+    document.getElementById('memberMembershipFilter').value = 'all';
+    document.getElementById('memberClassFilter').value = 'all';
+    lastSearchValue = '';
+
+    const msgEl = document.getElementById('memberActionsMsg');
+    if (msgEl) {
+        msgEl.textContent = '';
+        msgEl.className = 'fn-message';
+    }
+
+    const container = document.getElementById('memberListsResults');
+    container.innerHTML = '<div class="empty-state">Generating list...</div>';
+
+    try {
+        const result = await apiPost('query', { query: query });
+        renderMemberDirectory(result.members || [], true);
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state">Error: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+function copyPhoneList() {
+    const scoped = selectedMemberRows.size ? allMembers.filter(m => selectedMemberRows.has(m.row)) : allMembers;
+    const phones = scoped.map(m => m.phone).filter(Boolean);
+    navigator.clipboard.writeText(phones.join(', '))
+        .then(() => showMsg('memberActionsMsg', `Copied ${phones.length} phone number(s).`, false))
+        .catch(err => showMsg('memberActionsMsg', 'Copy failed: ' + err.message, true));
+}
+
+function copyEmailList() {
+    const scoped = selectedMemberRows.size ? allMembers.filter(m => selectedMemberRows.has(m.row)) : allMembers;
+    const emails = scoped.map(m => m.email).filter(Boolean);
+    navigator.clipboard.writeText(emails.join(', '))
+        .then(() => showMsg('memberActionsMsg', `Copied ${emails.length} email address(es).`, false))
+        .catch(err => showMsg('memberActionsMsg', 'Copy failed: ' + err.message, true));
+}
+
+/* ============================================================
+SECTIONED MEMBER MODAL LOGIC
+============================================================ */
+const MODAL_SECTIONS = [
+    {
+        title: 'Membership & Status',
+        fields: [
+            { key: 'id', label: 'Member ID' },
+            { key: 'membershipType', label: 'Membership Type' },
+            { key: 'status', label: 'Active Status', type: 'status' },
+            { key: 'isPaid', label: 'Paid Up', type: 'boolean' },
+            { key: 'startDate', label: 'Start Date', type: 'date' },
+            { key: 'endDate', label: 'End Date', type: 'date' },
+            { key: 'homeClub', label: 'Home Club' },
+            { key: 'committee', label: 'Committee', type: 'boolean' }
+        ]
+    },
+    {
+        title: 'Contact Details',
+        fields: [
+            { key: 'email', label: 'Email' },
+            { key: 'phone', label: 'Phone' },
+            { key: 'whatsapp', label: 'WhatsApp', type: 'boolean' },
+            { key: 'calendarSubscription', label: 'Calendar Subscription', type: 'boolean' }
+        ]
+    },
+    {
+        title: 'Address Information',
+        fields: [
+            { key: 'addressLine', label: 'Address' },
+            { key: 'suburb', label: 'Suburb' },
+            { key: 'postcode', label: 'Postcode' }
+        ]
+    },
+    {
+        title: 'Emergency Contact',
+        fields: [
+            { key: 'emergencyContactName', label: 'Contact Name' },
+            { key: 'emergencyContactNumber', label: 'Contact Phone' }
+        ]
+    }
+];
+
+function renderModalFieldInput(member, field) {
+    const rawVal = member[field.key];
+    const val = rawVal === null || rawVal === undefined ? '' : rawVal;
+    
+    if (field.type === 'status') {
+        const isActive = isActiveStatus(val);
+        return `
+            <select class="modal-input modal-field-input" data-key="${field.key}" data-label="${escapeHtml(field.label)}" data-type="status">
+                <option value="Active" ${isActive ? 'selected' : ''}>Active</option>
+                <option value="Inactive" ${!isActive ? 'selected' : ''}>Inactive</option>
+            </select>`;
+    }
+    
+    if (field.type === 'boolean') {
+        const isTrue = parseBoolLike(val);
+        return `
+            <select class="modal-input modal-field-input" data-key="${field.key}" data-label="${escapeHtml(field.label)}" data-type="boolean">
+                <option value="true" ${isTrue ? 'selected' : ''}>Yes</option>
+                <option value="false" ${!isTrue ? 'selected' : ''}>No</option>
+            </select>`;
+    }
+
+    if (field.type === 'date') {
+        let dateStr = '';
+        if (val) {
+            const d = new Date(val);
+            if (!isNaN(d.getTime())) {
+                dateStr = d.toISOString().split('T')[0];
+            } else {
+                dateStr = val;
+            }
+        }
+        return `<input type="date" class="modal-input modal-field-input" data-key="${field.key}" data-label="${escapeHtml(field.label)}" data-type="date" value="${escapeHtml(dateStr)}">`;
+    }
+
+    return `<input type="text" class="modal-input modal-field-input" data-key="${field.key}" data-label="${escapeHtml(field.label)}" data-type="text" value="${escapeHtml(val)}">`;
+}
+
+function checkModalChanges() {
+    if (!activeModalMember) return;
+    const inputs = document.querySelectorAll('.modal-field-input');
+    let hasChanges = false;
+
+    inputs.forEach(input => {
+        const key = input.dataset.key;
+        const type = input.dataset.type;
+        let val = input.value;
+
+        if (type === 'boolean') {
+            val = parseBoolLike(val);
+        }
+
+        const oldVal = activeModalMember[key];
+        const normalizedOld = oldVal !== undefined && oldVal !== null ? String(oldVal) : '';
+        const normalizedNew = String(val);
+
+        if (normalizedNew !== normalizedOld) {
+            hasChanges = true;
+        }
+    });
+
+    const btn = document.getElementById('saveMemberBtn');
+    if (btn) {
+        btn.style.display = hasChanges ? 'inline-flex' : 'none';
+    }
+}
+
+function openMemberModal(member, silentRefresh) {
+    activeModalMember = member;
+    document.getElementById('modalMemberName').textContent = member.name || '—';
+    document.getElementById('modalMemberSub').textContent = member.email || '';
+
+    const fieldsContainer = document.getElementById('modalMemberFields');
+    fieldsContainer.innerHTML = MODAL_SECTIONS.map(sec => `
+        <div class="modal-section">
+            <div class="modal-section-title">${escapeHtml(sec.title)}</div>
+            <div class="modal-field-grid">
+                ${sec.fields.map(f => `
+                    <div class="modal-field">
+                        <span>${escapeHtml(f.label)}</span>
+                        ${renderModalFieldInput(member, f)}
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+
+    const inputs = fieldsContainer.querySelectorAll('.modal-field-input');
+    inputs.forEach(input => {
+        input.addEventListener('input', checkModalChanges);
+        input.addEventListener('change', checkModalChanges);
+    });
+
+    checkModalChanges();
+
+    if (!silentRefresh) {
+        document.getElementById('modalMsg').className = 'fn-message';
+        document.getElementById('memberModalOverlay').classList.add('visible');
+    }
+
+    const memberBoats = allBoats.filter(b =>
+        String(b.member || '').trim().toLowerCase() === String(member.name || '').trim().toLowerCase()
+    );
+    renderModalBoats(memberBoats);
+
+    if (window.lucide) lucide.createIcons();
+}
+
+async function saveMemberDetails() {
+    if (!activeModalMember) return;
+    const btn = document.getElementById('saveMemberBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    const inputs = document.querySelectorAll('.modal-field-input');
+    const changes = [];
+    const updatedData = { ...activeModalMember };
+
+    inputs.forEach(input => {
+        const key = input.dataset.key;
+        const label = input.dataset.label;
+        const type = input.dataset.type;
+        let val = input.value;
+
+        if (type === 'boolean') {
+            val = parseBoolLike(val);
+        }
+
+        const oldVal = activeModalMember[key];
+        
+        if (String(val) !== String(oldVal !== undefined && oldVal !== null ? oldVal : '')) {
+            changes.push({
+                field: label || key,
+                key: key,
+                before: oldVal,
+                after: val
+            });
+            updatedData[key] = val;
+        }
+    });
+
+    if (changes.length === 0) {
+        showMsg('modalMsg', 'No changes detected to save.', false);
+        btn.disabled = false;
+        checkModalChanges();
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
+
+    try {
+        // Build updates keyed by registry header names (matching MODAL_SECTIONS field keys → sheet headers)
+        const updates = {};
+        const KEY_MAP = {
+            id: 'ID', status: 'Active', name: 'MemberName', membershipType: 'Membership',
+            startDate: 'Start Date', endDate: 'End Date', isPaid: 'Paid up',
+            phone: 'Phone', email: 'email', whatsapp: 'WhatsApp',
+            addressLine: 'Address Line', suburb: 'Suburb', postcode: 'PCode',
+            emergencyContactName: 'Emergency Contact Name', emergencyContactNumber: 'Emergency Contact Number',
+            calendarSubscription: 'Calendar Subscription', homeClub: 'Home Club', committee: 'Committee'
+        };
+        changes.forEach(c => {
+            const sheetKey = KEY_MAP[c.key] || c.key;
+            updates[sheetKey] = c.after;
+        });
+        // Optimistic: show the change now, save in the background, roll back if the save fails.
+        const idx = allMembers.findIndex(m => m.row === activeModalMember.row);
+        const prev = idx >= 0 ? allMembers[idx] : null;
+        if (idx >= 0) { allMembers[idx] = updatedData; filterMemberDirectory(); renderMemberStats(); }
+        try {
+            await updateSheet(DOMAIN.members, "Members", activeModalMember.id, updates);
+        } catch (err) {
+            if (idx >= 0) { allMembers[idx] = prev; filterMemberDirectory(); renderMemberStats(); }
+            throw err;
+        }
+        updateAdminCache("members", allMembers);
+        openMemberModal(updatedData, true);
+        showMsg('modalMsg', `Saved ${changes.length} change(s) successfully.`, false);
+        AuditLog.load();                                   // refresh in the background, don't block the save
+    } catch (err) {
+        showMsg('modalMsg', 'Error saving changes: ' + err.message, true);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="inline-icon" data-lucide="save"></i> Save Changes';
+        checkModalChanges();
+        if (window.lucide) lucide.createIcons();
+    }
+}
+
+function renderModalBoats(boats) {
+    const el = document.getElementById('modalBoats');
+    if (!boats.length) { el.innerHTML = '<div class="empty-state">No boats on record.</div>'; return; }
+    el.innerHTML = `
+        <table class="boat-table">
+            <thead><tr><th>Class</th><th>Sail No</th><th>Model</th><th>Handicap</th><th>HRN</th><th>GH</th><th>GH HCap</th><th>Active</th></tr></thead>
+            <tbody>
+                ${boats.map(b => `
+                    <tr>
+                        <td>${escapeHtml(b.class)}</td>
+                        <td>${escapeHtml(b.sailNo)}</td>
+                        <td>${escapeHtml(b.model)}</td>
+                        <td>${escapeHtml(b.handicap)}</td>
+                        <td>${escapeHtml(b.hrn)}</td>
+                        <td>${escapeHtml(b.gh)}</td>
+                        <td>${escapeHtml(b.ghHcap)}</td>
+                        <td>${b.active ? 'Yes' : 'No'}</td>
+                    </tr>`).join('')}
+            </tbody>
+        </table>`;
+}
+
+function closeMemberModal() {
+    document.getElementById('memberModalOverlay').classList.remove('visible');
+    activeModalMember = null;
+}
+
+async function handleModalAction(action) {
+    if (!activeModalMember) return;
+    if (!confirm(`${ACTION_LABELS[action]}: ${activeModalMember.name}?`)) return;
+    try {
+        await runMemberActionApi(action, activeModalMember);
+        showMsg('modalMsg', `${ACTION_LABELS[action]} completed.`, false);
+        const row = activeModalMember.row, cur = activeModalMember;
+        inBackground(loadMembers().then(() => {
+            if (activeModalMember && activeModalMember.row === row) openMemberModal(allMembers.find(m => m.row === row) || cur, true);
+        }));
+    } catch (err) {
+        showMsg('modalMsg', 'Error: ' + err.message, true);
+    }
+}
+
+/* ============================================================
+BULK COMMUNICATIONS
+============================================================ */
+const BULK_LABELS = {
+    requestAllUpdates: "Request Members Update",
+    sendRenewals: "Send Membership Renewal Emails"
+};
+
+async function sendBulkAction(action, btn) {
+    if (!confirm(`${BULK_LABELS[action]} will be sent to ALL active members. Continue?`)) return;
+    btn.disabled = true;
+    const originalText = btn.textContent;
+    btn.textContent = 'Sending…';
+    try {
+        await apiPost(action, {});
+        showMsg(`msg-${action}`, 'Sent to all active members.', false);
+        AuditLog.load();
+    } catch (err) {
+        showMsg(`msg-${action}`, 'Error: ' + err.message, true);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
+}
+
+function checkModalChanges() {
+    if (!activeModalMember) return;
+    const inputs = document.querySelectorAll('.modal-field-input');
+    let hasChanges = false;
+
+    inputs.forEach(input => {
+        const key = input.dataset.key;
+        const type = input.dataset.type;
+        let newVal = input.value;
+        let rawOld = activeModalMember[key];
+
+        let normalizedOld = '';
+        let normalizedNew = String(newVal);
+
+        if (type === 'status') {
+            normalizedOld = isActiveStatus(rawOld) ? 'Active' : 'Inactive';
+        } else if (type === 'boolean') {
+            normalizedOld = String(parseBoolLike(rawOld));
+            normalizedNew = String(parseBoolLike(newVal));
+        } else if (type === 'date') {
+            if (rawOld) {
+                const d = new Date(rawOld);
+                normalizedOld = !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : String(rawOld);
+            }
+        } else {
+            normalizedOld = rawOld !== undefined && rawOld !== null ? String(rawOld) : '';
+        }
+
+        if (normalizedNew !== normalizedOld) {
+            hasChanges = true;
+        }
+    });
+
+    const btn = document.getElementById('saveMemberBtn');
+    if (btn) {
+        btn.style.display = hasChanges ? 'inline-flex' : 'none';
+    }
+}
+
+function updateAdminCache(key, value) {
+    const all = readAdminCache() || {};
+    all[key] = value;
+    localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(all));
+}
+
+const cached = readAdminCache("members");
+if (cached?.members) {
+    allMembers = cached.members || [];
+    allBoats = cached.boats || [];
+    renderMemberStats();
+    populateMembershipFilterOptions();
+    filterMemberDirectory();
+}
+
+// Committee management
+
+// ---------- Committee Roles ----------
+let committeeRoles = [];
+const roleInfo = name => committeeRoles.find(r => r.role === name);
+
+async function loadCommitteeRoles() {
+    try {
+        const rows = await fetchSheet(DOMAIN.members, 'CommitteeRoles');
+        committeeRoles = rows.filter(r => r['ID'] || r['Role']).map(r => ({
+            id: r['ID'] ?? '',
+            role: r['Role'] ?? '',
+            desc: r['Description'] ?? '',
+            officer: parseBoolLike(r['Office Bearer']),
+            active: parseBoolLike(r['Active'])
+        }));
+        renderCommitteeRoles();
+    } catch (err) {
+        showMsg('rolesMsg', 'Error loading roles: ' + err.message, true);
+    }
+}
+
+function renderCommitteeRoles() {
+    const chk = (k, on) => `<input type="checkbox" class="cr-f" data-k="${k}"${on ? ' checked' : ''}>`;
+    document.getElementById('rolesBody').innerHTML = committeeRoles.map((r, i) => `
+        <tr data-i="${i}">
+            <td class="cm-txt">${escapeHtml(r.id) || '<em>new</em>'}</td>
+            <td><input class="cm-in cr-f" data-k="role" value="${escapeHtml(r.role)}"></td>
+            <td><input class="cm-in cr-f" data-k="desc" value="${escapeHtml(r.desc)}"></td>
+            <td style="text-align:center">${chk('officer', r.officer)}</td>
+            <td style="text-align:center">${chk('active', r.active)}</td>
+            <td style="white-space:nowrap">
+                <button type="button" class="icon-btn" title="Save" onclick="saveRoleRow(${i})"><i class="inline-icon" data-lucide="save"></i></button>
+                <button type="button" class="icon-btn" title="Remove" onclick="deleteRoleRow(${i})"><i class="inline-icon" data-lucide="trash-2"></i></button>
+            </td>
+        </tr>`).join('') || '<tr><td colspan="6"><div class="empty-state">No roles defined.</div></td></tr>';
+    if (window.lucide) lucide.createIcons();
+}
+
+function addRoleRow() {
+    committeeRoles.push({ id: '', role: '', desc: '', officer: false, active: true });
+    renderCommitteeRoles();
+}
+
+async function saveRoleRow(i) {
+    const r = committeeRoles[i], v = {};
+    document.querySelectorAll(`#rolesBody tr[data-i="${i}"] .cr-f`).forEach(el =>
+        v[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim());
+    if (!v.role) return showMsg('rolesMsg', 'Role is required.', true);
+    if (committeeRoles.some((x, j) => j !== i && x.role.toLowerCase() === v.role.toLowerCase()))
+        return showMsg('rolesMsg', 'That role already exists.', true);
+
+    const row = { 'Role': v.role, 'Description': v.desc, 'Office Bearer': v.officer, 'Active': v.active };
+    // Optimistic: update the tables now, write in one request, roll back if it fails.
+    const prevRoles = committeeRoles.map(x => ({ ...x })), prevCommittee = committee.map(x => ({ ...x }));
+    const ops = [];
+    let id = r.id;
+    if (r.id) {
+        ops.push({ op: 'update', domain: DOMAIN.members, sheet: 'CommitteeRoles', hexKey: r.id, updates: row });
+        // keep Committee rows in step with a renamed role / changed office-bearer flag
+        if (r.role !== v.role || r.officer !== v.officer) {
+            committee.filter(c => c.id && c.role === r.role).forEach(c => {
+                ops.push({ op: 'update', domain: DOMAIN.members, sheet: 'Committee', hexKey: c.id,
+                           updates: { 'Role': v.role, 'Constitutional Office Bearers': v.officer } });
+                c.role = v.role;
+            });
+        }
+    } else {
+        id = 'CR' + (Math.max(0, ...committeeRoles.map(x => parseInt(String(x.id).replace(/\D/g, '')) || 0)) + 1);
+        ops.push({ op: 'append', domain: DOMAIN.members, sheet: 'CommitteeRoles', rowData: { ID: id, ...row } });
+    }
+    committeeRoles[i] = { id, role: v.role, desc: v.desc, officer: v.officer, active: v.active };
+    renderCommitteeRoles(); renderCommittee();
+    try {
+        await batchWrite(ops);
+        showMsg('rolesMsg', `Saved ${v.role}.`, false);
+    } catch (err) {
+        committeeRoles = prevRoles; committee = prevCommittee;
+        renderCommitteeRoles(); renderCommittee();
+        showMsg('rolesMsg', 'Error saving: ' + err.message, true);
+    }
+}
+
+async function deleteRoleRow(i) {
+    const r = committeeRoles[i];
+    if (!r.id) { committeeRoles.splice(i, 1); return renderCommitteeRoles(); }
+    if (committee.some(c => c.role === r.role))
+        return showMsg('rolesMsg', `${r.role} is assigned on the committee. Untick Active instead, or remove the assignment first.`, true);
+    if (!confirm(`Delete role ${r.role}?`)) return;
+    try {
+        await deleteRow(DOMAIN.members, 'CommitteeRoles', r.id);
+        committeeRoles.splice(i, 1); renderCommitteeRoles();
+        showMsg('rolesMsg', 'Removed.', false);
+    } catch (err) {
+        showMsg('rolesMsg', 'Error removing: ' + err.message, true);
+    }
+}
+
+// ---------- Committee Members ----------
+let committee = [];
+
+function toDateInput(v) {
+    if (!v) return '';
+    const m = String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    const d = new Date(v);
+    if (isNaN(d)) return '';
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+async function loadCommitteeAll() {
+    await loadCommitteeRoles();
+    await loadCommittee();
+}
+
+async function loadCommittee() {
+    try {
+        const rows = await fetchSheet(DOMAIN.members, 'Committee');
+        committee = rows.filter(r => r['Role']).map(r => ({
+            id: r['ID'] ?? '',
+            role: r['Role'],
+            member: r['Member'] ?? '',
+            email: r['Email'] ?? '',
+            phone: r['Phone #'] ?? '',
+            notify: parseBoolLike(r['Notify Member Application']),
+            approve: parseBoolLike(r['Approve Member Application']),
+            start: toDateInput(r['Start of Term']),
+            end: toDateInput(r['End of Term'])
+        }));
+        renderCommittee();
+    } catch (err) {
+        showMsg('committeeMsg', 'Error loading committee: ' + err.message, true);
+    }
+}
+
+function renderCommittee() {
+    const active = allMembers.filter(m => isActiveStatus(m.status)).map(m => m.name);
+    const chk = (k, on) => `<input type="checkbox" class="cm-f" data-k="${k}"${on ? ' checked' : ''}>`;
+    const memberOpts = cur => '<option value=""></option>' +
+        [...new Set([...active, cur].filter(Boolean))].sort()
+            .map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(v)}</option>`).join('');
+    const roleOpts = cur => [...new Set([...committeeRoles.filter(r => r.active).map(r => r.role), cur].filter(Boolean))]
+        .map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(v)}${roleInfo(v)?.officer ? '*' : ''}</option>`).join('');
+
+    document.getElementById('committeeBody').innerHTML = committee.map((c, i) => `
+        <tr data-i="${i}">
+            <td><select class="mm-select cm-in cm-f" data-k="role">${roleOpts(c.role)}</select></td>
+            <td><select class="mm-select cm-in cm-f" data-k="member" onchange="committeeMemberChanged(this)">${memberOpts(c.member)}</select></td>
+            <td class="cm-txt"><div data-k="email">${escapeHtml(c.email)}</div><div data-k="phone">${escapeHtml(c.phone)}</div></td>
+            <td style="text-align:center">${chk('notify', c.notify)}</td>
+            <td style="text-align:center">${chk('approve', c.approve)}</td>
+            <td><input type="date" class="cm-in cm-f" data-k="start" value="${c.start}"></td>
+            <td><input type="date" class="cm-in cm-f" data-k="end" value="${c.end}"></td>
+            <td style="white-space:nowrap">
+                <button type="button" class="icon-btn" title="Save" onclick="saveCommitteeRow(${i})"><i class="inline-icon" data-lucide="save"></i></button>
+                <button type="button" class="icon-btn" title="Remove" onclick="deleteCommitteeRow(${i})"><i class="inline-icon" data-lucide="trash-2"></i></button>
+            </td>
+        </tr>`).join('') || '<tr><td colspan="8"><div class="empty-state">No committee roles.</div></td></tr>';
+    if (window.lucide) lucide.createIcons();
+}
+
+function committeeMemberChanged(sel) {
+    const m = allMembers.find(x => x.name === sel.value);
+    if (!m) return;
+    const tr = sel.closest('tr');
+    tr.querySelector('[data-k="email"]').textContent = m.email || '';
+    tr.querySelector('[data-k="phone"]').textContent = m.phone || '';
+}
+
+function addCommitteeRow() {
+    const first = committeeRoles.find(r => r.active);
+    committee.push({ id: '', role: first ? first.role : '', member: '', email: '', phone: '', notify: false, approve: false, start: '', end: '' });
+    renderCommittee();
+}
+
+// Keeps Members.Committee flag in step with the Committee sheet
+async function syncCommitteeFlag(name) {
+    const m = allMembers.find(x => x.name === name);
+    if (!m) return false;
+    const on = committee.some(c => c.member === name);
+    if (parseBoolLike(m.committee) === on) return false;
+    await updateSheet(DOMAIN.members, 'Members', m.id, { Committee: on });
+    return true;
+}
+
+async function saveCommitteeRow(i) {
+    const c = committee[i], v = {};
+    const tr = document.querySelector(`#committeeBody tr[data-i="${i}"]`);
+    tr.querySelectorAll('.cm-f').forEach(el => v[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim());
+    v.email = tr.querySelector('[data-k="email"]').textContent.trim();
+    v.phone = tr.querySelector('[data-k="phone"]').textContent.trim();
+    if (!v.role) return showMsg('committeeMsg', 'Role is required.', true);
+
+    const row = {
+        'Role': v.role, 'Member': v.member, 'Email': v.email, 'Phone #': v.phone,
+        'Notify Member Application': v.notify, 'Approve Member Application': v.approve,
+        'Start of Term': v.start, 'End of Term': v.end,
+        'Constitutional Office Bearers': !!roleInfo(v.role)?.officer
+    };
+    // Optimistic: update the table and member flags now, write everything in one request, roll back on failure.
+    const id = c.id || 'CM' + Date.now().toString(36);
+    const prevCommittee = committee.map(x => ({ ...x }));
+    const ops = [c.id ? { op: 'update', domain: DOMAIN.members, sheet: 'Committee', hexKey: c.id, updates: row }
+                      : { op: 'append', domain: DOMAIN.members, sheet: 'Committee', rowData: { ID: id, ...row } }];
+    committee[i] = { id, role: v.role, member: v.member, email: v.email, phone: v.phone,
+                     notify: v.notify, approve: v.approve, start: v.start, end: v.end };
+    const flagged = [];                                  // members whose Committee flag changes
+    [...new Set([c.member, v.member])].filter(Boolean).forEach(name => {
+        const m = allMembers.find(x => x.name === name), on = committee.some(x => x.member === name);
+        if (!m || parseBoolLike(m.committee) === on) return;
+        ops.push({ op: 'update', domain: DOMAIN.members, sheet: 'Members', hexKey: m.id, updates: { Committee: on } });
+        flagged.push([m, m.committee]); m.committee = on;
+    });
+    renderCommittee();
+    if (flagged.length) filterMemberDirectory();
+    try {
+        await batchWrite(ops);
+        showMsg('committeeMsg', `Saved ${v.role}.`, false);
+    } catch (err) {
+        committee = prevCommittee; flagged.forEach(([m, old]) => m.committee = old);
+        renderCommittee(); if (flagged.length) filterMemberDirectory();
+        showMsg('committeeMsg', 'Error saving: ' + err.message, true);
+    }
+}
+
+async function deleteCommitteeRow(i) {
+    const c = committee[i];
+    if (!c.id) { committee.splice(i, 1); return renderCommittee(); }
+    if (!confirm(`Remove ${c.role}${c.member ? ' – ' + c.member : ''}?`)) return;
+    try {
+        await deleteRow(DOMAIN.members, 'Committee', c.id);
+        committee.splice(i, 1); renderCommittee();
+        const m = allMembers.find(x => x.name === c.member);
+        if (await syncCommitteeFlag(c.member) && m) { m.committee = false; filterMemberDirectory(); }
+        showMsg('committeeMsg', 'Removed.', false);
+    } catch (err) {
+        showMsg('committeeMsg', 'Error removing: ' + err.message, true);
+    }
+}
+
+loadMembers().then(loadCommitteeAll).catch(err => showMsg('memberActionsMsg', 'Error loading members: ' + err.message, true));
+if (window.lucide) lucide.createIcons();
+
+
+</script>
+<script>
+    Promise.all([
+        fetch('nav.html').then(r => r.text()),
+        fetch('auditLog.html').then(r => r.text()),
+    ]).then(([navHtml, auditHtml, healthHtml]) => {
+        document.getElementById('nav-placeholder').innerHTML = navHtml;
+        document.getElementById('auditLog-placeholder').innerHTML = auditHtml;
+
+        AuditLog.init();
+        Nav.init();  // scans after all panels are in the DOM
+
+        if (window.lucide) lucide.createIcons();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Results - Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+  .live-card{margin:0 0 24px;padding:16px;overflow-x:auto}
+  .live-card h3{margin:0 0 4px}
+  .live-meta{color:var(--text-muted,#9aa7b4);font-size:13px;margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 8px var(--signal);animation:pulse 2.4s infinite;display:inline-block}
+  .live-table{border-collapse:collapse;width:100%}
+  .live-table th,.live-table td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;white-space:nowrap}
+  .live-table td.n,.live-table th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .live-empty{padding:28px;text-align:center}
+  .live-back{color:var(--signal)}
+</style>
+</head>
+<body>
+  <header class="nav-glass">
+    <a href="index.html" class="brand">
+      <img class="logo" src="https://lh3.googleusercontent.com/d/1jy49r9b2qUZbDY31PIhJPE2QmFngPRNg=w200?authuser=0" alt="Logo">
+      <div class="brand-text">
+        <strong>Sydney Maritime Modellers Club</strong>
+        <p class="sailing-norwest">SAILING@NORWEST</p>
+      </div>
+    </a>
+    <ul class="nav-links" style="display:flex;">
+      <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
+      <li class="nav-item"><a href="index.html#race-results" class="nav-link">Results Hub</a></li>
+    </ul>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <h2>Live Results</h2>
+      <p id="live-sub">Updates automatically as races are recorded</p>
+    </div>
+    <div id="live-root"><div class="live-empty"><span class="spinner spinner-lg"></span></div></div>
+  </main>
+
+  <footer>
+    <div>&copy; 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> All rights reserved.</div>
+    <div style="display:flex; gap:16px;"><a href="index.html">Home</a><a href="index.html#race-results">Results Hub</a></div>
+  </footer>
+
+  <script>
+    // Public, no sign-in: reads /live (events In Progress with the capturer's spectator snapshot) every 15 seconds.
+    const KEY = new URLSearchParams(location.search).get("event") || "";
+    const root = document.getElementById("live-root"), sub = document.getElementById("live-sub");
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const num = v => (v === null || v === undefined || v === "" ? "" : esc(v));
+
+    function empty(title, text) { root.innerHTML = `<div class="live-empty glass"><strong>${esc(title)}</strong><div>${text}</div></div>`; }
+
+    function card(e) {
+      const n = e.races || 0, head = Array.from({ length: n }, (_, i) => `<th class="n">R${i + 1}</th>`).join("");
+      const body = (e.rows || []).map(r => `<tr><td class="n">${num(r.pos)}</td><td>${esc(r.sail)}</td><td>${esc(r.member)}</td>`
+        + Array.from({ length: n }, (_, i) => `<td class="n">${num((r.scores || [])[i])}</td>`).join("")
+        + `<td class="n"><strong>${n ? num(r.net) : ""}</strong></td>` + (e.handicaps ? `<td class="n">${r.hcap == null ? "" : esc(Number(r.hcap).toFixed(2))}</td>` : "") + "</tr>").join("");
+      const when = e.updated ? new Date(e.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+      return `<section class="glass live-card"><h3>${esc(e.title)}</h3>
+        <div class="live-meta"><span class="live-dot"></span><span>${n ? "After " + n + " race" + (n === 1 ? "" : "s") : "Waiting for the first race"}</span>${when ? `<span>Updated ${when}</span>` : ""}<span>${esc(e.date)}</span></div>
+        <table class="live-table"><thead><tr><th class="n">Pos</th><th>Sail</th><th>Sailor</th>${head}<th class="n">Net</th>${e.handicaps ? '<th class="n">Next hcap</th>' : ""}</tr></thead><tbody>${body}</tbody></table></section>`;
+    }
+
+    async function refresh() {
+      try {
+        const r = await (await fetch(location.origin + "/live" + (KEY ? "?event=" + encodeURIComponent(KEY) : ""), { cache: "no-store" })).json();
+        if (!r.success) throw new Error(r.error || "failed");
+        if (r.events.length) {
+          root.innerHTML = r.events.map(card).join("");
+          sub.innerHTML = KEY ? 'Showing one event. <a class="live-back" href="liveResults.html">Show all live events</a>' : "Updates automatically as races are recorded";
+        } else if (KEY) { sub.textContent = "Updates automatically as races are recorded"; empty("That event is not live", '<a class="live-back" href="liveResults.html">Show all live events</a>'); }
+        else { sub.textContent = "Updates automatically as races are recorded"; empty("No racing at the moment", 'Results appear here as soon as a race is recorded. <a class="live-back" href="index.html#race-results">View the latest results</a>'); }
+      } catch (e) { console.warn(e); empty("Live results are temporarily unavailable", "Please try again shortly."); }
+    }
+    refresh(); setInterval(refresh, 15000);
+  </script>
+</body>
+</html>

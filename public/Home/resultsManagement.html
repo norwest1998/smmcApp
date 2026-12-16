@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="results">
+<title>Results Management — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+
+/* ── Inline selects ── */
+.mm-select {
+    font-family: var(--font-data); font-size: 11px; letter-spacing: 0.04em;
+    padding: 5px 28px 5px 10px;
+    border-radius: 8px; cursor: pointer;
+    background: var(--glass-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(234,246,246,0.6)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;
+    border: 1px solid var(--glass-border);
+    color: var(--foam-dim); outline: none;
+    appearance: none; -webkit-appearance: none;
+    transition: border-color 0.15s, color 0.15s;
+}
+.mm-select:focus { border-color: var(--glow); color: var(--foam); }
+.mm-select option { background: var(--ocean-mid); color: var(--foam); }
+
+/* ── File rows list ── */
+.result-rows { display: flex; flex-direction: column; gap: 6px; }
+
+.result-row {
+    display: grid;
+    grid-template-columns: 44px 1fr auto auto 108px;
+    align-items: center; gap: 12px;
+    padding: 11px 14px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+
+.result-row:hover {
+    background: var(--glass-fill-hi);
+    border-color: rgba(94,234,212,0.3);
+    transform: translateX(2px);
+}
+.result-row.selected { border-color: var(--glow); background: rgba(94,234,212,0.07); }
+
+.result-row .r-date { font-family: var(--font-data); font-size: 11px; color: var(--glow); white-space: nowrap; }
+.result-row .r-name { font-weight: 600; font-size: 13.5px; color: var(--foam); }
+.result-row .r-meta { font-size: 11.5px; color: var(--foam-dim); }
+.result-row .r-type { font-family: var(--font-data); font-size: 10.5px; color: var(--foam-dim); white-space: nowrap; }
+
+.badge-notstarted { background: rgba(255,106,61,0.15); border: 1px solid rgba(255,106,61,0.35); color: var(--signal); }
+.badge-postponed  { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35); color: #fbbf24; }
+.badge-cancelled  { background: rgba(239,68,68,0.15);  border: 1px solid rgba(239,68,68,0.35);  color: #f87171; }
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+.status-badge .inline-icon {
+    width: 12px;
+    height: 12px;
+}
+/* ── Inline class insignia in rows ── */
+.row-insignia {
+    width: 36px; height: 36px; flex-shrink: 0;
+    object-fit: contain;
+    background: rgba(255,255,255,0.85);
+    border-radius: 6px; padding: 3px;
+    filter: drop-shadow(0 1px 4px rgba(0,0,0,0.35));
+}
+.row-insignia-placeholder {
+    width: 36px; height: 36px; flex-shrink: 0;
+    border-radius: 6px; background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+}
+.icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px;
+    background: var(--glass-fill); border: 1px solid var(--glass-border);
+    border-radius: 8px; cursor: pointer; color: var(--foam-dim);
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--glass-fill-hi); color: var(--foam); }
+.row-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: nowrap; justify-self: end; }
+
+/* ── Feedback message ── */
+.fn-message {
+    font-size: 12.5px; margin-top: 10px; padding: 8px 12px;
+    border-radius: 8px; display: none;
+}
+.fn-message.visible { display: block; }
+.fn-message.success { background: rgba(94,234,212,0.1); border: 1px solid rgba(94,234,212,0.3); color: var(--glow); }
+.fn-message.error   { background: rgba(255,106,61,0.1);  border: 1px solid rgba(255,106,61,0.3);  color: var(--signal); }
+
+/* ── Standings viewer (ported from index.html) ── */
+.round-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.round-tab {
+    padding: 5px 14px; font-size: 12px; border-radius: 8px; cursor: pointer;
+    background: transparent; border: 1px solid var(--glass-border); color: var(--foam-dim);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.round-tab.active { background: var(--glass-fill-hi); color: var(--glow); border-color: var(--glow); }
+
+.standings-status { font-family: var(--font-data); font-size: 11.5px; color: var(--foam-dim); margin-bottom: 6px; min-height: 16px; }
+.sheet-meta {
+    font-family: var(--font-data); font-size: 11px; color: var(--foam-dim);
+    background: var(--glass-fill); border: 1px solid var(--glass-border);
+    border-radius: 8px; padding: 6px 12px;
+}
+.table-scroll { overflow-x: auto; border-radius: 10px; border: 1px solid var(--glass-border); }
+
+table.standings { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.standings th {
+    padding: 9px 8px; text-align: left;
+    position: sticky; top: 0; background: rgba(15,53,80,0.92);
+    font-family: var(--font-data); font-size: 10px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--glow);
+    border-bottom: 1px solid var(--glass-border);
+}
+table.standings th.col-center, table.standings td.col-center { text-align: center; }
+table.standings td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); color: var(--foam); }
+table.standings th:first-child, table.standings td:first-child { width: 36px; text-align: center; }
+table.standings tbody tr:hover { background: var(--glass-fill); }
+table.standings tbody tr:nth-child(1) td:first-child { color: #ffd166; font-weight: 700; }
+table.standings tbody tr:nth-child(2) td:first-child { color: #dbe6ea; font-weight: 700; }
+table.standings tbody tr:nth-child(3) td:first-child { color: var(--signal); font-weight: 700; }
+
+/* ── Avg Score Requests ── */
+.avg-req-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    align-items: center; gap: 12px;
+    padding: 12px 14px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+.avg-req-row:hover { background: var(--glass-fill-hi); border-color: rgba(94,234,212,0.25); }
+.avg-req-row .req-name { font-weight: 600; font-size: 13.5px; color: var(--foam); }
+.avg-req-row .req-meta { font-size: 11.5px; color: var(--foam-dim); margin-top: 2px; }
+
+.badge-pending  { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35); color: #fbbf24; }
+.badge-renewal  { background: rgba(163,161,11,0.15); border: 1px solid rgba(163,161,11,0.35); color: var(--folder); }
+.badge-approved { background: rgba(94,234,212,0.15); border: 1px solid rgba(94,234,212,0.35); color: var(--glow); }
+.badge-declined { background: rgba(255,106,61,0.12); border: 1px solid rgba(255,106,61,0.3);  color: var(--signal); }
+
+/* ── Scoresheet Modal ── */
+.modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(7,27,44,0.70); backdrop-filter: blur(6px);
+    z-index: 200; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+    background: linear-gradient(155deg, rgba(255,255,255,0.13), rgba(255,255,255,0.06));
+    border: 1px solid var(--glass-border);
+    border-radius: 20px; backdrop-filter: blur(28px) saturate(150%);
+    box-shadow: 0 40px 80px rgba(2,10,18,0.6);
+    width: 100%; max-width: 780px; max-height: 92vh;
+    display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px 16px; border-bottom: 1px solid var(--glass-border); flex-shrink: 0;
+}
+.modal-header h3 { font-size: 17px; font-weight: 600; color: var(--foam); }
+.modal-header-meta { font-size: 12px; color: var(--foam-dim); margin-top: 3px; }
+.modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.modal-footer {
+    padding: 14px 24px; border-top: 1px solid var(--glass-border);
+    display: flex; gap: 10px; justify-content: flex-end; flex-shrink: 0;
+}
+
+/* Scoresheet table */
+.scoresheet-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--glass-border); }
+table.scoresheet { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.scoresheet th {
+    position: sticky; top: 0; background: var(--ocean-mid);
+    text-align: center; padding: 8px 6px;
+    font-family: var(--font-data); font-size: 10px; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--glow);
+    border-bottom: 1px solid var(--glass-border); white-space: nowrap;
+}
+.scoresheet th:first-child, .scoresheet td:first-child { text-align: left; padding-left: 12px; }
+.scoresheet td { padding: 8px 6px; border-bottom: 1px solid var(--glass-border); color: var(--foam); text-align: center; }
+.scoresheet tbody tr:hover { background: var(--glass-fill); }
+.scoresheet tbody tr:nth-child(1) td:nth-child(2) { color: #ffd166; font-weight: 700; }
+.scoresheet tbody tr:nth-child(2) td:nth-child(2) { color: #dbe6ea; font-weight: 700; }
+.scoresheet tbody tr:nth-child(3) td:nth-child(2) { color: var(--signal); font-weight: 700; }
+
+/* Modal meta section */
+.modal-meta-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+}
+@media (max-width: 600px) {
+    .result-row { grid-template-columns: 44px 1fr; }
+    .result-row > :nth-child(n+3) { grid-column: 2; }
+}
+@media (max-width: 600px) { .modal-meta-grid { grid-template-columns: repeat(3, 1fr); } }
+.modal-meta-item {
+    background: var(--glass-fill); border: 1px solid var(--glass-border);
+    border-radius: 10px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 3px;
+}
+.modal-meta-label { font-family: var(--font-data); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--foam-dim); }
+.modal-meta-value { font-size: 13.5px; font-weight: 600; color: var(--foam); }
+
+/* Avg Score Request modal specifics */
+.req-modal-section {
+    background: var(--glass-fill); border: 1px solid var(--glass-border);
+    border-radius: 12px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+}
+.req-modal-section-title {
+    font-family: var(--font-data); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--glow);
+    margin-bottom: 6px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--glass-border);
+}
+.req-field-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.req-field-label { color: var(--foam-dim); font-size: 12px; }
+.req-field-value { color: var(--foam); font-weight: 500; }
+
+/* Processing trigger panel */
+.trigger-info {
+    background: rgba(255,106,61,0.08); border: 1px solid rgba(255,106,61,0.25);
+    border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: flex-start; gap: 12px;
+}
+.trigger-info .trigger-icon { color: var(--signal); flex-shrink: 0; margin-top: 2px; }
+.trigger-info-text { display: flex; flex-direction: column; gap: 4px; }
+.trigger-info-text strong { font-size: 13.5px; color: var(--foam); }
+.trigger-info-text p { font-size: 12px; color: var(--foam-dim); line-height: 1.5; }
+
+#resultRowsScroll::-webkit-scrollbar { display: none; }
+
+/* ── Guest Event List & Filters ── */
+.class-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--foam-dim);
+    font-family: var(--font-data);
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.class-filter-pill img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    background: rgba(255,255,255,0.85);
+    border-radius: 4px;
+    padding: 1px;
+}
+.class-filter-pill:hover {
+    background: var(--glass-fill-hi);
+    color: var(--foam);
+}
+.class-filter-pill.active {
+    border-color: var(--glow);
+    color: var(--glow);
+    background: rgba(94,234,212,0.1);
+}
+
+.guest-entries-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(94,234,212,0.12);
+    border: 1px solid rgba(94,234,212,0.3);
+    color: var(--glow);
+    font-family: var(--font-data);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.guest-entries-pill:hover {
+    background: rgba(94,234,212,0.22);
+}
+
+/* Modal Inline Row Input Fields */
+.guest-inline-input {
+    width: 100%;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: var(--foam);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+.guest-inline-input:focus {
+    border-color: var(--glow);
+}
+.guest-inline-input::placeholder {
+    color: var(--foam-dim);
+}
+select.guest-inline-input {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(234,246,246,0.6)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 24px;
+}
+select.guest-inline-input option {
+    background: var(--ocean-deep);
+    color: var(--foam);
+}
+
+/* ── Error file correction ── */
+.ef-row { grid-template-columns: 1fr auto auto; cursor: default; }
+.ef-row:hover { transform: none; background: var(--glass-fill); border-color: var(--glass-border); }
+.ef-reason { font-size: 11.5px; color: var(--signal); margin-top: 3px; word-break: break-word; }
+.ef-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ef-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; }
+.ef-field label { display: block; margin-bottom: 4px; font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--foam-dim); }
+.ef-input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 8px; outline: none;
+    font-family: var(--font-body); font-size: 12.5px; color: var(--foam);
+    background: var(--glass-fill); border: 1px solid var(--glass-border); }
+.ef-input:focus { border-color: var(--glow); }
+.ef-sub { font-size: 12px; color: var(--foam-dim); margin-bottom: 6px; }
+.ef-matrix { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ef-matrix th { padding: 8px 6px; text-align: center; white-space: nowrap; background: var(--ocean-mid);
+    font-family: var(--font-data); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--glow);
+    border-bottom: 1px solid var(--glass-border); }
+.ef-matrix td { padding: 3px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.ef-id { width: 64px; } .ef-sail { width: 70px; } .ef-name { min-width: 160px; } .ef-cls { width: 80px; }
+.ef-cell { width: 54px; text-align: center; text-transform: uppercase; }
+.ef-bad { border-color: var(--signal) !important; background: rgba(255,106,61,0.14) !important; }
+.ef-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.ef-ul { margin: 6px 0 0 18px; padding: 0; }
+
+.stat-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:20px; }
+.stat-card { display:flex; flex-direction:column; gap:6px; padding:14px; border-radius:14px; text-decoration:none;
+  background:var(--glass-fill); border:1px solid var(--glass-border); color:var(--foam-dim); font-size:13px;
+  transition:transform .15s, border-color .15s; }
+.stat-card:hover { transform:translateY(-2px); border-color:var(--glow); }
+.stat-card h4 { margin:0 0 6px; color:var(--foam); font-size:14px; }
+.stat-card b { font-size:22px; color:var(--foam); margin-right:4px; }
+.stat-card.stat-alert { border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.08); }
+.stat-card.stat-alert h4 { color:#f87171; }
+.stat-card .is-signal, .stat-card .is-signal b { color:var(--signal); }
+.stat-card .is-folder, .stat-card .is-folder b { color:var(--folder); }
+@media (max-width:1100px) { .stat-grid { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); } }
+</style>
+</head>
+<body>
+
+<div id="nav-placeholder"></div>
+
+<main class="container">
+
+    <!-- Header -->
+    <div class="admin-header">
+        <div class="admin-title-group">
+            <h1>Results Management</h1>
+            <p style="color:var(--foam-dim);font-size:13px;">Monitor processed files, review overall scoresheets, and manage Average Score Requests.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" onclick="openCaptureModal()">
+                <i class="inline-icon" data-lucide="plus"></i> Add Results
+            </button>
+            <a href="admin.html" class="btn btn-ghost">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Stats -->
+
+    <div id="resultsStats" class="stat-grid">
+        <a href="#outstanding-results" id="cardOutstanding" class="stat-card">
+            <h4>Outstanding Results</h4>
+            <div><b id="statOutstandingResults">—</b> Outstanding</div>
+            <div><b id="statPostponed">—</b> Postponed</div>
+            <div><b id="statCancelled">—</b> Cancelled</div>
+        </a>
+        <a href="#processed-results" class="stat-card">
+            <h4>Processed Results</h4>
+            <div><b id="statProcessed">—</b> Processed this season</div>
+        </a>
+        <a href="#error-files" id="cardErrors" class="stat-card" data-min-role="editor">
+            <h4>Files Needing Correction</h4>
+            <div><b id="statErrorFiles">—</b> Files with errors</div>
+        </a>
+        <a href="#admin-actions" class="stat-card" data-min-role="editor">
+            <h4>Admin Actions</h4>
+            <div><b id="statOutstanding">—</b> Awaiting processing</div>
+        </a>
+        <a href="#avg-score-requests" id="cardAvg" class="stat-card">
+            <h4>Average Score Requests</h4>
+            <div><b id="statAvgReqTotal">—</b> Requests</div>
+            <div><b id="statAvgReqPending">—</b> Decisions pending</div>
+            <div><b id="statAvgReqApproved">—</b> Approved</div>
+        </a>
+    </div>
+
+    <!-- Outstanding Results -->
+    <div class="section-head" id="outstanding-results">
+        <div>
+            <h2>Outstanding Results</h2>
+            <p>Past competition events this season that haven't been scored. Late, postponed and cancelled events.</p>
+            <p id="lastReminder" style="font-size:12px;color:var(--foam-dim);margin:4px 0 0;"></p>
+        </div>
+    </div>
+    <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Events Awaiting Results</h3></div>
+        </div>
+        <div class="tab-content active">
+            <div id="outstandingRows" class="result-rows"></div>
+            <div class="fn-message" id="outstandingMsg"></div>
+        </div>
+    </div>
+
+    <!-- Processed Results Files -->
+    <div class="section-head" id="processed-results">
+        <div>
+            <h2>Processed Results</h2>
+            <p>Files in the Race Results – Processed folder. Click a row to view the scoresheet.</p>
+        </div>
+    </div>
+
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Race Files</h3></div>
+        </div>
+        <div class="tab-content active">
+            <div class="panel-toolbar" style="justify-content:space-between;">
+                <div class="search-wrap">
+                    <i class="inline-icon" data-lucide="search"></i>
+                    <input id="resultsSearch" class="search-input" type="text"
+                        placeholder="Search by class, type or date…"
+                        oninput="filterResults()">
+                </div>
+                <select id="seriesFilter" class="mm-select" onchange="filterResults()">
+                    <option value="all">All Series</option>
+                </select>
+               <select id="classFilter" class="mm-select" onchange="onClassFilterChange()">
+                    <option value="all">All Classes</option>
+                </select>
+                <select id="typeFilter" class="mm-select" onchange="filterResults()">
+                    <option value="all">All Regatta Types</option>
+                </select>
+                <button type="button" class="btn btn-ghost" onclick="loadAll()" title="Refresh">
+                    <i class="inline-icon" data-lucide="refresh-cw" color="#257fb6"></i> Refresh
+                </button>
+            </div>
+            <div id="resultRowsScroll" style="overflow-y:auto;max-height:620px;scrollbar-width:none;">
+                <div id="resultRows" class="result-rows"></div>
+            </div>
+            </div> <!-- end resultRowsScroll -->
+            <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                <button id="resultChevronUp"   class="icon-btn" style="display:none;width:100%;border-radius:8px;justify-content:center;" onclick="shiftResultPage(-1)" title="Scroll up">
+                    <i class="inline-icon" data-lucide="chevron-up"></i>
+                </button>
+                <button id="resultChevronDown" class="icon-btn" style="display:none;width:100%;border-radius:8px;justify-content:center;" onclick="shiftResultPage(1)" title="Scroll down">
+                    <i class="inline-icon" data-lucide="chevron-down"></i>
+                </button>
+            </div>
+            <div class="fn-message" id="resultMsg"></div>
+        </div>
+
+    </div>
+
+    <!-- Overall Results Sheets -->
+    <div class="section-head" id="overall-sheets">
+        <div>
+            <h2>Overall Results Sheets</h2>
+            <p>Championship standings by class and regatta type. Select a sheet, then a round tab to view results.</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Standings</h3></div>
+        </div>
+        <div class="tab-content active">
+            <!-- Sheet selector row -->
+            <div class="panel-toolbar" style="margin-bottom:12px;">
+                <select id="overallSheetSelect" class="mm-select" onchange="onOverallSheetChange()">
+                    <option value="">— Select a sheet —</option>
+                </select>
+                <button type="button" class="btn btn-ghost" id="openSheetDriveBtn" style="display:none;"
+                    onclick="openSelectedSheetDrive()">
+                    <i class="inline-icon" data-lucide="external-link"></i> Open in Drive
+                </button>
+            </div>
+            <!-- Round tabs -->
+            <div class="round-tabs" id="overallRoundTabs" style="display:none;"></div>
+            <!-- Status / meta -->
+            <div class="standings-status" id="overallStatusLine"></div>
+            <div class="sheet-meta" id="overallSheetMeta" style="margin-bottom:12px;"></div>
+            <!-- Table -->
+            <div class="table-scroll" id="overallTableWrap" style="display:none;">
+                <table class="standings">
+                    <thead id="overallTableHead"></thead>
+                    <tbody id="overallTableBody"></tbody>
+                </table>
+            </div>
+            <div id="overallSheetRows" style="display:none;"></div><!-- kept for legacy loadOverallSheets ref -->
+            <div class="fn-message" id="sheetsMsg"></div>
+        </div>
+    </div>
+
+    <!-- Files Needing Correction -->
+    <div class="section-head" id="error-files" data-min-role="editor">
+        <div>
+            <h2>Files Needing Correction</h2>
+            <p>Results files the processor rejected. They are skipped until fixed: use Fix to correct the file (it is checked with the processor's own rules), then save to re-queue it.</p>
+        </div>
+    </div>
+    <div class="panel" style="margin-bottom:16px;" data-min-role="editor">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Rejected Files</h3></div>
+        </div>
+        <div class="tab-content active">
+            <div id="errorFileRows" class="result-rows"><div class="empty-state"><span class="spinner"></span></div></div>
+            <div class="fn-message" id="errorFilesMsg"></div>
+        </div>
+    </div>
+
+    <!-- Processing -->
+    <div class="section-head" id="admin-actions" data-min-role="editor">
+        <div>
+            <h2>Admin Actions</h2>
+            <p>Manually trigger processing if the Results Scheduler failed to fire.</p>
+        </div>
+
+
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title-left"><span class="dot"></span><h3>Results Processing</h3></div>
+            </div>
+            <div class="tab-content active">
+                <div class="trigger-info">
+                    <i class="inline-icon trigger-icon" data-lucide="alert-triangle"></i>
+                    <div class="trigger-info-text">
+                        <strong>Manual Trigger</strong>
+                        <p>Only use this if the Results Scheduler trigger failed. Check the Upload folder first — processing will only run if a file is present. The scheduler will be re-armed for the next regatta after processing completes.</p>
+                    </div>
+                </div>
+                <div id="uploadFileList" class="result-rows" style="margin-top:10px;"></div>
+                <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-ghost" onclick="initiateProcessing()">
+                        <i class="inline-icon" data-lucide="play-circle" color="#5eead4"></i> Initiate Processing
+                    </button>
+                    <button type="button" class="btn btn-ghost" onclick="checkUploadFolder()">
+                        <i class="inline-icon" data-lucide="folder-search" color="#5eead4"></i> Check Upload Folder
+                    </button>
+                </div>
+                <div class="fn-message" id="processingMsg"></div>
+            </div>
+        </div>
+    </div> <!-- end admin-actions -->
+
+    <!-- Guest Registration Section -->
+    <div class="section-head" id="guest-registration">
+        <div>
+            <h2>Guest Registration</h2>
+            <p>Select an event to view, manage, and register visiting guest sailors.</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left">
+                <span class="dot"></span>
+                <h3>Select Event</h3>
+            </div>
+        </div>
+        <div class="tab-content active">
+            <!-- Event Filters: Class Icons + Date Filter -->
+            <div class="panel-toolbar" style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:16px;">
+                <!-- Class Icon Filter Pills -->
+                <div class="class-filter-group" id="guestClassFilterGroup" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><!-- pills generated from Classes sheet -->
+                    <button type="button" class="class-filter-pill active" onclick="setGuestClassFilter('all', this)" title="All Classes">
+                        <span>All</span>
+                    </button>
+                </div>
+
+                <!-- Date Filter -->
+                <div class="search-wrap" style="margin-bottom:0; max-width:200px;">
+                    <i class="inline-icon" data-lucide="calendar"></i>
+                    <input type="date" id="guestDateFilter" class="search-input" onchange="renderGuestEventsList()" placeholder="Filter by date">
+                </div>
+
+                <button type="button" class="btn btn-ghost" onclick="resetGuestFilters()" title="Reset Filters">
+                    <i class="inline-icon" data-lucide="rotate-ccw"></i> Reset
+                </button>
+            </div>
+
+            <!-- Event List -->
+            <div id="guestEventRows" class="result-rows">
+                <div class="empty-state"><span class="spinner"></span> Loading events...</div>
+            </div>
+
+            <div class="fn-message" id="guestMsg"></div>
+        </div>
+    </div>
+
+    <!-- ================================================================
+        REGISTERED GUESTS MODAL
+        ================================================================ -->
+    <div class="modal-overlay" id="registeredGuestsModal" onclick="if(event.target===this)closeRegisteredGuestsModal()">
+        <div class="modal-box" style="max-width:750px;">
+            <div class="modal-header">
+                <div>
+                    <h3 id="modalEventTitle">Registered Guests</h3>
+                    <div class="modal-header-meta" id="modalEventMeta"></div>
+                </div>
+                <button class="icon-btn" onclick="closeRegisteredGuestsModal()" title="Close">
+                    <i class="inline-icon" data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="table-scroll">
+                    <table class="standings" id="guestRosterTable">
+                        <thead>
+                            <tr>
+                                <th class="col-center" style="width:70px;">Sail #</th>
+                                <th>Competitor Name</th>
+                                <th>Home Club</th>
+                                <th>Class</th>
+                                <th>Model</th>
+                                <th>Hull Colour</th>
+                                <th class="col-center" style="width:70px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registeredGuestsTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="fn-message" id="modalGuestMsg"></div>
+            </div>
+
+            <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+                <button type="button" class="btn btn-ghost" onclick="copyGuestRoster()" id="modalCopyRosterBtn">
+                    <i class="inline-icon" data-lucide="copy"></i> Copy Roster
+                </button>
+                <button type="button" class="btn btn-ghost" onclick="closeRegisteredGuestsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Average Score Requests -->
+    <div class="section-head" id="avg-score-requests">
+        <div>
+            <h2>Average Score Requests</h2>
+            <p>Review and approve or decline member requests for an average score.</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Pending Decisions</h3></div>
+        </div>
+        <div class="tab-content active">
+            <div class="panel-toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <select id="avgReqFilter" class="mm-select" onchange="filterAvgRequests()">
+                    <option value="all">All Requests</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="declined">Declined</option>
+                </select>
+                <button type="button" class="btn btn-ghost" onclick="loadAvgRequests()">
+                    <i class="inline-icon" data-lucide="refresh-cw" color="#257fb6"></i> Refresh
+                </button>
+            </div>
+            <div id="avgReqRows" class="result-rows">
+                <div class="empty-state">No Average Score Requests found. — Placeholder</div>
+            </div>
+            <div class="fn-message" id="avgReqMsg"></div>
+        </div>
+    </div>
+
+    <!-- Audit Log -->
+    <div id="auditLog-placeholder" data-min-role="editor"></div>
+
+</main>
+
+<!-- ================================================================
+     SCORESHEET MODAL
+     ================================================================ -->
+<div class="modal-overlay" id="scoresheetModal" onclick="if(event.target===this)closeScoresheet()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <h3 id="modalTitle">Scoresheet</h3>
+                <div class="modal-header-meta" id="modalMeta"></div>
+            </div>
+            <button class="icon-btn" onclick="closeScoresheet()" title="Close">
+                <i class="inline-icon" data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-meta-grid" id="modalMetaGrid"></div>
+            <div class="scoresheet-wrap">
+                <table class="scoresheet" id="scoresheetTable">
+                    <thead id="scoresheetHead"></thead>
+                    <tbody id="scoresheetBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="closeScoresheet()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================================
+     ROUND RESULTS MODAL
+     ================================================================ -->
+<div class="modal-overlay" id="roundResultsModal" onclick="if(event.target===this)closeRoundResults()">
+    <div class="modal-box" style="max-width:900px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="rrModalTitle">Round Results</h3>
+                <div class="modal-header-meta" id="rrModalMeta"></div>
+            </div>
+            <button class="icon-btn" onclick="closeRoundResults()" title="Close">
+                <i class="inline-icon" data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-meta-grid" id="rrModalMetaGrid" style="margin-bottom:12px;"></div>
+            <div class="standings-status" id="rrStatusLine"></div>
+            <div class="sheet-meta" id="rrSheetMeta" style="margin-bottom:12px;"></div>
+            <div class="round-tabs" id="rrRoundTabs"></div>
+            <div class="table-scroll">
+                <table class="standings">
+                    <thead id="rrTableHead"></thead>
+                    <tbody id="rrTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="closeRoundResults()">Close</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="avgReqModal" onclick="if(event.target===this)closeAvgReqModal()">
+    <div class="modal-box" style="max-width:520px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="avgReqModalTitle">Average Score Request</h3>
+                <div class="modal-header-meta" id="avgReqModalMeta"></div>
+            </div>
+            <button class="icon-btn" onclick="closeAvgReqModal()" title="Close">
+                <i class="inline-icon" data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="avgReqModalBody">
+            <!-- Populated by openAvgReqModal() -->
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" id="avgDeclineBtn" data-min-role="editor"onclick="decideAvgReq('declined')">
+                <i class="inline-icon" data-lucide="x-circle" color="#ff6a3d"></i> Decline
+            </button>
+            <button type="button" class="btn btn-primary" id="avgApproveBtn"  data-min-role="editor"onclick="decideAvgReq('approved')">
+                <i class="inline-icon" data-lucide="check-circle"></i> Approve &amp; Notify
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================================
+     ERROR FILE EDITOR MODAL (not closed by clicking outside, so edits are not lost)
+     ================================================================ -->
+<div class="modal-overlay" id="efModal">
+    <div class="modal-box" style="max-width:1100px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="efTitle">Correct results file</h3>
+                <div class="modal-header-meta" id="efMeta"></div>
+            </div>
+            <button class="icon-btn" onclick="closeErrorEditor()" title="Close">
+                <i class="inline-icon" data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="efBody"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" style="margin-right:auto;" onclick="ef && openFileDrive(ef.fileId)">
+                <i class="inline-icon" data-lucide="external-link"></i> Open in Drive
+            </button>
+            <button type="button" class="btn btn-ghost" onclick="closeErrorEditor()">Close</button>
+            <button type="button" class="btn btn-ghost" id="efValidateBtn" onclick="efSubmit(false)">
+                <i class="inline-icon" data-lucide="check-circle"></i> Check
+            </button>
+            <button type="button" class="btn btn-primary" id="efSaveBtn" onclick="efSubmit(true)">
+                <i class="inline-icon" data-lucide="save"></i> Save &amp; Process
+            </button>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+</footer>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script src="auditLog.js"></script>
+
+<script>
+// ----------------------------------------------------------------
+// CONFIG — add results domain to shared.js DOMAIN object at runtime
+// ----------------------------------------------------------------
+// Extend the shared DOMAIN registry
+if (typeof DOMAIN !== 'undefined') {
+    DOMAIN.results = "results";
+}
+
+// ----------------------------------------------------------------
+// STATE
+// ----------------------------------------------------------------
+let allProcessedFiles = [];   // parsed file metadata from Drive
+let allOverallSheets  = [];
+let allAvgRequests    = [];   // placeholder for Avg Score Request rows
+let activeAvgReq      = null;
+let filteredResultsList = [];
+let uploadFiles = [];
+let resultRowOffset = 0;
+const RESULT_PAGE_SIZE = 10;
+// ----------------------------------------------------------------
+// HELPERS
+// ----------------------------------------------------------------
+function escHtml(s) {
+    if (!s && s !== 0) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function showMsg(elId, text, isError) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'fn-message visible ' + (isError ? 'error' : 'success');
+}
+
+function debounce(fn, ms = 150) {
+    let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+function stripTZ(v) {
+    if (!v) return '';
+    return String(v)
+        .replace(/\s*GMT[+-]\d{4}.*$/, '')
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .replace(/^(\d{4}-\d{2}-\d{2})T([\d:]+)(\.\d+)?Z?$/, '$1 $2')
+        .replace(/ 00:00:00$/, '')
+        .trim();
+}
+
+function calcStarters(json) {
+    if (json.competitorCount != null && json.competitorCount !== '') return json.competitorCount;
+    if (Array.isArray(json.entries) && json.entries.length) return json.entries.length;
+    return Math.max(0, ...(json.races || []).map(r =>
+        (r.positions || []).filter(p => p !== '' && p !== null).length +
+        (r.dnf || []).filter(p => p !== '' && p !== null).length));
+}
+
+// Classes sheet (Club Management). Event Data.Class holds ClassName.
+let allClubClasses = []; // [{ id, name, insignia, coordinator }]
+
+async function loadClubClasses() {
+    if (allClubClasses.length) return allClubClasses;
+    try {
+        const rows = await fetchSheet(DOMAIN.members, "Classes");
+        allClubClasses = rows
+            .filter(r => r.ClassID || r.ClassName)
+            .map(r => ({
+                id: _t(r.ClassID),
+                name: _t(r.ClassName || r.ClassID),
+                insignia: _t(r.Insignia),
+                coordinator: _t(r.Coordinator)
+            }));
+    } catch (e) {
+        console.warn("Failed to load Classes from Club Management sheet:", e);
+        allClubClasses = [];
+    }
+    return allClubClasses;
+}
+
+// Class names offered in filters: classes used by a Series, else every class on the Classes sheet
+const filterClassNames = () => EventFilters.classes.length ? EventFilters.classes : allClubClasses.map(c => c.name);
+
+// Event dates are shown dd/mm/yyyy
+const fmtDMY = d => d ? formatDateYYYYMMDD(d).split('/').reverse().join('/') : '—';
+
+/**
+ * Parse an Overall Results Sheet name into { class, type, season }
+ * Expected format: "Overall Results DF95 Scratch 2026-7"
+ */
+function parseSheetName(name) {
+    const m = name.match(/^Overall Results\s+(.+?)\s+(Scratch|Handicap)\s+(.+)$/i);
+    if (!m) return { raceClass: '', raceType: '', season: '', raw: name };
+    return { raceClass: m[1], raceType: m[2], season: m[3], raw: name };
+}
+
+// ----------------------------------------------------------------
+// CLASS INSIGNIA  (Classes.Insignia, then Series insignia, then default)
+// ----------------------------------------------------------------
+function insigniaUrl(ins) {
+    ins = _t(ins);
+    if (!ins) return '';
+    if (ins.startsWith('http') || ins.startsWith('/')) return ins;
+    if (!ins.startsWith('<svg') && /^[\w-]{20,}$/.test(ins))
+        return `https://lh3.googleusercontent.com/d/${encodeURIComponent(ins)}=w40`;
+    return '';
+}
+
+function getClassImage(raceClass) {
+    const n = _t(raceClass).toLowerCase();
+    if (!n) return '';
+    const c = allClubClasses.find(c => c.name.toLowerCase() === n || (c.id && c.id.toLowerCase() === n));
+    return insigniaUrl(c && c.insignia) || EventFilters.classImage(raceClass);
+}
+
+// ----------------------------------------------------------------
+// Render stats
+// ----------------------------------------------------------------
+function setStat(id, n, cls) {
+    const el = document.getElementById(id);
+    el.textContent = n;
+    if (cls) el.parentElement.classList.toggle(cls, n > 0);
+}
+
+function renderStats() {
+    const inSeason = seasonTest();
+    const seasonFiles = allProcessedFiles.filter(f => f.hexKey && inSeason(f.season, f.eventDate));
+    setStat('statOutstanding', uploadFiles.length, 'is-signal');
+    setStat('statAvgReqPending', allAvgRequests.filter(r => r.status === 'pending').length, 'is-signal');
+    document.getElementById('cardAvg').classList.toggle('stat-alert', allAvgRequests.some(r => r.status === 'pending'));
+    document.getElementById('statProcessed').textContent   = seasonFiles.length;
+    document.getElementById('statAvgReqTotal').textContent    = allAvgRequests.length;
+    document.getElementById('statAvgReqApproved').textContent = allAvgRequests.filter(r => r.status === 'approved').length;
+}
+
+// ----------------------------------------------------------------
+// OUTSTANDING & POSTPONED RESULTS
+// ----------------------------------------------------------------
+const CALENDAR_PAGE     = 'calendarManagement.html';
+
+let outstandingEvents = [], postponedEvents = [], cancelledEvents = [];
+const _t = s => String(s ?? '').trim();
+    
+// Handles Date, ISO, "2026/10/10", and "2026/10/30 11:00 AM–01:00 PM"; "Pending <hex>" → null
+function parseCalDate(v) {
+    if (!v) return null;
+    let d;
+    if (v instanceof Date) d = v;
+    else {
+        const m = String(v).match(/\d{4}[-\/]\d{2}[-\/]\d{2}(T[\d:.]+Z)?/);
+        if (!m) return null;
+        d = new Date(m[0].replace(/\//g, '-') + (m[1] ? '' : 'T00:00:00'));
+    }
+    return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+const daysOverdue = e => Math.floor((new Date().setHours(0, 0, 0, 0) - e.date) / 86400000);
+
+// Current season label = Season of the latest Event Data row dated on/before today
+function currentSeason() {
+    const today = new Date(new Date().setHours(0, 0, 0, 0));
+    let best = null;
+    for (const r of allCalendarRows) {
+        const d = parseCalDate(r["Rescheduled Date"] || r.Date), sn = _t(r.Season);
+        if (sn && d && d <= today && (!best || d > best.d)) best = { d, sn };
+    }
+    return best ? best.sn : '';
+}
+
+// Season column first; only rows with a blank Season fall back to the 1 July window
+function seasonTest() {
+    const cur = currentSeason(), now = new Date(), y = now.getFullYear();
+    const start = new Date(now.getMonth() >= 6 ? y : y - 1, 6, 1);
+    const end   = new Date(start.getFullYear() + 1, 6, 1);
+    return (season, date) => (cur && season) ? season === cur : !!(date && date >= start && date < end);
+}
+
+let memberNameById = null;
+
+async function loadOutstanding() {
+    try {
+        if (!memberNameById) {
+            const members = await fetchSheet(DOMAIN.members, "Members").catch(() => []);
+            memberNameById = Object.fromEntries(members.map(m =>
+                [_t(m.MemberID), `${_t(m.FirstName)} ${_t(m.LastName)}`.trim()]));
+        }
+        const coordByClass = Object.fromEntries(allClubClasses.map(c =>
+            [c.name.toLowerCase(), memberNameById[c.coordinator] || c.coordinator]));   // raw value if not an ID
+        const rawResultsKey = Object.keys(allCalendarRows[0] || {}).find(k => k.toLowerCase() === 'results');
+        if (rawResultsKey) window.RESULTS_COL = rawResultsKey;
+        const today = new Date(new Date().setHours(0, 0, 0, 0));
+        const inSeason = seasonTest();
+
+        const ev = allCalendarRows.map(o => {
+            const orig = parseCalDate(o.Date), resched = parseCalDate(o["Rescheduled Date"]);
+            return { hexKey: _t(o.HexKey), raceClass: _t(o.Class), regattaType: _t(o["Regatta Type"]),
+                     round: _t(o["Round no"]), type: _t(o["Event Type"]), season: _t(o.Season),
+                     coordinator: coordByClass[_t(o.Class).toLowerCase()] || '',
+                     results: _t(o.Results).toLowerCase(), resched, date: resched || orig };
+        }).filter(e => e.hexKey && e.type === 'Competition' && e.date && inSeason(e.season, e.date));
+
+        outstandingEvents = ev.filter(e => (e.results === 'not started' && e.date < today) || e.results === 'in progress').sort((a, b) => a.date - b.date);
+        postponedEvents   = ev.filter(e => e.results === 'postponed').sort((a, b) => a.date - b.date);
+        cancelledEvents   = ev.filter(e => e.results === 'cancelled').sort((a, b) => a.date - b.date);
+    } catch (err) {
+        outstandingEvents = postponedEvents = cancelledEvents = [];
+        showMsg('outstandingMsg', 'Error loading events: ' + err.message, true);
+    }
+    renderOutstanding();
+    focusOutstandingFromUrl();
+}
+
+function getStatusBadge(status) {
+    const s = String(status || 'not started').trim().toLowerCase();
+    if (s === 'postponed') {
+        return `<span class="badge badge-postponed status-badge">
+            <i class="inline-icon" data-lucide="calendar-clock"></i> Postponed
+        </span>`;
+    }
+    if (s === 'cancelled') {
+        return `<span class="badge badge-cancelled status-badge">
+            <i class="inline-icon" data-lucide="x-circle"></i> Cancelled
+        </span>`;
+    }
+    if (s === 'not started' || s === 'in progress' || !s) {          // In Progress shares Not Started's badge and icon
+        return `<span class="badge badge-notstarted status-badge">
+            <i class="inline-icon" data-lucide="alert-circle"></i> ${s === 'in progress' ? 'In Progress' : 'Not Started'}
+        </span>`;
+    }
+    const label = s.charAt(0).toUpperCase() + s.slice(1);
+    return `<span class="badge badge-default status-badge">
+        <i class="inline-icon" data-lucide="info"></i> ${escHtml(label)}
+    </span>`;
+}
+
+// Action button icons tailored per status
+function getEventActions(e) {
+    const s = (e.results || '').toLowerCase();
+    if (s === 'cancelled') {
+        // Cancelled: only Reschedule is relevant
+        return rowActions(e.hexKey, { capture: false, cancel: false });
+    } else if (s === 'postponed') {
+        // Postponed: Reschedule or Cancel
+        return rowActions(e.hexKey, { capture: false, cancel: true });
+    }
+    // Not Started / In Progress: Capture Results, Reschedule, or Cancel
+    return rowActions(e.hexKey, { capture: true, cancel: true });
+}
+
+function evtRow(e) {
+    const name = `${e.raceClass} ${e.regattaType}${e.round ? ' Rd ' + e.round : ''}`.trim();
+    const img  = getClassImage(e.raceClass);
+    const dmy  = formatDateYYYYMMDD(e.date).split('/').reverse().join('/');
+    const isNotStarted = ['not started', 'in progress'].includes((e.results || '').toLowerCase());
+    const age  = isNotStarted ? daysOverdue(e) : 0;
+    const col  = age > 14 ? '#f87171' : age > 7 ? '#fbbf24' : 'inherit';
+    const statusBadge = getStatusBadge(e.results);
+    const actions = getEventActions(e);
+
+    return `<div class="result-row" id="evt-${escHtml(e.hexKey)}">
+        ${img ? `<img class="row-insignia" src="${escHtml(img)}" alt="">` : '<div class="row-insignia-placeholder"></div>'}
+        <div>
+            <div class="r-name">${escHtml(name)}</div>
+            <div class="r-meta">${e.resched ? 'Rescheduled' : 'Scheduled'}: ${dmy}${e.coordinator ? ` · ${escHtml(e.coordinator)}` : ''}${e.reminders ? ` · ${e.reminders} reminder${e.reminders === 1 ? '' : 's'}` : ''}${age > 0 ? ` · <span style="color:${col}">${age}d overdue</span>` : ''}</div>
+        </div>
+        <div class="r-date">${escHtml(dmy)}</div>
+        <div>${statusBadge}</div>
+        <div class="row-actions">${actions}</div>
+    </div>`;
+}
+
+// Deep link: resultsManagement.html?outstanding=<HexKey>
+function focusOutstandingFromUrl() {
+    const key = new URLSearchParams(location.search).get('outstanding');
+    if (!key) return;
+    history.replaceState(null, '', location.pathname);          // one-shot
+    const row = document.getElementById('evt-' + key);
+    if (!row) { showMsg('outstandingMsg', 'That event is no longer outstanding.', false); return; }
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.style.transition = 'box-shadow .4s';
+    row.style.boxShadow  = '0 0 0 2px #f87171';
+    setTimeout(() => { row.style.boxShadow = ''; }, 4000);
+}
+
+const iconBtn = (icon, title, role, onclick) =>
+    `<button type="button" class="icon-btn" title="${title}" data-min-role="${role}" onclick="${onclick}"><i data-lucide="${icon}"></i></button>`;
+
+const rowActions = (k, opts = {}) => {
+    const { capture = opts === true, cancel = true } = opts === true ? {} : opts;
+    const key = escHtml(k);
+    return (capture ? iconBtn('clipboard-pen-line', 'Capture Results', 'coord', `goCapture('${key}')`) : '')
+         + iconBtn('calendar-arrow-right', 'Reschedule', 'editor', `goReschedule('${key}')`)
+         + (cancel ? iconBtn('calendar-x', 'Cancel', 'editor', `cancelEvent('${key}', this)`) : '');
+};
+
+function renderOutstanding() {
+    setStat('statOutstandingResults', outstandingEvents.length, 'is-signal');
+    setStat('statPostponed', postponedEvents.length, 'is-folder');
+    setStat('statCancelled', cancelledEvents.length, 'is-folder');
+
+    // Combine all outstanding events sorted by date
+    const allEvents = [...outstandingEvents, ...postponedEvents, ...cancelledEvents].sort((a, b) => a.date - b.date);
+
+    document.getElementById('outstandingRows').innerHTML = allEvents.length
+        ? allEvents.map(e => evtRow(e)).join('')
+        : '<div class="empty-state">No outstanding results 🎉</div>';
+
+    applyRoles();
+    if (window.lucide) lucide.createIcons();
+}
+
+// Opens the calendar page's Reschedule panel with this event selected
+function goReschedule(hexKey) {
+    window.location.href = `${CALENDAR_PAGE}?reschedule=${encodeURIComponent(hexKey)}`;
+}
+
+function goCapture(hexKey) {
+    window.location.href = `captureResults.html?event=${encodeURIComponent(hexKey)}`;
+}
+
+async function cancelEvent(hexKey, btn) {
+    const allEvents = [...outstandingEvents, ...postponedEvents, ...cancelledEvents];
+    const e = allEvents.find(x => x.hexKey === hexKey);
+    if (!e || !confirm(`Cancel "${e.raceClass} ${e.regattaType}"? Status will be updated to Cancelled.`)) return;
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner" style="margin:0"></span>';
+    try {
+        await updateSheet(DOMAIN.calendar, "Event Data", hexKey, { "Results": "Cancelled" });
+        showMsg('outstandingMsg', 'Event cancelled.', false);
+        inBackground(loadCalendarEvents().then(loadOutstanding));   // Event Data is cached in memory
+    } catch (err) {
+        btn.disabled = false; btn.innerHTML = orig;
+        if (window.lucide) lucide.createIcons();
+        showMsg('outstandingMsg', 'Error: ' + err.message, true);
+    }
+}
+
+function updateSeriesFilterOptions() {
+    const sSel = document.getElementById('seriesFilter'), prev = sSel.value;
+    const cls = document.getElementById('classFilter').value;
+    sSel.innerHTML = '<option value="all">All Series</option>' +
+        EventFilters.forClass(cls).map(s => `<option value="${escHtml(s.key)}">${escHtml(s.name)}</option>`).join('');
+    sSel.value = [...sSel.options].some(o => o.value === prev) ? prev : 'all';
+}
+
+function onClassFilterChange() {
+    updateSeriesFilterOptions();
+    filterResults();
+}
+
+
+// Event Data, loaded once. Header names trimmed so downstream code can rely on them.
+let allCalendarRows = [];
+let calByHex = new Map();
+async function loadCalendarEvents() {
+    try {
+        const rows = await fetchSheet(DOMAIN.calendar, "Event Data");
+        allCalendarRows = rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.trim(), v])));
+    } catch (e) {
+        allCalendarRows = [];
+        showMsg('outstandingMsg', 'Error loading Event Data: ' + e.message, true);
+    }
+    calByHex = new Map(allCalendarRows.map(r => [_t(r.HexKey).toUpperCase(), r]));
+}
+
+function formatProcessedDate(createdTime) {
+    if (!createdTime) return '—';
+    const d = new Date(createdTime);
+    if (isNaN(d.getTime())) return String(createdTime);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+}
+
+/**
+ * Link a processed file to its Event Data row.
+ * The processor names files "<yyyy-mm-dd> <name> Rd<n> [HEXKEY].json"; the HexKey token is the only thing
+ * read from the name. Class, type, round, date and season come from Event Data; series (and its overall
+ * results spreadsheet) from Series via Event Data.RegattaID.
+ */
+const hexFromName = name => ((String(name || '').match(/\[([A-F0-9]{8})\](?:\.json)?$/i) || [])[1] || '').toUpperCase();
+
+function resolveFile(f) {
+    const ev = calByHex.get(hexFromName(f.name));
+    const s  = ev && (EventFilters.get(ev.SeriesID) || EventFilters.get(ev.RegattaID));
+    return {
+        hexKey:        ev ? _t(ev.HexKey) : '',
+        raceClass:     ev ? _t(ev.Class) : '',
+        raceType:      ev ? _t(ev["Regatta Type"]) : '',
+        round:         ev ? _t(ev["Round no"]) : '',
+        season:        ev ? _t(ev.Season) : '',
+        eventDate:     ev ? parseCalDate(ev["Rescheduled Date"] || ev.Date) : null,
+        seriesId:      s ? s.key : '',
+        seriesName:    s ? s.name : '',
+        spreadsheetId: s ? s.spreadsheetId : ''
+    };
+}
+
+const fileLabel = f => (f.seriesName || [f.raceClass, f.raceType].filter(Boolean).join(' ') || f.name || '');
+
+// ----------------------------------------------------------------
+// LOAD  (calls the CLB webapp for Drive folder listings)
+// ----------------------------------------------------------------
+async function loadAll() {
+    loadUploadFiles();
+    loadErrorFiles();
+    loadOverallSheets();
+    loadAvgRequests();
+    await Promise.all([
+        EventFilters.load().catch(() => {}),     // Classes + Series
+        loadCalendarEvents(),                    // Event Data
+        loadClubClasses()                        // insignia + coordinator
+    ]);
+    loadGuestData();                             // needs Event Data and classes
+    await Promise.all([loadProcessedFiles(), loadOutstanding()]);
+    loadLastReminder();
+}
+
+async function loadProcessedFiles() {
+    document.getElementById('resultRows').innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+    try {
+        const files = await fetchDriveFolder("processed");
+        allProcessedFiles = files
+            .map(f => ({ ...f, ...resolveFile(f), processedDateStr: formatProcessedDate(f.createdTime) }))
+            .sort((a, b) => (b.eventDate || 0) - (a.eventDate || 0));   // latest event first
+        populateFilters();
+        filterResults();
+        renderStats();
+    } catch (err) {
+        document.getElementById('resultRows').innerHTML =
+            `<div class="empty-state">Error loading files: ${escHtml(err.message)}</div>`;
+    }
+}
+
+async function loadOverallSheets() {
+    document.getElementById('overallStatusLine').textContent = '';
+    document.getElementById('overallSheetMeta').textContent = '';
+    document.getElementById('overallRoundTabs').style.display = 'none';
+    document.getElementById('overallTableWrap').style.display = 'none';
+    document.getElementById('openSheetDriveBtn').style.display = 'none';
+    try {
+        const files = await fetchDriveFolder("overall");
+        allOverallSheets = files.map(f => ({ ...f, ...parseSheetName(f.name || '') }));
+        renderOverallSheets();
+    } catch (err) {
+        showMsg('sheetsMsg', 'Error loading sheets: ' + err.message, true);
+    }
+}
+
+async function loadAvgRequests() {
+    try {
+        const rows = await fetchSheet(DOMAIN.requests, "AvgScrReq");
+        allAvgRequests = rows.map(r => ({
+            hexKey:     r["Request ID"],
+            memberName: r["Member Name"],
+            memberEmail:r["Member Email"],
+            eventId:    r["EventID"],
+            eventName:  r["Event Name"],
+            raceClass:  r["Class"],
+            raceType:   r["Regatta Type"],
+            raceDate:   r["Date"],
+            conflict:   r["Conflicting Regatta"],
+            confRegId:  r["ConfRegID"],
+            decidedBy:  r["Decision By"],
+            decided:    r["Decision Date"],
+            submitted:  r["Timestamp"],
+            status:     String(r["Status"] || '').trim().toLowerCase(),
+            boatID:     r["BoatID"],
+            reason:     r["Rejected Reason"],
+            emailsent:  r["Email Sent"]
+        }));
+    } catch (err) {
+        allAvgRequests = [];
+        showMsg('avgReqMsg', 'Error loading requests: ' + err.message, true);
+    }
+    renderAvgRequests();
+    renderStats();
+}
+
+// ----------------------------------------------------------------
+// FILTER DROPDOWNS
+// ----------------------------------------------------------------
+function populateFilters() {
+    const classes = filterClassNames();
+    const types = [...new Set(allCalendarRows
+        .filter(r => _t(r["Event Type"]) === 'Competition')
+        .map(r => _t(r["Regatta Type"])).filter(Boolean))].sort();
+
+    const cSel = document.getElementById('classFilter');
+    const tSel = document.getElementById('typeFilter');
+    const cVal = cSel ? cSel.value : 'all';
+    const tVal = tSel ? tSel.value : 'all';
+
+    if (cSel) {
+        cSel.innerHTML = `<option value="all">All Classes</option>` +
+            classes.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+        if (cVal && [...cSel.options].some(o => o.value === cVal)) cSel.value = cVal;
+    }
+
+    if (tSel) {
+        tSel.innerHTML = `<option value="all">All Regatta Types</option>` +
+            types.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+        if (tVal && [...tSel.options].some(o => o.value === tVal)) tSel.value = tVal;
+    }
+
+    updateSeriesFilterOptions();
+}
+
+// ----------------------------------------------------------------
+// RENDER — Processed Files
+// ----------------------------------------------------------------
+const filterResults = debounce(function() {
+    const q      = document.getElementById('resultsSearch').value.toLowerCase();
+    const cls    = document.getElementById('classFilter').value;
+    const series = document.getElementById('seriesFilter') ? document.getElementById('seriesFilter').value : 'all';
+    const type   = document.getElementById('typeFilter').value;
+
+    let list = allProcessedFiles;
+
+    if (cls    !== 'all') list = list.filter(f => f.raceClass === cls);
+    if (series !== 'all') list = list.filter(f => f.seriesId  === series);
+    if (type   !== 'all') list = list.filter(f => f.raceType  === type);
+
+    // Free-text Search
+    if (q) {
+        list = list.filter(f =>
+            [f.seriesName, f.raceClass, f.raceType, f.round, fmtDMY(f.eventDate), f.processedDateStr, f.name]
+                .some(v => String(v || '').toLowerCase().includes(q))
+        );
+    }
+
+    filteredResultsList = list;
+    resultRowOffset = 0;
+    renderResultPage();
+});
+
+function renderResultPage() {
+    const list = filteredResultsList;
+    const container = document.getElementById('resultRows');
+    const scroller  = document.getElementById('resultRowsScroll');
+
+    if (!list.length) {
+        container.innerHTML =
+            `<div class="empty-state">${allProcessedFiles.length ? 'No results match your filters.' : 'No processed results found.'}</div>`;
+        updateResultChevrons();
+        return;
+    }
+
+    container.innerHTML = list.map(f => {
+        const imgSrc = getClassImage(f.raceClass);
+        const imgEl = imgSrc
+            ? `<img class="row-insignia" src="${escHtml(imgSrc)}" alt="${escHtml(f.raceClass)}">`
+            : `<div class="row-insignia-placeholder"></div>`;
+
+        const linked = !!f.hexKey;
+        const mainLabel = linked ? fileLabel(f) : f.name;
+        const subLabel = linked
+            ? [[f.raceClass, f.raceType].filter(Boolean).join(' '), f.round ? 'Rd ' + f.round : '', fmtDMY(f.eventDate)].filter(Boolean).join(' · ')
+            : 'Not linked to a calendar event';
+        const processedDate = f.processedDateStr || '—';
+
+        return `
+        <div class="result-row" onclick="openScoresheet('${escHtml(f.id)}')">
+            ${imgEl}
+            <div>
+                <div class="r-name">${escHtml(mainLabel)}</div>
+                <div class="r-meta">${escHtml(subLabel)}</div>
+            </div>
+            <div class="r-date" title="Processed Date">${escHtml(processedDate)}</div>
+            ${linked ? '<span class="badge badge-approved">Processed</span>' : '<span class="badge badge-default">Unlinked</span>'}
+            <div class="row-actions">
+                <button class="icon-btn" title="View Results" onclick="event.stopPropagation();openScoresheet('${escHtml(f.id)}')">
+                    <i class="inline-icon" data-lucide="book-open-text"></i>
+                </button>
+                <button class="icon-btn" title="Open Round Results" onclick="event.stopPropagation();openRoundResults('${escHtml(f.id)}')">
+                    <i class="inline-icon" data-lucide="trophy"></i>
+                </button>
+                <button class="icon-btn" title="Open File in Drive" onclick="event.stopPropagation();openFileDrive('${escHtml(f.id)}')">
+                    <i class="inline-icon" data-lucide="external-link"></i>
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+
+    if (window.lucide) lucide.createIcons();
+    scroller.scrollTop = 0;
+    updateResultChevrons();
+}
+
+function updateResultChevrons() {
+    const scroller = document.getElementById('resultRowsScroll');
+    if (!scroller) return;
+    const upBtn   = document.getElementById('resultChevronUp');
+    const downBtn = document.getElementById('resultChevronDown');
+    if (!upBtn || !downBtn) return;
+
+    const atTop    = scroller.scrollTop <= 2;
+    const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+
+    upBtn.style.display   = atTop    ? 'none' : 'flex';
+    downBtn.style.display = atBottom ? 'none' : 'flex';
+}
+
+function shiftResultPage(dir) {
+    const scroller = document.getElementById('resultRowsScroll');
+    // Approx row height ~54px, scroll 10 rows
+    scroller.scrollBy({ top: dir * 10 * 54, behavior: 'smooth' });
+}
+
+// ----------------------------------------------------------------
+// RENDER — Overall Sheets (populates selector dropdown)
+// ----------------------------------------------------------------
+function renderOverallSheets() {
+    const sel = document.getElementById('overallSheetSelect');
+    if (!allOverallSheets.length) {
+        sel.innerHTML = '<option value="">No sheets found</option>';
+        return;
+    }
+    sel.innerHTML = '<option value="">— Select a sheet —</option>' +
+        allOverallSheets.map((s, i) =>
+            `<option value="${i}">${escHtml(s.raceClass)} ${escHtml(s.raceType)} — Season ${escHtml(s.season)}</option>`
+        ).join('');
+}
+
+// ----------------------------------------------------------------
+// OVERALL STANDINGS ENGINE (ported from index.html)
+// ----------------------------------------------------------------
+const DISCOVERY_URL = "https://script.google.com/macros/s/AKfycbzGgNMh8KNWYquGuOoGvmrasDR5npiPoNXTouuzVeY9sRwrhDo29BVDbWGrh_FfgoieXQ/exec"; // same deployment as index.html (HOME_DATA_API)
+
+const overallSheetListCache = {}; // spreadsheetId -> [{name, gid}]
+let activeOverallIdx  = 0;  // round tab index
+let activeOverallSheet = null; // current sheet object from allOverallSheets
+
+async function getOverallRounds(spreadsheetId) {
+    if (overallSheetListCache[spreadsheetId]) return overallSheetListCache[spreadsheetId];
+    const res  = await fetch(`${DISCOVERY_URL}?ss=${spreadsheetId}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    overallSheetListCache[spreadsheetId] = data.sheets;
+    return data.sheets;
+}
+
+async function fetchOverallSheet(spreadsheetId, sheetName) {
+    const res  = await fetch(`${DISCOVERY_URL}?ss=${spreadsheetId}&sheet=${encodeURIComponent(sheetName)}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return { meta: data.meta, headers: data.headers, rows: data.rows };
+}
+
+function renderOverallTable(meta, headers, rows) {
+    document.getElementById('overallSheetMeta').textContent = (meta || []).join(' • ');
+    const CENTER_HEADERS = /^(R\d+|Round\s*\d+|Pos|Result|Sail\s*#|Total|Drop|W|T3|T5|Rank|Discard)$/i;
+    const centerCols = headers.map(h => CENTER_HEADERS.test(String(h).trim()));
+    const attIdx     = headers.findIndex(h => String(h).trim().toUpperCase() === 'ATT');
+    const filteredRows = attIdx >= 0 ? rows.filter(r => Number(r[attIdx]) > 0) : rows;
+
+    document.getElementById('overallTableHead').innerHTML =
+        '<tr>' + headers.map((h, i) =>
+            `<th class="${centerCols[i] ? 'col-center' : ''}">${escHtml(h)}</th>`
+        ).join('') + '</tr>';
+
+    document.getElementById('overallTableBody').innerHTML = filteredRows.map(r =>
+        '<tr>' + r.map((c, i) =>
+            `<td class="${centerCols[i] ? 'col-center' : ''}">${escHtml(c)}</td>`
+        ).join('') + '</tr>'
+    ).join('');
+}
+
+async function loadOverallRound() {
+    if (!activeOverallSheet) return;
+    const ssId = activeOverallSheet.id;
+    document.getElementById('overallTableHead').innerHTML = '';
+    document.getElementById('overallTableBody').innerHTML =
+        '<tr><td colspan="100%"><div class="empty-state"><span class="spinner"></span></div></td></tr>';
+    document.getElementById('overallTableWrap').style.display = 'block';
+    document.getElementById('overallStatusLine').textContent = '';
+
+    try {
+        const rounds = await getOverallRounds(ssId);
+        if (!rounds || !rounds.length) throw new Error('No sheets found in this spreadsheet.');
+        renderOverallRoundTabs(rounds);
+        const round = rounds[activeOverallIdx];
+        const { meta, headers, rows } = await fetchOverallSheet(ssId, round.name);
+        renderOverallTable(meta, headers, rows);
+        document.getElementById('overallStatusLine').textContent =
+            `${activeOverallSheet.raceClass} ${activeOverallSheet.raceType} • ${round.name}`;
+    } catch (err) {
+        document.getElementById('overallTableBody').innerHTML = '';
+        document.getElementById('overallStatusLine').textContent = 'Error: ' + err.message;
+    }
+}
+
+function renderOverallRoundTabs(rounds) {
+    const tabsEl = document.getElementById('overallRoundTabs');
+    tabsEl.style.display = 'flex';
+    tabsEl.innerHTML = rounds.map((s, i) =>
+        `<button class="round-tab ${i === activeOverallIdx ? 'active' : ''}" data-index="${i}">${escHtml(s.name)}</button>`
+    ).join('');
+    tabsEl.querySelectorAll('.round-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeOverallIdx = parseInt(btn.dataset.index);
+            renderOverallRoundTabs(rounds);
+            loadOverallRound();
+        });
+    });
+}
+
+function onOverallSheetChange() {
+    const idx = document.getElementById('overallSheetSelect').value;
+    if (idx === '') {
+        document.getElementById('overallRoundTabs').style.display = 'none';
+        document.getElementById('overallTableWrap').style.display = 'none';
+        document.getElementById('openSheetDriveBtn').style.display = 'none';
+        document.getElementById('overallSheetMeta').textContent = '';
+        document.getElementById('overallStatusLine').textContent = '';
+        activeOverallSheet = null;
+        return;
+    }
+    activeOverallSheet = allOverallSheets[parseInt(idx)];
+    activeOverallIdx   = 0;
+    document.getElementById('openSheetDriveBtn').style.display = '';
+    loadOverallRound();
+}
+
+function openSelectedSheetDrive() {
+    if (!activeOverallSheet?.id) return;
+    window.open(`https://docs.google.com/spreadsheets/d/${activeOverallSheet.id}`, '_blank');
+}
+
+// ----------------------------------------------------------------
+// Results Processing CONTROLLER
+// ----------------------------------------------------------------
+async function loadUploadFiles() {
+    try {
+        uploadFiles = await fetchDriveFolder("upload");
+    } catch (err) {
+        uploadFiles = [];
+        showMsg('processingMsg', 'Error: ' + err.message, true);
+    }
+    document.getElementById('uploadFileList').innerHTML = uploadFiles.length
+        ? uploadFiles.map(f => `<div class="result-row"><span>${escHtml(f.name)}</span>
+            <small>${new Date(f.createdTime).toLocaleString()}</small></div>`).join('')
+        : '<div class="empty-state">Upload folder is empty</div>';
+    renderStats();
+}
+
+
+// ----------------------------------------------------------------
+// GUEST REGISTRATION CONTROLLER
+// ----------------------------------------------------------------
+let allGuestRegistrations = [];
+let allUpcomingEvents     = [];
+let activeGuestEventId    = null;
+let activeGuestClassFilter = 'all';
+/**
+ * Helper to format date strings consistently as YYYY/MM/DD
+ */
+function formatDateYYYYMMDD(dateVal) {
+    if (!dateVal) return '—';
+    if (typeof dateVal === 'string' && dateVal.includes('/')) {
+        const parts = dateVal.split('/');
+        if (parts.length === 3) {
+            if (parts[0].length === 4) return `${parts[0]}/${parts[1].padStart(2, '0')}/${parts[2].padStart(2, '0')}`;
+            if (parts[2].length === 4) return `${parts[2]}/${parts[1].padStart(2, '0')}/${parts[0].padStart(2, '0')}`;
+        }
+    }
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return String(dateVal);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}/${mm}/${dd}`;
+}
+
+// Upcoming competitions straight from Event Data (already in memory)
+function buildUpcomingEvents() {
+    const today = new Date(new Date().setHours(0, 0, 0, 0));
+    return allCalendarRows.map(r => {
+        const d = parseCalDate(r["Rescheduled Date"] || r.Date), rd = _t(r["Round no"]);
+        return { EventID: _t(r.HexKey), RaceClass: _t(r.Class),
+                 Title: `${_t(r.Class)} ${_t(r["Regatta Type"])}${rd ? ' Rd ' + rd : ''}`.trim(),
+                 EventDate: d ? formatDateYYYYMMDD(d) : '', d,
+                 type: _t(r["Event Type"]), results: _t(r.Results).toLowerCase() };
+    }).filter(e => e.type === 'Competition' && e.d && e.d >= today && !['cancelled', 'postponed'].includes(e.results));
+}
+
+function renderGuestClassPills() {
+    activeGuestClassFilter = 'all';
+    document.getElementById('guestClassFilterGroup').innerHTML =
+        `<button type="button" class="class-filter-pill active" onclick="setGuestClassFilter('all', this)" title="All Classes"><span>All</span></button>` +
+        filterClassNames().map(n => {
+            const img = getClassImage(n);
+            return `<button type="button" class="class-filter-pill" data-cls="${escHtml(n)}" onclick="setGuestClassFilter(this.dataset.cls, this)" title="${escHtml(n)}">` +
+                   `${img ? `<img src="${escHtml(img)}" alt="${escHtml(n)}"> ` : ''}${escHtml(n)}</button>`;
+        }).join('');
+}
+
+async function loadGuestData() {
+    try {
+        allGuestRegistrations = await fetchSheet(DOMAIN.results, "GuestRegistrations");
+        allUpcomingEvents = buildUpcomingEvents();
+        renderGuestClassPills();
+        renderGuestEventsList();
+    } catch (err) {
+        showMsg('guestMsg', 'Error loading guest registrations: ' + err.message, true);
+    }
+}
+
+function setGuestClassFilter(cls, btnEl) {
+    activeGuestClassFilter = cls;
+    document.querySelectorAll('#guestClassFilterGroup .class-filter-pill').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    if (btnEl) btnEl.classList.add('active');
+    renderGuestEventsList();
+}
+
+function resetGuestFilters() {
+    activeGuestClassFilter = 'all';
+    document.getElementById('guestDateFilter').value = '';
+    const firstPill = document.querySelector('#guestClassFilterGroup .class-filter-pill');
+    if (firstPill) setGuestClassFilter('all', firstPill);
+    else renderGuestEventsList();
+}
+
+function renderGuestEventsList() {
+    const container = document.getElementById('guestEventRows');
+    const dateQuery = document.getElementById('guestDateFilter').value; // YYYY-MM-DD
+
+    const todayStr = formatDateYYYYMMDD(new Date());
+    let events = allUpcomingEvents
+    .filter(e => formatDateYYYYMMDD(e.EventDate) >= todayStr)
+    .sort((a, b) => formatDateYYYYMMDD(a.EventDate).localeCompare(formatDateYYYYMMDD(b.EventDate)));
+
+    // Filter by class
+    if (activeGuestClassFilter !== 'all') {
+        events = events.filter(e => String(e.RaceClass || e.Class || '').toLowerCase() === activeGuestClassFilter.toLowerCase());
+    }
+
+    // Filter by date
+    if (dateQuery) {
+        const queryFormatted = formatDateYYYYMMDD(dateQuery);
+        events = events.filter(e => {
+            const evtFormatted = formatDateYYYYMMDD(e.EventDate || e.Date);
+            return evtFormatted === queryFormatted;
+        });
+    }
+
+    if (!events.length) {
+        container.innerHTML = `<div class="empty-state">No matching events found. Try adjusting your filters.</div>`;
+        return;
+    }
+
+    container.innerHTML = events.map(evt => {
+        const evtId = evt.EventID || evt.HexKey;
+        const formattedDate = formatDateYYYYMMDD(evt.EventDate || evt.Date);
+        const raceClass = evt.RaceClass || evt.Class || 'General';
+        const [yy, mm, dd] = formatDateYYYYMMDD(evt.EventDate || evt.Date).split('/');
+        const dmy = dd ? `${dd}/${mm}/${yy}` : '—';
+        const imgSrc = getClassImage(raceClass);
+        const imgEl = imgSrc
+            ? `<img class="row-insignia" src="${escHtml(imgSrc)}" alt="${escHtml(raceClass)}">`
+            : `<div class="row-insignia-placeholder"></div>`;
+
+        // Calculate registered guests count for this event
+        const count = allGuestRegistrations.filter(g => g.EventID === evtId).length;
+
+        return `
+            <div class="result-row" onclick="openRegisteredGuestsModal('${escHtml(evtId)}')">
+                ${imgEl}
+                <div>
+                    <div class="r-name">${escHtml(evt.Title || evt.EventTitle || 'Untitled Event')}</div>
+                    <div class="r-meta">${escHtml(evt.Title || evt.EventTitle || '')} - ${dmy}</div>
+                </div>
+                <div class="r-date">${escHtml(dmy)}</div>
+                    
+                <div class="guest-entries-pill" onclick="event.stopPropagation(); openRegisteredGuestsModal('${escHtml(evtId)}')">
+                    <span>${count} ${count === 1 ? 'Guest' : 'Guests'}</span>
+                </div>
+
+                <div class="row-actions">
+                    <button type="button" class="icon-btn" title="Manage Guests" onclick="event.stopPropagation(); openRegisteredGuestsModal('${escHtml(evtId)}')">
+                        <i class="inline-icon" data-lucide="user-plus"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (window.lucide) lucide.createIcons();
+}
+
+// ----------------------------------------------------------------
+// REGISTERED GUESTS MODAL & QUICK ADD
+// ----------------------------------------------------------------
+function openRegisteredGuestsModal(eventId) {
+    activeGuestEventId = eventId;
+    const evt = allUpcomingEvents.find(e => (e.EventID || e.HexKey) === eventId);
+    
+    const formattedDate = evt ? formatDateYYYYMMDD(evt.EventDate || evt.Date) : '—';
+    const raceClass     = evt ? (evt.RaceClass || evt.Class || '') : '';
+    const title         = evt ? (evt.Title || evt.EventTitle || 'Event') : 'Event';
+
+    document.getElementById('modalEventTitle').textContent = title;
+    document.getElementById('modalEventMeta').textContent  = `${raceClass ? raceClass + ' • ' : ''}${formattedDate}`;
+    
+    renderModalGuestTable();
+    document.getElementById('registeredGuestsModal').classList.add('open');
+}
+
+function closeRegisteredGuestsModal() {
+    document.getElementById('registeredGuestsModal').classList.remove('open');
+    activeGuestEventId = null;
+}
+
+function renderModalGuestTable() {
+    const bodyEl = document.getElementById('registeredGuestsTableBody');
+    const guests = allGuestRegistrations.filter(g => g.EventID === activeGuestEventId);
+
+    let rowsHtml = guests.map(g => `
+        <tr>
+            <td class="col-center" style="font-weight:700; color:var(--glow);">${escHtml(g.SailNo)}</td>
+            <td style="font-weight:600;">${escHtml(g.CompetitorName)}</td>
+            <td>${escHtml(g.HomeClub)}</td>
+            <td>${escHtml(g.RaceClass || '—')}</td>
+            <td>${escHtml(g.Model || '—')}</td>
+            <td>${escHtml(g.HullColour || '—')}</td>
+            <td class="col-center">
+                <button type="button" class="icon-btn" title="Delete Guest" onclick="deleteGuestSailor('${escHtml(g.HexKey)}')">
+                    <i class="inline-icon" data-lucide="trash-2" color="#ff6a3d"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    const addRowHtml = `
+        <tr style="background: rgba(94,234,212,0.05); border-top: 2px solid var(--glass-border);">
+            <td class="col-center">
+                <input type="text" id="newGuestSailNo" class="guest-inline-input" placeholder="Sail #" style="text-align:center;" required onkeydown="if(event.key==='Enter') quickAddGuest()">
+            </td>
+            <td><input type="text" id="newGuestName" class="guest-inline-input" placeholder="Name *" required onkeydown="if(event.key==='Enter') quickAddGuest()"></td>
+            <td><input type="text" id="newGuestHomeClub" class="guest-inline-input" placeholder="Club *" required onkeydown="if(event.key==='Enter') quickAddGuest()"></td>
+            <td>
+                <select id="newGuestClass" class="guest-inline-input" onkeydown="if(event.key==='Enter') quickAddGuest()">
+                    <option value="">Class...</option>
+                    <option value="DF95">DF95</option><option value="DF65">DF65</option>
+                    <option value="IOM">IOM</option><option value="Soling">Soling</option>
+                    <option value="Marblehead">Marblehead</option>
+                </select>
+            </td>
+            <td><input type="text" id="newGuestModel" class="guest-inline-input" placeholder="Model" onkeydown="if(event.key==='Enter') quickAddGuest()"></td>
+            <td><input type="text" id="newGuestHullColour" class="guest-inline-input" placeholder="Hull Colour" onkeydown="if(event.key==='Enter') quickAddGuest()"></td>
+            <td class="col-center">
+                <button type="button" id="addGuestBtn" class="icon-btn" style="background: var(--glow); color: var(--ocean-deep);" title="Add Guest" onclick="quickAddGuest()">
+                    <i class="inline-icon" data-lucide="plus"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+    bodyEl.innerHTML = rowsHtml + addRowHtml;
+    if (window.lucide) lucide.createIcons();
+}
+
+function setGuestAdding(on) {
+    const btn = document.getElementById('addGuestBtn');
+    if (btn) {
+        btn.disabled = on;
+        btn.innerHTML = on ? '<span class="spinner"></span>' : '<i class="inline-icon" data-lucide="plus"></i>';
+        if (!on && window.lucide) lucide.createIcons();
+    }
+    ['newGuestSailNo', 'newGuestName', 'newGuestHomeClub'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = on;
+    });
+    if (on) showMsg('modalGuestMsg', 'Adding guest…', false);
+}
+
+async function quickAddGuest() {
+    if (document.getElementById('addGuestBtn')?.disabled) return;
+    const sailNo     = document.getElementById('newGuestSailNo').value.trim();
+    const name       = document.getElementById('newGuestName').value.trim();
+    const homeClub   = document.getElementById('newGuestHomeClub').value.trim();
+    const raceClass  = document.getElementById('newGuestClass').value.trim();
+    const modelName  = document.getElementById('newGuestModel').value.trim();
+    const hullColour = document.getElementById('newGuestHullColour').value.trim();
+
+    if (!name || !homeClub) {
+        showMsg('modalGuestMsg', 'Please enter competitor name and home club.', true);
+        return;
+    }
+
+    const evt = allUpcomingEvents.find(e => (e.EventID || e.HexKey) === activeGuestEventId);
+
+    const record = {
+        HexKey:         'GR' + Date.now().toString().slice(-6),
+        EventID:        activeGuestEventId,
+        EventTitle:     evt ? (evt.Title || evt.EventTitle) : '',
+        EventDate:      evt ? (evt.EventDate || '') : '',
+        RaceClass:      raceClass || (evt ? (evt.RaceClass || '') : ''),
+        Model:          modelName,
+        HullColour:     hullColour,
+        SailNo:         sailNo || '—',
+        CompetitorName: name,
+        HomeClub:       homeClub,
+        Status:         'Confirmed',
+        RegisteredAt:   new Date().toISOString()
+    };
+
+    try {
+        setGuestAdding(true); 
+        await appendSheet(DOMAIN.results, "GuestRegistrations", record);
+        showMsg('modalGuestMsg', 'Guest added successfully.', false);
+
+        allGuestRegistrations.push(record);
+        renderModalGuestTable();
+        renderGuestEventsList();
+
+        document.getElementById('newGuestSailNo').focus();
+    } catch (err) {
+        setGuestAdding(false);
+        showMsg('modalGuestMsg', 'Failed to add guest: ' + err.message, true);
+    }
+}
+
+async function deleteGuestSailor(hexKey) {
+    if (!confirm("Remove this guest sailor from the event?")) return;
+    try {
+        await deleteRow(DOMAIN.results, "GuestRegistrations", hexKey);
+        showMsg('modalGuestMsg', 'Guest sailor removed.', false);
+        allGuestRegistrations = allGuestRegistrations.filter(g => g.HexKey !== hexKey);
+        renderModalGuestTable();
+        renderGuestEventsList();
+    } catch (err) {
+        showMsg('modalGuestMsg', 'Error deleting guest: ' + err.message, true);
+    }
+}
+
+function copyGuestRoster() {
+    const guests = allGuestRegistrations.filter(r => r.EventID === activeGuestEventId);
+    if (!guests.length) {
+        showMsg('modalGuestMsg', 'No guests to copy.', true);
+        return;
+    }
+
+    const lines = guests.map(g => 
+        `${g.SailNo}\t${g.CompetitorName}\t${g.HomeClub}\t${g.RaceClass || ''}\t${g.Model || ''}\t${g.HullColour || ''}`
+    );
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        showMsg('modalGuestMsg', 'Guest roster copied to clipboard!', false);
+    }).catch(err => {
+        showMsg('modalGuestMsg', 'Copy failed: ' + err.message, true);
+    });
+}
+
+
+// ----------------------------------------------------------------
+// RENDER — Avg Score Requests
+// ----------------------------------------------------------------
+function filterAvgRequests() {
+    const filter = document.getElementById('avgReqFilter').value;
+    const list = filter === 'all' ? allAvgRequests : allAvgRequests.filter(r => r.status === filter);
+    renderAvgRequests(list);
+}
+
+function renderAvgRequests(list = allAvgRequests) {
+    if (!list.length) {
+        document.getElementById('avgReqRows').innerHTML =
+            '<div class="empty-state">No Average Score Requests. This section will populate once requests are created from the member portal.</div>';
+        return;
+    }
+    const badgeMap = { pending: 'badge-pending', approved: 'badge-approved', declined: 'badge-declined' };
+    document.getElementById('avgReqRows').innerHTML = list.map((r, i) => `
+        <div class="avg-req-row" onclick="openAvgReqModal(${i})">
+            <div>
+                <div class="req-name">${escHtml(r.memberName)} — ${escHtml(r.raceClass)} ${escHtml(r.raceType)}</div>
+                <div class="req-meta">${escHtml(stripTZ(r.raceDate))} · Submitted ${escHtml(stripTZ(r.submitted))}</div>
+            </div>
+            <span class="badge ${badgeMap[r.status] || 'badge-default'}">${escHtml(r.status)}</span>
+            <div class="row-actions">
+                <button class="icon-btn" title="Review" onclick="event.stopPropagation();openAvgReqModal(${i})">
+                    <i class="inline-icon" data-lucide="clipboard-check"></i>
+                </button>
+            </div>
+            <i class="inline-icon" data-lucide="chevron-right" style="color:var(--foam-dim)"></i>
+        </div>`).join('');
+    if (window.lucide) lucide.createIcons();
+}
+
+// ----------------------------------------------------------------
+// SCORESHEET MODAL
+// ----------------------------------------------------------------
+async function openScoresheet(fileId) {
+    const f = allProcessedFiles.find(x => x.id === fileId) || {};
+    document.getElementById('modalTitle').textContent = `${fileLabel(f)} — Scoresheet`;
+    document.getElementById('modalMeta').textContent  = fmtDMY(f.eventDate) !== '—' ? fmtDMY(f.eventDate) : (f.name || '');
+    document.getElementById('modalMetaGrid').innerHTML = '';
+    document.getElementById('scoresheetHead').innerHTML = '';
+    document.getElementById('scoresheetBody').innerHTML = '<tr><td colspan="99" style="text-align:center;padding:20px;"><span class="spinner"></span></td></tr>';
+    document.getElementById('scoresheetModal').classList.add('open');
+
+    try {
+        const json = await fetchDriveFile(fileId);
+        renderScoresheetModal(json, f);
+    } catch (err) {
+        document.getElementById('scoresheetBody').innerHTML =
+            `<tr><td colspan="99" style="color:var(--signal);padding:16px;">${escHtml(err.message)}</td></tr>`;
+    }
+}
+
+function renderScoresheetModal(json, f) {
+    // Meta grid: Event Data first; the file's own fields only when the file is not linked to an event
+    const metaItems = [
+        { label: 'Class',       value: f.raceClass || json.className   || '—' },
+        { label: 'Type',        value: f.raceType  || json.regattaName || '—' },
+        { label: 'Round',       value: f.round     || json.roundNo     || '—' },
+        { label: 'Date',        value: json.regattaDate || fmtDMY(f.eventDate) },
+        { label: 'Start',       value: json.startTime    || '—' },
+        { label: 'End',         value: json.endTime      || '—' },
+        { label: 'Starters', value: calcStarters(json) },
+    ];
+    document.getElementById('modalMetaGrid').innerHTML = metaItems.map(m => `
+        <div class="modal-meta-item">
+            <span class="modal-meta-label">${escHtml(m.label)}</span>
+            <span class="modal-meta-value">${escHtml(m.value)}</span>
+        </div>`).join('');
+
+    const races = json.races || [];
+    if (!races.length) {
+        document.getElementById('scoresheetBody').innerHTML =
+            '<tr><td colspan="99" style="text-align:center;padding:20px;color:var(--foam-dim);">No race data in this file.</td></tr>';
+        return;
+    }
+
+    const maxPos = Math.max(...races.map(r =>
+        (r.positions || []).filter(p => p !== '' && p !== null).length
+    ));
+
+    // Header row: blank label col + one col per race
+    document.getElementById('scoresheetHead').innerHTML = `<tr>
+        <th></th>
+        ${races.map(r => `<th class="col-center">R${escHtml(r.raceNumber)}</th>`).join('')}
+    </tr>`;
+
+    // Build body rows: P1…Pn, then DNF, DNS, RO
+    const posRows = Array.from({ length: maxPos }, (_, i) => {
+        const cells = races.map(r => {
+            const pos = (r.positions || []).filter(p => p !== '' && p !== null);
+            return `<td class="col-center">${escHtml(pos[i] ?? '—')}</td>`;
+        }).join('');
+        return `<tr>
+            <td style="font-family:var(--font-data);font-size:10px;letter-spacing:0.06em;
+                text-transform:uppercase;color:var(--glow);white-space:nowrap;">P${i + 1}</td>
+            ${cells}
+        </tr>`;
+    }).join('');
+
+    const dnfRow = `<tr>
+        <td style="font-family:var(--font-data);font-size:10px;letter-spacing:0.06em;
+            text-transform:uppercase;color:var(--signal);white-space:nowrap;">DNF</td>
+        ${races.map(r => {
+            const dnf = (r.dnf || []).filter(p => p !== '' && p !== null);
+            return `<td class="col-center" style="color:var(--signal);font-size:12px;">
+                ${dnf.length ? escHtml(dnf.join(', ')) : '—'}</td>`;
+        }).join('')}
+    </tr>`;
+
+    const dnsRow = `<tr>
+        <td style="font-family:var(--font-data);font-size:10px;letter-spacing:0.06em;
+            text-transform:uppercase;color:var(--foam-dim);white-space:nowrap;">DNS</td>
+        ${races.map(r => {
+            const dns = (r.dns || []).filter(p => p !== '' && p !== null);
+            return `<td class="col-center" style="color:var(--foam-dim);font-size:12px;">
+                ${dns.length ? escHtml(dns.join(', ')) : '—'}</td>`;
+        }).join('')}
+    </tr>`;
+
+    const roRow = `<tr>
+        <td style="font-family:var(--font-data);font-size:10px;letter-spacing:0.06em;
+            text-transform:uppercase;color:var(--foam-dim);white-space:nowrap;">RO</td>
+        ${races.map(r =>
+            `<td class="col-center" style="color:var(--foam-dim);font-size:12px;">
+                ${escHtml(r.raceRO || '—')}</td>`
+        ).join('')}
+    </tr>`;
+
+    document.getElementById('scoresheetBody').innerHTML = posRows + dnfRow + dnsRow + roRow;
+
+    // Race report if present
+    if (json.raceReport) {
+        document.getElementById('scoresheetBody').innerHTML += `
+            <tr><td colspan="99" style="padding:14px 8px;">
+                <div style="font-size:12px;color:var(--foam-dim);line-height:1.6;
+                    background:var(--glass-fill);border-radius:8px;padding:12px 14px;
+                    border:1px solid var(--glass-border);">
+                    ${escHtml(json.raceReport)}
+                </div>
+            </td></tr>`;
+    }
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function closeScoresheet() {
+    document.getElementById('scoresheetModal').classList.remove('open');
+}
+
+// ----------------------------------------------------------------
+// ROUND RESULTS MODAL — renders finished scorecard from Overall Sheet
+// ----------------------------------------------------------------
+let rrActiveRoundIdx = 0;
+let rrSheets         = [];   // [{name, gid}] for active spreadsheet
+let rrSpreadsheetId  = null;
+let rrFileJson       = null; // cached JSON from the processed file
+
+async function openRoundResults(fileId) {
+    const f = allProcessedFiles.find(x => x.id === fileId) || {};
+    // Reset modal
+    document.getElementById('rrModalTitle').textContent   = 'Round Results';
+    document.getElementById('rrModalMeta').textContent    = '';
+    document.getElementById('rrModalMetaGrid').innerHTML  = '';
+    document.getElementById('rrRoundTabs').innerHTML      = '';
+    document.getElementById('rrSheetMeta').textContent    = '';
+    document.getElementById('rrStatusLine').textContent   = 'Loading…';
+    document.getElementById('rrTableHead').innerHTML      = '';
+    document.getElementById('rrTableBody').innerHTML      =
+        '<tr><td colspan="99" style="text-align:center;padding:20px;"><span class="spinner"></span></td></tr>';
+    document.getElementById('roundResultsModal').classList.add('open');
+
+    try {
+        if (!f.hexKey) throw new Error('This file is not linked to a calendar event (no [HexKey] in the file name).');
+        const json = await fetchDriveFile(fileId);
+        rrFileJson = json;
+
+        document.getElementById('rrModalTitle').textContent = `${fileLabel(f)} — Round Results`;
+        document.getElementById('rrModalMeta').textContent  = json.regattaDate || fmtDMY(f.eventDate);
+
+        document.getElementById('rrModalMetaGrid').innerHTML = [
+            { label: 'Class',    value: f.raceClass },
+            { label: 'Type',     value: f.raceType },
+            { label: 'Round',    value: f.round || '—' },
+            { label: 'Date',     value: json.regattaDate || fmtDMY(f.eventDate) },
+            { label: 'Starters', value: calcStarters(json) },
+        ].map(m => `
+            <div class="modal-meta-item">
+                <span class="modal-meta-label">${escHtml(m.label)}</span>
+                <span class="modal-meta-value">${escHtml(m.value)}</span>
+            </div>`).join('');
+
+        // Overall results spreadsheet comes from Series.SpreadsheetID (via Event Data.RegattaID)
+        rrSpreadsheetId = f.spreadsheetId;
+        if (!rrSpreadsheetId) throw new Error('No overall results spreadsheet is set for this event\'s series.');
+
+        rrSheets = await getOverallRounds(rrSpreadsheetId);
+        if (!rrSheets.length) throw new Error('No round sheets found in this spreadsheet.');
+
+        const rn = Number(f.round) || 0;
+        let matchIdx = rn ? rrSheets.findIndex(s =>
+            new RegExp(`(round|rd|r)\\s*0*${rn}\\b`, 'i').test(s.name)) : -1;
+        if (matchIdx < 0 && rn && rn <= rrSheets.length) matchIdx = rn - 1;
+        rrActiveRoundIdx = matchIdx >= 0 ? matchIdx : rrSheets.length - 1;
+
+        renderRRTabs();
+        await loadRRSheet();
+
+    } catch (err) {
+        document.getElementById('rrStatusLine').textContent = '';
+        document.getElementById('rrTableBody').innerHTML =
+            `<tr><td colspan="99" style="color:var(--signal);padding:16px;">${escHtml(err.message)}</td></tr>`;
+    }
+}
+
+function renderRRTabs() {
+    document.getElementById('rrRoundTabs').innerHTML = rrSheets.map((s, i) =>
+        `<button class="round-tab ${i === rrActiveRoundIdx ? 'active' : ''}" data-index="${i}">${escHtml(s.name)}</button>`
+    ).join('');
+    document.getElementById('rrRoundTabs').querySelectorAll('.round-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            rrActiveRoundIdx = parseInt(btn.dataset.index);
+            renderRRTabs();
+            loadRRSheet();
+        });
+    });
+}
+
+async function loadRRSheet() {
+    document.getElementById('rrTableHead').innerHTML = '';
+    document.getElementById('rrTableBody').innerHTML =
+        '<tr><td colspan="99" style="text-align:center;padding:20px;"><span class="spinner"></span></td></tr>';
+    document.getElementById('rrStatusLine').textContent = 'Loading…';
+
+    try {
+        const round = rrSheets[rrActiveRoundIdx];
+        const { meta, headers, rows } = await fetchOverallSheet(rrSpreadsheetId, round.name);
+
+        document.getElementById('rrSheetMeta').textContent = (meta || []).join(' • ');
+        document.getElementById('rrStatusLine').textContent = round.name;
+
+        const CENTER_HEADERS = /^(R\d+|Round\s*\d+|Pos|Result|Sail\s*#|Total|Drop|W|T3|T5|Rank|Discard)$/i;
+        const centerCols = headers.map(h => CENTER_HEADERS.test(String(h).trim()));
+        const attIdx     = headers.findIndex(h => String(h).trim().toUpperCase() === 'ATT');
+        const filteredRows = attIdx >= 0 ? rows.filter(r => Number(r[attIdx]) > 0) : rows;
+
+        document.getElementById('rrTableHead').innerHTML =
+            '<tr>' + headers.map((h, i) =>
+                `<th class="${centerCols[i] ? 'col-center' : ''}">${escHtml(h)}</th>`
+            ).join('') + '</tr>';
+
+        document.getElementById('rrTableBody').innerHTML = filteredRows.map(r =>
+            '<tr>' + r.map((c, i) =>
+                `<td class="${centerCols[i] ? 'col-center' : ''}">${escHtml(c)}</td>`
+            ).join('') + '</tr>'
+        ).join('');
+
+        if (window.lucide) lucide.createIcons();
+    } catch (err) {
+        document.getElementById('rrStatusLine').textContent = 'Error: ' + err.message;
+        document.getElementById('rrTableBody').innerHTML = '';
+    }
+}
+
+function closeRoundResults() {
+    document.getElementById('roundResultsModal').classList.remove('open');
+    rrFileJson = null;
+}
+
+// ----------------------------------------------------------------
+// AVG SCORE REQUEST MODAL
+// ----------------------------------------------------------------
+function openAvgReqModal(idx) {
+    activeAvgReq = allAvgRequests[idx];
+    if (!activeAvgReq) return;
+    const r = activeAvgReq;
+    document.getElementById('avgReqModalTitle').textContent = 'Average Score Request';
+    document.getElementById('avgReqModalMeta').textContent  = `${r.memberName} · ${r.raceClass} ${r.raceType} · ${stripTZ(r.raceDate)}`;
+
+    const isPending = r.status === 'pending';
+    document.getElementById('avgApproveBtn').style.display = isPending ? '' : 'none';
+    document.getElementById('avgDeclineBtn').style.display = isPending ? '' : 'none';
+
+    document.getElementById('avgReqModalBody').innerHTML = `
+        <div class="req-modal-section">
+            <div class="req-modal-section-title">Request Details</div>
+            <div class="req-field-row"><span class="req-field-label">Member</span><span class="req-field-value">${escHtml(r.memberName)}</span></div>
+            <div class="req-field-row"><span class="req-field-label">Class</span><span class="req-field-value">${escHtml(r.raceClass)}</span></div>
+            <div class="req-field-row"><span class="req-field-label">Regatta Type</span><span class="req-field-value">${escHtml(r.raceType)}</span></div>
+            <div class="req-field-row"><span class="req-field-label">Race Date</span><span class="req-field-value">${escHtml(stripTZ(r.raceDate))}</span></div>
+            <div class="req-field-row"><span class="req-field-label">Event</span><span class="req-field-value">${escHtml(r.eventName || '—')}</span></div>
+            <div class="req-field-row"><span class="req-field-label">Submitted</span><span class="req-field-value">${escHtml(stripTZ(r.submitted))}</span></div>
+        </div>
+        <div class="req-modal-section" id="conflictSection">
+            <div class="req-modal-section-title">Conflicting Regatta</div>
+            <div class="req-field-row"><span class="req-field-label">Regatta</span><span class="req-field-value">${escHtml(r.conflict || '—')}</span></div>
+            <div class="req-field-row"><span class="req-field-label">Status</span><span class="req-field-value" id="conflictStatus">${escHtml(r.status || 'Pending')}</span></div>
+        </div>
+        <div class="req-modal-section" id="conflictResult">
+            <div class="req-modal-section-title">Current Status</div>
+            <div class="req-field-row"><span class="req-field-label">Decision</span>
+                <span class="badge ${r.status === 'approved' ? 'badge-approved' : r.status === 'declined' ? 'badge-declined' : 'badge-pending'}">${escHtml(r.status)}</span>
+            </div>
+            ${r.decidedBy ? `<div class="req-field-row"><span class="req-field-label">Decided by</span><span class="req-field-value">${escHtml(r.decidedBy)}</span></div>` : ''}
+        </div>`;
+    document.getElementById('avgReqModal').classList.add('open');
+    if (window.lucide) lucide.createIcons();
+    if (r.Status === "Pending") refreshConflictResults(r);
+}
+
+function closeAvgReqModal() {
+    document.getElementById('avgReqModal').classList.remove('open');
+    activeAvgReq = null;
+}
+
+const _conflictCache = {};
+const normName = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+async function lookupConflictResult(r) {
+    const id = String(r.confRegId || '').match(/\d{4,}/)?.[0];   // works for "21099" or ".../results/21099"
+    if (!id) return { published: false };
+
+    if (!_conflictCache[id]) {
+        // FIXED: Added missing 'await' before fetch
+        const res = await fetch(GATEWAY_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"aryaResults", eventId:id})});
+        _conflictCache[id] = await res.json();
+    }
+    const data = _conflictCache[id];
+    if (!data.ok || !Array.isArray(data.results) || !data.results.length) return { published: false };
+
+    const me  = normName(r.memberName);
+    const row = data.results.find(x => normName(x.compname) === me);
+    return { published: true, found: !!row, event: data.event, row };
+}
+
+async function refreshConflictResults(r) {
+    const statusEl = document.getElementById('conflictStatus');
+    const resultEl = document.getElementById('conflictResult');
+    try {
+        const res = await lookupConflictResult(r);
+        if (activeAvgReq !== r || !statusEl) return;          // modal closed/changed
+
+        if (!res.published) { statusEl.textContent = 'Awaiting results'; return; }
+        statusEl.textContent = 'Results published';
+
+        if (!res.found) {
+            resultEl.innerHTML = `<div class="req-field-row"><span class="req-field-label">Competitor</span><span class="req-field-value">Not found in results</span></div>`;
+            return;
+        }
+        
+        const x = res.row;
+        const races = Object.values(x.results || {}).join(', ');
+        const rows = [
+            ['Event',    res.event.eventname.trim()],
+            ['Position', `${x.comppos} of ${res.event.competitors}`],
+            ['Sail No',  x.compsailno],
+            ['Club',     x.compclubname],
+            ['Gross',    x.grossScore],
+            ['Nett',     x.nettScore],
+            ['Races',    races]
+        ];
+        resultEl.innerHTML = rows.map(([l, v]) =>
+            `<div class="req-field-row"><span class="req-field-label">${escHtml(l)}</span><span class="req-field-value">${escHtml(v)}</span></div>`
+        ).join('');
+
+        if (r.status === 'pending') {                          // auto-approve
+            await updateSheet(DOMAIN.requests, "AvgScrReq", r.hexKey,
+                { "Status": "approved", "Decision Date": new Date().toISOString() });
+            r.status = 'approved';
+            let mailNote = ' Approval email sent.';
+            try { await sendAvgScoreApproval(r); } catch (e) { mailNote = ' Approval email failed: ' + e.message; }
+            showMsg('avgReqMsg', `${r.memberName} found in conflicting regatta results — request approved.${mailNote}`, false);
+            renderAvgRequests();
+            renderStats();
+            openAvgReqModal(allAvgRequests.indexOf(r));        // refresh buttons/badge
+        }
+    } catch (err) {
+        if (statusEl) statusEl.textContent = '-';
+        console.warn('Conflict lookup failed:', err);
+    }
+}
+
+// Same template as the AvgScrReq auto-processor (smmc-AI/AvgScrReq/AvgScoreAutoProcess.js)
+const AVG_APPROVED_TID = "TMASRA001";
+const AVG_SIGNATURE_ID = "TMUQJWSNDGMAC";   // Race Secretary
+
+// Sends the approval email via the Email Gateway and stamps "Email Sent" on the request row.
+async function sendAvgScoreApproval(r) {
+    if (!r.memberEmail) throw new Error('no member email on request');
+    const [tmpls, sigs] = await Promise.all(["EmailTemplates", "Signatures"].map(sh =>
+        gw({ action: "fetch", sheet: sh }, TEMPLATE_GW_URL).then(d => d.values || [])));
+    const t = tmpls.find(x => x.TemplateID === AVG_APPROVED_TID);
+    if (!t) throw new Error('template ' + AVG_APPROVED_TID + ' not found');
+    const sig = sigs.find(x => x.SignatureID === (t.Signature || AVG_SIGNATURE_ID));
+
+    const id = String(r.confRegId || '').match(/\d{4,}/)?.[0];
+    const row = (_conflictCache[id]?.results || []).find(x => normName(x.compname) === normName(r.memberName));
+    const vars = {
+        member:        r.memberName,
+        eventDate:     stripTZ(r.raceDate),
+        missedEvent:   String(r.eventName || '').trim() || `${r.raceClass} ${r.raceType}`,
+        attendedEvent: r.conflict || '',
+        class:         r.raceClass,
+        place:         row ? ordinal(row.comppos) : ''
+    };
+    let body = String(t.Body || '');
+    if (!vars.place) body = body.replace(/<p>(?:(?!<\/p>)[^])*#\{place\}[^]*?<\/p>(<p><br><\/p>)?/, '');   // no result row: drop the "congratulations" line
+    const fill = s => String(s).replace(/#\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+
+    const res = await gw({
+        action: "sendNow",
+        subject: `${String(t.SubjectPrefix || '').trim()} ${fill(t.DefaultSubject)}`.trim(),
+        cc: t.DefaultCC || "", bcc: t.DefaultBCC || "",
+        recipients: [{ email: r.memberEmail, name: r.memberName, key: r.hexKey + "-" + Date.now(),
+                       resolvedBody: fill(body) + (sig ? sig.Body : "") }]
+    }, EMAIL_GATEWAY_URL);
+    const x = res.results?.[0] || {};
+    if (!x.ok) throw new Error(x.error || 'send failed');
+
+    const sent = new Date().toISOString();
+    await updateSheet(DOMAIN.requests, "AvgScrReq", r.hexKey, { "Email Sent": sent });
+    r.emailsent = sent;
+}
+
+function ordinal(n) {
+    n = Number(n);
+    const s = ["th", "st", "nd", "rd"], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+async function decideAvgReq(decision) {
+    const r = activeAvgReq;
+    if (!r) return;
+    const me = (JSON.parse(localStorage.getItem("SMMC_USER") || "null") || {}).name || "";
+    await updateSheet(DOMAIN.requests, "AvgScrReq", r.hexKey,
+        { "Status": decision, "Decision By": me, "Decision Date": new Date().toISOString() });
+    r.status = decision;
+    r.decidedBy = me;
+    closeAvgReqModal();
+    renderAvgRequests();
+    renderStats();
+
+    if (decision !== 'approved') return showMsg('avgReqMsg', `Request ${decision}.`, false);
+    try {
+        await sendAvgScoreApproval(r);
+        showMsg('avgReqMsg', `Request approved. Approval email sent to ${r.memberEmail}.`, false);
+    } catch (err) {
+        showMsg('avgReqMsg', `Request approved, but the approval email failed: ${err.message}`, true);
+    }
+}
+
+// ----------------------------------------------------------------
+// PROCESSING ACTIONS
+// ----------------------------------------------------------------
+async function initiateProcessing() {
+    showMsg('processingMsg', 'Initiating processing… checking upload folder.', false);
+    try {
+    
+        const msg = await triggerResultsProcessing();
+        showMsg('processingMsg', msg && typeof msg.message === "string" ? msg.message : "Processing triggered.", false);
+
+    } catch (err) {
+        showMsg('processingMsg', 'Error: ' + err.message, true);
+    }
+}
+
+async function checkUploadFolder() {
+    showMsg('processingMsg', 'Checking upload folder…', false);
+    try {
+        await Promise.all([loadUploadFiles(), loadErrorFiles()]);
+        const count = uploadFiles.length - efFiles.length;          // files with an error are skipped by the scheduler
+        const note = efFiles.length ? ` ${efFiles.length} file(s) need correction (see Files Needing Correction).` : '';
+        showMsg('processingMsg', (count > 0 ? `${count} file(s) ready to process.` : 'No file ready to process.') + note, count <= 0);
+        document.getElementById('statOutstanding').textContent = count;
+    } catch (err) {
+        showMsg('processingMsg', 'Error: ' + err.message, true);
+    }
+}
+
+// Opens a processed JSON file directly in Drive
+function openFileDrive(fileId) {
+    if (!fileId) return;
+    window.open(`https://drive.google.com/file/d/${fileId}/view`, '_blank');
+}
+
+async function loadLastReminder() {
+    const el = document.getElementById('lastReminder');
+    if (!el) return;
+    try {
+        const find = k => fetch(EMAIL_GATEWAY_URL, { method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'find', key: k, token: localStorage.getItem(TOKEN_KEY) }) })
+            .then(r => r.text()).then(t => JSON.parse(t));
+            
+        const res = await Promise.all(outstandingEvents.map(e => find('LATE-' + e.hexKey)));
+        outstandingEvents.forEach((e, i) => { e.reminders = res[i].success ? (res[i].records || []).length : 0; });
+        
+        const sent = res.flatMap(d => d.success ? (d.records || []) : []);
+        
+        if (sent.length > 0) {
+            // Sort by Date Sent descending to ensure we format the latest
+            sent.sort((a, b) => new Date(b['Date Sent']) - new Date(a['Date Sent']));
+            
+            // Extract the Date string and convert it to a Javascript Date object before formatting
+            const latestDate = new Date(sent[0]['Date Sent']);
+            
+            el.textContent = 'Last reminder email sent: ' + latestDate.toLocaleString('en-AU');
+        } else {
+            el.textContent = 'No reminder emails recorded yet.';
+        }
+        console.log("Outstanding Events Data:", outstandingEvents.map(e => ({ name: e.eventName, hex: e.hexKey, reminders: e.reminders })));
+        console.log("Raw Sent Array:", sent);
+        renderOutstanding();
+    } catch (e) { 
+        el.textContent = ''; 
+    }
+}
+
+// ----------------------------------------------------------------
+// CAPTURE RESULTS (link to captureResults.html)
+// ----------------------------------------------------------------
+function openCaptureModal() {
+    window.location.href = 'captureResults.html';
+}
+
+
+// ----------------------------------------------------------------
+// ERROR FILE CORRECTION
+// Files the processor rejected carry "Error: <reason>" in their Drive description and are skipped by the
+// scheduler. Fix -> validate (same rules as the processor) -> save clears the error and re-queues the file.
+// The results matrix: rows = boats, cells = finishing position, or DNS / DNF / RO. Positions stay boatIds in the file.
+// ----------------------------------------------------------------
+let efFiles = [];
+let ef = null;                      // editor state
+const efS    = x => String(x == null ? '' : x).trim();
+const efList = v => Array.isArray(v) ? v : (efS(v) === '' ? [] : [v]);
+const EF_CODES = ['DNS', 'DNF', 'RO'];
+
+async function loadErrorFiles() {
+    const box = document.getElementById('errorFileRows');
+    if (!box) return;
+    try {
+        efFiles = (await gw({ action: 'listErrorFiles' }, FILE_GATEWAY_URL)).files || [];
+    } catch (err) {
+        efFiles = [];
+        showMsg('errorFilesMsg', 'Error: ' + err.message, true);
+    }
+    const stat = document.getElementById('statErrorFiles');
+    if (stat) stat.textContent = efFiles.length;
+    document.getElementById('cardErrors').classList.toggle('stat-alert', efFiles.length > 0);
+    box.innerHTML = efFiles.length ? efFiles.map(f => `
+        <div class="result-row ef-row">
+            <div>
+                <div class="r-name">${escHtml(f.name)}</div>
+                <div class="ef-reason">${escHtml(efReason(f.description))}</div>
+            </div>
+            <span class="r-type">${escHtml(fmtTime(f.created))}</span>
+            <div class="ef-actions">
+                <button type="button" class="btn btn-primary" onclick="openErrorEditor('${escHtml(f.id)}')">Fix</button>
+                <button type="button" class="btn btn-ghost" onclick="requeueErrorFile('${escHtml(f.id)}')">Re-queue</button>
+                <button type="button" class="btn btn-ghost" onclick="openFileDrive('${escHtml(f.id)}')">Drive</button>
+            </div>
+        </div>`).join('') : '<div class="empty-state">No files need correction.</div>';
+}
+
+function efReason(d) {
+    return String(d || '').replace(/^\s*(Failed,\s*error,\s*|Error:\s*)/i, '');
+}
+
+async function requeueErrorFile(fileId) {
+    if (!confirm('Re-queue this file without changes?\n\nUse this only when the failure was not caused by the file itself (e.g. a temporary service problem).')) return;
+    try {
+        await gw({ action: 'requeueFile', fileId }, FILE_GATEWAY_URL);
+        await efAfterQueued('File re-queued.');
+    } catch (err) { showMsg('errorFilesMsg', 'Error: ' + err.message, true); }
+}
+
+async function efAfterQueued(prefix) {
+    let note;
+    try {
+        const m = await triggerResultsProcessing();
+        note = m && typeof m.message === 'string' ? m.message : 'Processing triggered.';
+    } catch (err) { note = 'Could not start processing now (' + err.message + ') - the scheduler will pick the file up.'; }
+    await loadErrorFiles();
+    loadUploadFiles();
+    showMsg('errorFilesMsg', prefix + ' ' + note, false);
+}
+
+// ---------- editor state ----------
+function efBuild(r) {
+    const raw = r.json || {};
+    const hdr = {
+        seriesId: efS(raw.seriesId || raw.series), roundNo: raw.roundNo == null ? '' : raw.roundNo, season: efS(raw.season),
+        regattaDate: efS(raw.regattaDate), regattaName: efS(raw.regattaName), className: efS(raw.className),
+        competitorCount: raw.competitorCount == null ? '' : raw.competitorCount, startTime: efS(raw.startTime), endTime: efS(raw.endTime)
+    };
+    const entries = (raw.entries || []).map(e => ({
+        extra: e, boatId: efS(e.boatId), sailNo: efS(e.sailNo), member: efS(e.member), className: efS(e.className), cells: [] }));
+    const races = raw.races || [];
+
+    // a boatId used in a race but missing from entries becomes a placeholder entry, so nothing is silently dropped
+    const known = new Set(entries.map(e => e.boatId));
+    const placeholders = [];
+    races.forEach(rc => [rc.positions, rc.dns, rc.dnf, rc.raceRO].forEach(l => efList(l).forEach(id => {
+        const k = efS(id);
+        if (!known.has(k)) { known.add(k); placeholders.push(k);
+            entries.push({ extra: {}, boatId: k, sailNo: '', member: '', className: hdr.className, cells: [] }); }
+    })));
+
+    entries.forEach(e => { e.cells = races.map(() => ''); });
+    const byId = {};
+    entries.forEach((e, i) => (byId[e.boatId] = byId[e.boatId] || []).push(i));
+    const warns = [];
+    races.forEach((rc, ri) => {
+        const put = (id, v) => {
+            const list = byId[efS(id)];
+            const i = list.find(k => !entries[k].cells[ri]);
+            if (i === undefined) { warns.push(`Race ${ri + 1}: boat '${efS(id)}' was listed more than once - kept the first`); return; }
+            entries[i].cells[ri] = v;
+        };
+        efList(rc.positions).forEach((id, k) => put(id, String(k + 1)));
+        efList(rc.dns).forEach(id => put(id, 'DNS'));
+        efList(rc.dnf).forEach(id => put(id, 'DNF'));
+        efList(rc.raceRO).forEach(id => put(id, 'RO'));
+    });
+    if (placeholders.length) warns.unshift('These boat IDs are used in races but missing from entries (added at the bottom): ' +
+        placeholders.map(p => p === '' ? '(blank)' : p).join(', '));
+
+    return { fileId: r.fileId, name: r.name, description: r.description || '', updated: r.updated,
+             raw, hdr, entries, nRaces: races.length, warns };
+}
+
+// Checks that can be done in the browser; the server then applies the full rules (roster, round registry ...)
+function efAnalyse() {
+    const issues = [], bad = new Set(), E = ef.entries;
+    for (let r = 0; r < ef.nRaces; r++) {
+        const nums = [];
+        E.forEach((e, i) => {
+            const c = efS(e.cells[r]).toUpperCase();
+            if (/^\d+$/.test(c) && Number(c) > 0) nums.push({ n: Number(c), i });
+            else if (c !== '' && EF_CODES.indexOf(c) < 0) {
+                bad.add(i + ',' + r); issues.push(`Race ${r + 1}: '${c}' is not a position, DNS, DNF or RO`);
+            } else if (c === '' && e.cells.some(x => efS(x) !== '')) {
+                bad.add(i + ',' + r); issues.push(`Race ${r + 1}: ${e.member || 'boat ' + (e.boatId || '(blank)')} has no result - enter DNS if it did not start`);
+            }
+        });
+        nums.sort((a, b) => a.n - b.n);
+        let broken = false;
+        nums.forEach((x, k) => { if (x.n !== k + 1) { broken = true; bad.add(x.i + ',' + r); } });
+        if (broken) issues.push(`Race ${r + 1}: finishing positions must run 1, 2, 3 ... with no gaps or repeats`);
+    }
+    return { issues: Array.from(new Set(issues)), bad };
+}
+
+function efSerialise() {
+    const h = ef.hdr, raw = JSON.parse(JSON.stringify(ef.raw));
+    const num = v => (efS(v) === '' || isNaN(Number(v))) ? v : Number(v);
+    raw.seriesId = h.seriesId;
+    if ('series' in raw) raw.series = h.seriesId;
+    raw.roundNo = num(h.roundNo);
+    raw.season = h.season;
+    raw.regattaDate = h.regattaDate;
+    raw.regattaName = h.regattaName;
+    raw.className = h.className;
+    raw.competitorCount = num(h.competitorCount);
+    raw.startTime = h.startTime;
+    raw.endTime = h.endTime;
+    raw.entries = ef.entries.map(e => ({ ...e.extra, boatId: e.boatId, sailNo: e.sailNo, member: e.member, className: e.className }));
+    const old = ef.raw.races || [];
+    raw.races = Array.from({ length: ef.nRaces }, (_, r) => {
+        const cells = ef.entries.map(e => ({ id: e.boatId, c: efS(e.cells[r]).toUpperCase() }));
+        const ids = code => cells.filter(x => x.c === code).map(x => x.id);
+        const pos = cells.filter(x => /^\d+$/.test(x.c)).sort((a, b) => a.c - b.c).map(x => x.id);
+        const ro = ids('RO');
+        return { ...(old[r] || {}), raceNumber: r + 1, raceRO: ro.length ? ro : '', positions: pos, dnf: ids('DNF'), dns: ids('DNS') };
+    });
+    return raw;
+}
+
+// ---------- editor UI ----------
+async function openErrorEditor(fileId) {
+    ef = null;
+    document.getElementById('efTitle').textContent = 'Correct results file';
+    document.getElementById('efMeta').textContent = '';
+    document.getElementById('efBody').innerHTML = '<div class="empty-state"><span class="spinner"></span> Loading file…</div>';
+    efBusy(true);
+    document.getElementById('efModal').classList.add('open');
+    try {
+        const [r] = await Promise.all([
+            gw({ action: 'getResultsFile', fileId }, FILE_GATEWAY_URL),
+            EventFilters.load().catch(() => null)
+        ]);
+        ef = efBuild(r);
+        document.getElementById('efTitle').textContent = ef.name;
+        document.getElementById('efMeta').textContent = 'Event ' + efS(ef.raw.eventID);
+        efRender();
+        efBusy(false);
+        efSubmit(false);                       // show the current problems straight away
+    } catch (err) {
+        document.getElementById('efBody').innerHTML =
+            `<div class="fn-message visible error">${escHtml(err.message)}</div>`;
+        efBusy(false);
+        document.getElementById('efSaveBtn').disabled = true;
+        document.getElementById('efValidateBtn').disabled = true;
+    }
+}
+
+function closeErrorEditor() {
+    document.getElementById('efModal').classList.remove('open');
+    ef = null;
+}
+
+function efBusy(on) {
+    ['efSaveBtn', 'efValidateBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = on; });
+}
+
+function efField(label, html) {
+    return `<div class="ef-field"><label>${escHtml(label)}</label>${html}</div>`;
+}
+
+function efRender() {
+    const h = ef.hdr, inp = (k, extra = '') =>
+        `<input class="ef-input" ${extra} value="${escHtml(h[k])}" oninput="efH('${k}', this.value)">`;
+    const series = EventFilters.all();
+    const has = series.some(s => s.id.toLowerCase() === h.seriesId.toLowerCase());
+    const opts = [`<option value="">— select —</option>`]
+        .concat(has || !h.seriesId ? [] : [`<option value="${escHtml(h.seriesId)}" selected>${escHtml(h.seriesId)} (unknown)</option>`])
+        .concat(series.map(s => `<option value="${escHtml(s.id)}"${s.id.toLowerCase() === h.seriesId.toLowerCase() ? ' selected' : ''}>${escHtml(s.id)} — ${escHtml(s.name)}</option>`));
+
+    document.getElementById('efBody').innerHTML = `
+        <div class="fn-message visible error"><strong>Why it was rejected:</strong> ${escHtml(efReason(ef.description) || 'No reason recorded.')}</div>
+        <div id="efIssues"></div>
+        ${ef.warns.length ? `<div class="fn-message visible error" style="background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.35);color:#fbbf24;">
+            <strong>Check:</strong><ul class="ef-ul">${ef.warns.map(w => `<li>${escHtml(w)}</li>`).join('')}</ul></div>` : ''}
+        <div class="ef-grid">
+            ${efField('Series', `<select class="ef-input mm-select" onchange="efH('seriesId', this.value)">${opts.join('')}</select>`)}
+            ${efField('Round no', inp('roundNo', 'type="number" min="1"'))}
+            ${efField('Season', inp('season', 'placeholder="2026-27"'))}
+            ${efField('Date (dd/MM/yyyy)', inp('regattaDate', 'placeholder="dd/MM/yyyy"'))}
+            ${efField('Regatta', inp('regattaName'))}
+            ${efField('Class', inp('className'))}
+            ${efField('Competitor count', inp('competitorCount', 'type="number" min="1"'))}
+            ${efField('Start', inp('startTime'))}
+            ${efField('End', inp('endTime'))}
+        </div>
+        <div>
+            <div class="ef-sub">Results — enter the finishing position, or DNS / DNF / RO. Every boat that raced needs a result in every race.</div>
+            <div class="scoresheet-wrap"><div id="efMatrixWrap"></div></div>
+        </div>
+        <div class="ef-tools">
+            <button type="button" class="btn btn-ghost" onclick="efAddEntry()">+ Entry</button>
+            <button type="button" class="btn btn-ghost" onclick="efAddRace()">+ Race</button>
+            <button type="button" class="btn btn-ghost" onclick="efDelRace()">− Last race</button>
+            <button type="button" class="btn btn-ghost" onclick="efFillDNS()">Blanks → DNS</button>
+        </div>`;
+    efRenderMatrix();
+    if (window.lucide) lucide.createIcons();
+}
+
+function efRenderMatrix() {
+    const wrap = document.getElementById('efMatrixWrap');
+    if (!wrap || !ef) return;
+    const races = Array.from({ length: ef.nRaces }, (_, r) => `<th>R${r + 1}</th>`).join('');
+    const rows = ef.entries.map((e, i) => `
+        <tr>
+            <td><input class="ef-input ef-id" value="${escHtml(e.boatId)}" oninput="efE(${i}, 'boatId', this.value)" title="Boat ID"></td>
+            <td><input class="ef-input ef-sail" value="${escHtml(e.sailNo)}" oninput="efE(${i}, 'sailNo', this.value)"></td>
+            <td><input class="ef-input ef-name" value="${escHtml(e.member)}" oninput="efE(${i}, 'member', this.value)"></td>
+            <td><input class="ef-input ef-cls" value="${escHtml(e.className)}" oninput="efE(${i}, 'className', this.value)"></td>
+            ${e.cells.map((c, r) => `<td><input class="ef-input ef-cell" data-i="${i}" data-r="${r}" value="${escHtml(c)}" oninput="efC(${i}, ${r}, this)"></td>`).join('')}
+            <td><button type="button" class="icon-btn" onclick="efDelEntry(${i})" title="Remove entry">✕</button></td>
+        </tr>`).join('');
+    wrap.innerHTML = `<table class="ef-matrix"><thead><tr><th>Boat ID</th><th>Sail #</th><th>Member</th><th>Class</th>${races}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    efMarkCells();
+}
+
+function efMarkCells() {
+    const a = efAnalyse();
+    document.querySelectorAll('#efMatrixWrap .ef-cell').forEach(el =>
+        el.classList.toggle('ef-bad', a.bad.has(el.dataset.i + ',' + el.dataset.r)));
+    return a;
+}
+
+function efH(k, v)         { ef.hdr[k] = v; }
+function efE(i, k, v)      { ef.entries[i][k] = v; }
+function efC(i, r, el)     { ef.entries[i].cells[r] = el.value.trim().toUpperCase(); efMarkCells(); }
+function efAddEntry()      { ef.entries.push({ extra: {}, boatId: '', sailNo: '', member: '', className: ef.hdr.className, cells: Array(ef.nRaces).fill('') }); efRenderMatrix(); }
+function efAddRace()       { ef.nRaces++; ef.entries.forEach(e => e.cells.push('')); efRenderMatrix(); }
+function efFillDNS() {
+    ef.entries.forEach(e => { if (e.cells.some(c => efS(c))) e.cells = e.cells.map(c => efS(c) ? c : 'DNS'); });
+    efRenderMatrix();
+}
+function efDelEntry(i) {
+    const e = ef.entries[i];
+    if (e.cells.some(c => efS(c)) && !confirm(`Remove ${e.member || 'this entry'} and all of its results?`)) return;
+    ef.entries.splice(i, 1);
+    efRenderMatrix();
+}
+function efDelRace() {
+    if (ef.nRaces <= 1) return;
+    if (!confirm(`Remove Race ${ef.nRaces} and all of its results?`)) return;
+    ef.nRaces--;
+    ef.entries.forEach(e => e.cells.pop());
+    efRenderMatrix();
+}
+
+function efShow(kind, title, list) {
+    const el = document.getElementById('efIssues');
+    if (!el) return;
+    el.innerHTML = `<div class="fn-message visible ${kind}"><strong>${escHtml(title)}</strong>` +
+        (list && list.length ? `<ul class="ef-ul">${list.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : '') + `</div>`;
+    el.scrollIntoView({ block: 'nearest' });
+}
+
+// save=false: check only.  save=true: server re-validates, writes the file, clears the error, then processing is started.
+async function efSubmit(save) {
+    if (!ef) return;
+    const a = efMarkCells();
+    if (a.issues.length) { efShow('error', 'Fix these first', a.issues); return; }
+    efBusy(true);
+    try {
+        const r = await gw({
+            action: save ? 'saveResultsFile' : 'validateResults',
+            fileId: ef.fileId, expectedUpdated: ef.updated, rawData: efSerialise()
+        }, FILE_GATEWAY_URL);
+        if (!r.ok) { efShow('error', save ? 'Not saved - the file still has problems:' : 'Problems found:', r.errors || []); return; }
+        if (!save) { efShow('success', 'No problems found - ready to save.', []); return; }
+        closeErrorEditor();
+        await efAfterQueued('Saved and queued.');
+    } catch (err) {
+        efShow('error', 'Error: ' + err.message, []);
+    } finally {
+        if (ef) efBusy(false);
+    }
+}
+
+
+loadAll();
+if (window.lucide) lucide.createIcons();
+
+
+</script>
+
+<script>
+    Promise.all([
+        fetch('nav.html').then(r => r.text()),
+        fetch('auditLog.html').then(r => r.text()),
+    ]).then(([navHtml, auditHtml]) => {
+        document.getElementById('nav-placeholder').innerHTML = navHtml;
+        document.getElementById('auditLog-placeholder').innerHTML = auditHtml;
+        AuditLog.init();
+        Nav.init();
+        if (window.lucide) lucide.createIcons();
+    });
+</script>
+</body>
+</html>

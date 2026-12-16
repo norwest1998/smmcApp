@@ -1,0 +1,3222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SMMC Race Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =================== THEME.CSS (club design system) =================== */
+/* =================================================================
+   THEME.CSS — shared design system for SMMC pages (index.html, admin.html)
+   Design tokens, glass/panel primitives, nav, buttons, badges, tabs,
+   search, filter buttons, member/app drawers & lists, tile-grid, tag, footer.
+   Page-specific layout (hero, results, weather, calendar, etc.) stays
+   in each page's own <style> block.
+   ================================================================= */
+
+  /* =========================================================
+     DESIGN TOKENS — change these to re-skin every page at once
+     ========================================================= */
+  :root{     
+    --ocean-deep:   #071b2c;
+    --ocean-mid:    #0f3550;
+    --sea-teal:     #164a56;
+    --foam:         #eaf6f6;
+    --foam-dim:     rgba(234,246,246,0.62);
+    --signal:       #ff6a3d;   /* regatta / logo accent */
+    --glow:         #5eead4;   /* wake / bioluminescent accent */
+    --whatsapp:     #1a8139;
+
+    --glass-fill:   rgba(255,255,255,0.06);
+    --glass-fill-hi:rgba(255,255,255,0.11);
+    --glass-border: rgba(255,255,255,0.16);
+    --glass-blur:   18px;
+
+    --font-display: 'Inter', sans-serif;
+    --font-body:    'Inter', sans-serif;
+    --font-data:    'Inter', sans-serif;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior:smooth; }
+
+  .sub-header-bar {
+    position: sticky;
+    top: var(--nav-h, 66px);
+    z-index: 40;
+    padding: 10px 28px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--glow);
+    background: rgba(7,27,44,0.65);
+    border-bottom: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  body{
+    font-family:var(--font-body);
+    color:var(--foam);
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(94,234,212,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(255,106,61,0.08), transparent 55%),
+      linear-gradient(180deg, var(--ocean-deep) 0%, var(--ocean-mid) 55%, var(--sea-teal) 100%);
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* Subtle moving caustic light — water without a hero photo */
+  body::before{
+    content:"";
+    position:fixed; inset:-20%;
+    background:
+      repeating-linear-gradient(115deg,
+        rgba(255,255,255,0.025) 0px,
+        rgba(255,255,255,0.025) 2px,
+        transparent 2px,
+        transparent 140px);
+    animation:drift 22s linear infinite;
+    pointer-events:none;
+    z-index:0;
+  }
+  @keyframes drift{
+    0%{ transform:translate(0,0); }
+    100%{ transform:translate(-140px,80px); }
+  }
+
+  /* =========================================================
+     GLASS PRIMITIVE — the one reusable surface every card uses
+     ========================================================= */
+  .glass{
+    background:linear-gradient(155deg, var(--glass-fill-hi), var(--glass-fill));
+    border:1px solid var(--glass-border);
+    border-radius:20px;
+    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%);
+    backdrop-filter:blur(var(--glass-blur)) saturate(140%);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.25) inset,
+      0 -1px 12px rgba(255,255,255,0.03) inset,
+      0 18px 40px rgba(2,10,18,0.35);
+    position:relative;
+  }
+  .glass::after{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:inherit;
+    background:linear-gradient(120deg, rgba(255,255,255,0.14) 0%, transparent 30%);
+    pointer-events:none;
+  }
+  .nav-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  /* =========================================================
+     NAV & DROPDOWNS
+     ========================================================= */
+  .nav-glass{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px;
+    padding:14px 28px;
+    margin:0;
+    border-radius:0;
+    border-left:none; border-right:none; border-top:none;
+    -webkit-backdrop-filter:blur(20px) saturate(150%);
+    backdrop-filter:blur(20px) saturate(150%);
+    background:rgba(7,27,44,0.75);
+    border-bottom:1px solid var(--glass-border);
+  }
+  .nav-glass::after{ display:none; }
+
+  .brand{ display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .logo{ width:38px; height:38px; flex:none; border-radius:20%; object-fit:cover; border:1px solid var(--glass-border); }
+
+  .brand-text{ display:flex; flex-direction:column; line-height:1.05; }
+  .brand-text strong{
+    font-family:var(--font-display); font-size:17px; letter-spacing:0.01em; color:var(--foam);
+  }
+  .brand-text span{
+    font-family:var(--font-data); font-size:10.5px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--glow);
+  }
+  .sailing-norwest{
+    font-family:'Saira Extra Condensed', sans-serif;
+    font-weight:300; text-transform:uppercase; color:var(--glow);
+    margin:0; font-size:10.5px; letter-spacing:0.14em;
+  }
+
+  .nav-links{ display:flex; gap:8px; align-items:center; list-style:none; }
+  .nav-item{ position:relative; }
+  .nav-link{
+    font-family:var(--font-body); font-size:13.5px; font-weight:500;
+    color:var(--foam-dim); text-decoration:none;
+    padding:8px 14px; border-radius:10px;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:background 0.2s ease, color 0.2s ease;
+    cursor:pointer;
+  }
+  .nav-link:hover, .nav-item:hover > .nav-link{
+    background:var(--glass-fill-hi); color:var(--foam);
+  }
+  
+  /* Dropdown Menu styling */
+  .dropdown-menu{
+    position:absolute; top:100%; left:0;
+    min-width:200px;
+    padding:8px;
+    padding-top:14px;   /* visual gap, still inside the hoverable box */
+    margin-top:-6px;    /* pulls the box up so it touches .nav-link, no dead zone */
+    display:flex; flex-direction:column; gap:4px;
+    list-style:none;
+    opacity:0; transform:translateY(8px); pointer-events:none;
+    transition:opacity 0.2s ease, transform 0.2s ease;
+    z-index:60;
+  }
+  .nav-item:hover .dropdown-menu,
+  .nav-item:focus-within .dropdown-menu{
+    opacity:1; transform:translateY(0); pointer-events:auto;
+  }
+  .dropdown-menu a{
+    font-family:var(--font-body); font-size:13px; font-weight:500;
+    color:var(--foam-dim); text-decoration:none;
+    padding:8px 12px; border-radius:8px;
+    display:block;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .dropdown-menu a:hover{
+    background:var(--glass-fill-hi); color:var(--glow);
+  }
+
+  /* Mobile menu toggle button */
+  .nav-toggle{ display:none; background:none; border:none; color:var(--foam); cursor:pointer; }
+
+  @media (max-width:860px){
+    .nav-links{ display:none; }
+    .nav-toggle{ display:block; }
+  }
+
+  .btn{
+    font-family:var(--font-body); font-weight:600; font-size:14px;
+    padding:12px 22px; border-radius:12px; text-decoration:none;
+    display:inline-flex; align-items:center; gap:8px; border:none; cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn-primary{
+    background:linear-gradient(135deg, var(--glow), #38bfa1);
+    color:var(--ocean-deep);
+    box-shadow:0 8px 24px rgba(94,234,212,0.25);
+  }
+  .btn-ghost{
+    background:var(--glass-fill); color:var(--foam);
+    border:1px solid var(--glass-border);
+  }
+  .btn-ghost:hover{ background:var(--glass-fill-hi); }
+
+  /* =========================================================
+     SECTION HEADERS & CONTAINERS
+     ========================================================= */
+  .container{ max-width:1180px; margin:0 auto; padding:0 28px; }
+
+  .section-head{
+    margin:54px auto 20px;
+    display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  }
+  .section-head h2{
+    font-family:var(--font-display); font-size:24px; color:var(--foam); font-weight:600;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-head p{ font-size:13.5px; color:var(--foam-dim); }
+
+  /* ── Panel shell ── */
+  .panel {
+    background: linear-gradient(155deg, var(--glass-fill-hi), var(--glass-fill));
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 18px 40px rgba(2,10,18,0.35);
+    overflow: hidden;
+  }
+ 
+  .panel-header {
+    padding: 20px 24px 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+ 
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+ 
+  .panel-title .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 8px var(--signal);
+    animation: pulse 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+ 
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+ 
+  .panel-title h3 {
+    font-size: 18px; font-weight: 600; color: var(--foam);
+  }
+ 
+  /* ── Tabs ── */
+  .tab-row {
+    display: flex;
+    gap: 4px;
+  }
+ 
+  .tab {
+    font-family: var(--font-data);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    padding: 8px 16px;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--foam-dim);
+    transition: background 0.15s, color 0.15s;
+    position: relative;
+    bottom: -1px;
+  }
+ 
+  .tab:hover { color: var(--foam); background: var(--glass-fill); }
+ 
+  .tab.active {
+    background: var(--glass-fill-hi);
+    border-color: var(--glass-border);
+    border-bottom-color: transparent;
+    color: var(--glow);
+  }
+
+  .tab-row-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .add-app-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 6px 14px;
+    margin-bottom: 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    background: var(--glass-fill);
+    border: 1px solid var(--glow);
+    color: var(--glow);
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .add-app-pill.visible { display: inline-flex; }
+
+  .add-app-pill:hover {
+    background: var(--glow);
+    color: var(--ocean-deep);
+  }
+
+  .pill-sent { background: rgba(99,190,123,0.18); color: #63be7b; border-color: rgba(99,190,123,0.35); }
+
+  /* ── Tab content ── */
+  .tab-content { display: none; padding: 20px 24px 24px; }
+  .tab-content.active { display: block; }
+
+  /* ── Search bar ── */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+ 
+  .search-icon {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--foam-dim);
+    pointer-events: none;
+  }
+ 
+  .search-input {
+    width: 100%;
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    padding: 10px 14px 10px 36px;
+    border-radius: 10px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--foam);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+ 
+  .search-input::placeholder { color: var(--foam-dim); }
+  .search-input:focus { border-color: rgba(94,234,212,0.45); }
+
+  .member-filter-btn {
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--foam-dim);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+
+.member-filter-btn:hover { color: var(--foam); background: var(--glass-fill-hi); }
+.member-filter-btn.active { background: var(--glass-fill-hi); border-color: var(--glow); color: var(--glow); }
+  .member-filter-select {
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--foam-dim);
+    outline: none;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .member-filter-select:focus,
+  .member-filter-select.active {
+    background: var(--glass-fill-hi);
+    border-color: var(--glow);
+    color: var(--glow);
+  }
+  .member-filter-select option {
+    background: var(--ocean-mid);
+    color: var(--foam);
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--font-data);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+ 
+  .badge-full     { background: rgba(94,234,212,0.15);  border: 1px solid rgba(94,234,212,0.35);  color: var(--glow); }
+  .badge-expired   { background: rgba(255,106,61,0.12);  border: 1px solid rgba(255,106,61,0.3);   color: var(--signal); }
+  .badge-affiliate   { background: rgba(96,165,250,0.12);  border: 1px solid rgba(96,165,250,0.3);   color: #93c5fd; }
+  .badge-admin     { background: rgba(90, 89, 88, 0.12); border: 1px solid rgba(255,209,102,0.3);  color: #63532d; }
+  .badge-default  { background: var(--glass-fill);      border: 1px solid var(--glass-border);    color: var(--foam-dim); }
+
+  /* ── Member detail drawer ── */
+  .drawer-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(7,27,44,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+ 
+  .drawer-overlay.open { display: flex; }
+ 
+  .drawer {
+    background: linear-gradient(155deg, rgba(255,255,255,0.12), rgba(255,255,255,0.06));
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    box-shadow: 0 32px 64px rgba(2,10,18,0.55);
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+ 
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+ 
+  .drawer-header h4 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--foam);
+  }
+ 
+  .drawer-close {
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--foam-dim);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+ 
+  .drawer-close:hover { background: var(--glass-fill-hi); color: var(--foam); }
+ 
+  .drawer-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+ 
+  .drawer-avatar {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--glow), #38bfa1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700;
+    color: var(--ocean-deep);
+    flex-shrink: 0;
+  }
+ 
+  .drawer-name-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 4px;
+  }
+ 
+  .drawer-name-col { display: flex; flex-direction: column; gap: 4px; }
+  .drawer-name { font-size: 20px; font-weight: 700; color: var(--foam); }
+ 
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+ 
+  .detail-item {
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+ 
+  .detail-item.full-width { grid-column: 1 / -1; }
+ 
+  .detail-label {
+    font-family: var(--font-data);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--foam-dim);
+  }
+ 
+  .detail-value {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--foam);
+  }
+ 
+
+  /* ── Applications tab ── */
+  .app-filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+ 
+  .app-filter-btn {
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--foam-dim);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+ 
+  .app-filter-btn:hover { color: var(--foam); background: var(--glass-fill-hi); }
+ 
+  .app-filter-btn.active {
+    background: var(--glass-fill-hi);
+    border-color: var(--glow);
+    color: var(--glow);
+  }
+ 
+  .app-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  .app-list::-webkit-scrollbar { width: 6px; }
+  .app-list::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+ 
+  .app-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  }
+ 
+  .app-row:hover {
+    background: var(--glass-fill-hi);
+    border-color: rgba(94,234,212,0.3);
+    transform: translateX(2px);
+  }
+ 
+  .app-name { font-weight: 600; font-size: 14px; color: var(--foam); }
+  .app-meta { font-size: 11.5px; color: var(--foam-dim); margin-top: 2px; }
+ 
+  .app-status {
+    display: inline-block;
+    font-family: var(--font-data);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    padding: 4px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+ 
+  .status-received  { background: rgba(96,165,250,0.15);  border: 1px solid rgba(96,165,250,0.35);  color: #93c5fd; }
+  .status-progress  { background: rgba(245,158,11,0.15);  border: 1px solid rgba(245,158,11,0.35);  color: #fbbf24; }
+  .status-awaiting  { background: rgba(255,106,61,0.15);  border: 1px solid rgba(255,106,61,0.35);  color: var(--signal); }
+  .status-processed { background: rgba(94,234,212,0.15);  border: 1px solid rgba(94,234,212,0.35);  color: var(--glow); }
+ 
+  .app-chevron { color: var(--foam-dim); font-size: 16px; }
+ 
+  /* Application detail placeholder drawer */
+  .app-drawer-placeholder {
+    padding: 32px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+ 
+  .app-drawer-placeholder .placeholder-icon {
+    font-size: 36px;
+    opacity: 0.5;
+  }
+ 
+  .app-drawer-placeholder p {
+    font-size: 13px;
+    color: var(--foam-dim);
+    max-width: 280px;
+    line-height: 1.5;
+  }
+ 
+  .app-drawer-placeholder .app-id-chip {
+    font-family: var(--font-data);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--glow);
+  }
+ 
+  /* Empty states */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--foam-dim);
+    font-size: 13px;
+  }
+ 
+  /* Loading spinner */
+ .spinner {
+    display: inline-block;
+    vertical-align: middle;
+    box-sizing: border-box;
+    width: 20px; height: 20px;
+    border: 2px solid var(--glass-border);
+    border-top-color: var(--glow);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  .spinner-lg { display: block; width: 32px; height: 32px; border-width: 3px; margin: 0 auto; }
+  button .spinner { width: 14px; height: 14px; margin-right: 6px; }
+
+  .tile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 680px) { .tile-grid { grid-template-columns: 1fr; } }
+
+  .tile {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tile-title {
+    display: flex;
+    align-items: center; /* Vertically aligns icon and text center-to-center */
+    gap: 12px;           /* Controls horizontal space between icon and text */
+  }
+
+  .tile-icon {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--font-data);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    color: var(--foam-dim);
+    width: fit-content;
+    margin-top: auto;
+  }
+
+  /* ── Application detail sections ── */
+  .app-detail-section {
+    background: var(--glass-fill); border: 1px solid var(--glass-border);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+ 
+  .app-detail-section-title {
+    font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--glow); padding-bottom: 8px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+ 
+  .app-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .app-detail-grid .full-width { grid-column: 1 / -1; }
+ 
+  .app-detail-item { display: flex; flex-direction: column; gap: 3px; }
+ 
+  .app-detail-label {
+    font-family: var(--font-data); font-size: 9.5px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--foam-dim);
+  }
+ 
+  .app-detail-value { font-size: 13px; font-weight: 500; color: var(--foam); line-height: 1.4; }
+ 
+  .votes-for   { color: #4ade80; font-weight: 700; font-size: 15px; }
+  .votes-against { color: #f87171; font-weight: 700; font-size: 15px; }
+ 
+  .log-box {
+    font-family: var(--font-data); font-size: 8px;
+    color: var(--foam-dim); line-height: 1;
+    white-space: pre-wrap; word-break: break-word;
+    background: rgba(0,0,0,0.2); border-radius: 8px;
+    padding: 8px; max-height: 160px; overflow-y: auto;
+  }
+ 
+  /* Status badge variants for app detail */
+  .app-status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-data); font-size: 11px;
+    letter-spacing: 0.05em; padding: 5px 12px;
+    border-radius: 8px; white-space: nowrap; width: fit-content;
+  }
+ 
+  .app-status-badge.status-received  { background: rgba(96,165,250,0.15);  border: 1px solid rgba(96,165,250,0.35);  color: #93c5fd; }
+  .app-status-badge.status-progress  { background: rgba(245,158,11,0.15);  border: 1px solid rgba(245,158,11,0.35);  color: #fbbf24; }
+  .app-status-badge.status-awaiting  { background: rgba(255,106,61,0.15);  border: 1px solid rgba(255,106,61,0.35);  color: var(--signal); }
+  .app-status-badge.status-processed { background: rgba(94,234,212,0.15);  border: 1px solid rgba(94,234,212,0.35);  color: var(--glow); }
+  .app-status-badge.status-urgent    { background: rgba(255,50,50,0.15);   border: 1px solid rgba(255,50,50,0.4);    color: #ff6b6b; }
+ 
+  .urgent-note {
+    font-size: 10px; color: #ff6b6b; display: block; margin-top: 4px;
+  }
+
+  /* =========================================================
+    FOOTER
+    ========================================================= */
+  footer{
+    border-top:1px solid var(--glass-border);
+    padding:28px; margin-top:70px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    font-size:12.5px; color:var(--foam-dim);
+    position:relative; z-index:1;
+  }
+  footer a{ color:var(--glow); text-decoration:none; }
+
+  @media (prefers-reduced-motion: reduce){
+    body::before, .eyebrow .dot, .binnacle-needle{ animation:none !important; }
+    html{ scroll-behavior:auto; }
+  }
+
+  /* Loading spinner keyframe (used by .spinner) */
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+/* =================== APP-SPECIFIC STYLES (built on theme tokens) =================== */
+*{ -webkit-tap-highlight-color: transparent; }
+body{ font-family: var(--font-body); }
+button{ font-family: inherit; }
+.font-data-num{ font-variant-numeric: tabular-nums; }
+
+/* ---------- header ---------- */
+.app-nav{
+  display:flex; align-items:center; gap:12px; flex-wrap: wrap;
+}
+.logo-img{ width:42px; height:42px; border-radius:50%; object-fit:cover; flex:none; background:#fff; padding:2px; }
+.brand-text strong{ font-size:16px; }
+.app-nav .nav-spacer{ flex:1; }
+.back-btn{
+  width:36px; height:36px; flex:none;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:10px; border:1px solid var(--glass-border);
+  background:var(--glass-fill); color:var(--foam);
+  cursor:pointer; transition:background 0.15s ease;
+}
+.back-btn:hover{ background:var(--glass-fill-hi); }
+.icon-btn{
+  width:40px; height:40px; border-radius:10px;
+  background: var(--glass-fill); border:1px solid var(--glass-border); color: var(--foam);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.icon-btn:hover{ background: var(--glass-fill-hi); }
+.btn svg{ width:16px; height:16px; flex:none; }
+.entries-pill svg{ width:15px; height:15px; flex:none; }
+.race-hero .nav-arrow svg{ width:16px; height:16px; }
+.drag-handle svg{ width:16px; height:16px; }
+.subheader{
+  margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:13px;
+}
+.subheader .badge{ font-size:11px; }
+.badge-brand{ background: rgba(255,106,61,0.15); border:1px solid rgba(255,106,61,0.35); color: var(--signal); }
+.class-roundel{
+  width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  font-size:9px; font-weight:800; background: var(--glow); color: var(--ocean-deep); margin-right:5px;
+}
+
+/* ---------- shell ---------- */
+.app-wrap{ max-width: 640px; margin:0 auto; padding: 18px 14px 90px; position:relative; z-index:1; }
+.section-title{ font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--foam); margin-bottom:4px; }
+.section-hint{ font-size:12.5px; color: var(--foam-dim); margin-bottom:14px; line-height:1.5; }
+.panel-pad{ padding:18px; margin-bottom:16px; }
+
+/* ---------- toolbar row (entries pill + add race) ---------- */
+.toolbar-row{ display:flex; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+.entries-pill{
+  display:inline-flex; align-items:center; gap:7px;
+  background: var(--glass-fill); border:1px solid var(--glass-border);
+  padding:9px 14px; border-radius: 999px; font-size:13px; color: var(--foam); flex:1;
+  cursor: pointer;
+}
+.entries-pill.editable{ border-color: var(--glow); color: var(--glow); }
+.toolbar-row .btn-primary{ flex:none; white-space:nowrap; }
+.btn-block{ width:100%; justify-content:center; }
+.btn-sm{ padding:9px 14px; font-size:12.5px; border-radius:10px; }
+
+/* ---------- event list ---------- */
+.event-item{
+  display:flex; align-items:center; gap:12px;
+  padding:12px 8px; border-radius:12px; cursor:pointer;
+  border-bottom:1px solid var(--glass-border);
+}
+.event-item:last-child{ border-bottom:none; }
+.event-item:hover{ background: var(--glass-fill); }
+.event-item.event-disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+.event-date-block{
+  flex:none; width:50px; text-align:center; border-radius:10px; padding:6px 0;
+  background: rgba(255,255,255,0.06); border:1px solid var(--glass-border);
+}
+.event-date-block .dow{ font-size:9px; text-transform:uppercase; letter-spacing:.06em; color: var(--glow); }
+.event-date-block .dnum{ font-size:17px; font-weight:700; font-family: var(--font-display); color: var(--foam); line-height:1.1; }
+.event-date-block .mon{ font-size:9px; text-transform:uppercase; color: var(--foam-dim); }
+.event-main{ flex:1; min-width:0; }
+.event-name{ font-weight:600; font-size:14px; color: var(--foam); }
+.event-meta{ font-size:12px; color: var(--foam-dim); margin-top:2px; }
+.empty-note{ text-align:center; padding:30px 10px; color: var(--foam-dim); font-size:13.5px; }
+
+/* ---------- competitor selection ---------- */
+.member-row{ display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--glass-border); }
+.member-row:last-child{ border-bottom:none; }
+.member-row:hover{ background: var(--glass-fill); border-radius:8px; }
+.checkbox{
+  width:23px; height:23px; border-radius:7px; border:2px solid var(--glass-border); flex:none;
+  display:flex; align-items:center; justify-content:center; background: transparent;
+}
+.checkbox.checked{ background: var(--glow); border-color: var(--glow); }
+.checkbox svg{ width:13px; height:13px; display:none; stroke: var(--ocean-deep); stroke-width:3; }
+.checkbox.checked svg{ display:block; }
+.member-name{ font-weight:600; font-size:14px; color: var(--foam); flex:1; }
+.sail-pill{ display:inline-block; box-sizing:border-box; width:52px; text-align:center; white-space:nowrap; }
+.sail-tag{ font-family: var(--font-data); font-weight:600; font-size:12.5px; background: var(--glass-fill); border:1px solid var(--glass-border); color: var(--glow); padding:4px 9px; border-radius:7px; }
+.select-all-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.select-all-row button{ background:none; border:none; color: var(--glow); font-weight:600; font-size:12.5px; cursor:pointer; padding:4px; }
+.count-banner{ font-size:12.5px; color: var(--foam-dim); margin-top:10px; text-align:center; }
+
+/* ---------- race capture ---------- */
+.race-hero{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.race-hero .nav-arrow{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--glass-border);
+  background: var(--glass-fill); color: var(--foam); display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.race-hero .nav-arrow:disabled{ opacity:.3; }
+.race-hero .nav-arrow.action-ready{ background: linear-gradient(135deg, var(--glow), #38bfa1); color: var(--ocean-deep); border-color: transparent; }
+.race-hero-title{ text-align:center; }
+.race-hero-title .rnum{ font-family: var(--font-display); font-size:20px; font-weight:700; color: var(--foam); }
+.race-hero-title .rstatus{ font-size:11.5px; color: var(--foam-dim); margin-top:2px; }
+
+.race-grid{ display:flex; gap:12px; }
+.positions-col{ flex:1.1; min-width:0; }
+.available-col{ flex:1; min-width:0; }
+.col-label{ font-family: var(--font-data); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color: var(--foam-dim); margin-bottom:8px; padding-left:2px; }
+
+.pos-slot{
+  display:flex; align-items:center; gap:9px; padding:9px 10px; margin-bottom:7px; border-radius:12px; min-height:46px;
+  border:1.5px dashed var(--glass-border); background: rgba(255,255,255,0.03);
+}
+.pos-slot.filled{ border-style:solid; border-color: var(--glass-border); background: var(--glass-fill); }
+.pos-num{ font-family: var(--font-display); font-weight:700; font-size:14px; width:18px; text-align:center; color: var(--foam-dim); flex:none; }
+.pos-slot.filled .pos-num{ color: var(--glow); }
+.pos-fill{ flex:1; font-size:13px; color: var(--foam); }
+.pos-fill .p-sail{ font-family: var(--font-data); font-weight:700; font-size:13.5px; }
+.pos-fill .p-name{ font-size:11px; color: var(--foam-dim); }
+.drag-handle{
+  flex:none; width:22px; height:30px; display:flex; align-items:center; justify-content:center;
+  color: var(--foam-dim); cursor: grab; touch-action:none; font-size:16px; letter-spacing:-2px;
+}
+.drag-handle:active{ cursor:grabbing; color: var(--glow); }
+
+.pos-code-row{
+  display:flex; align-items:center; gap:10px; padding:9px 10px; margin-bottom:7px; border-radius:12px; min-height:46px;
+  background: rgba(255,106,61,0.10); border: 1px solid rgba(255,106,61,0.22);
+}
+.pos-code-row .code-badge{ font-family: var(--font-data); font-size:10.5px; font-weight:800; letter-spacing:.04em; color: var(--signal); background: rgba(255,106,61,0.16); padding:3px 8px; border-radius:6px; flex:none; }
+.pos-code-row.ro{ background: rgba(94,234,212,0.08); border-color: rgba(94,234,212,0.22); }
+.pos-code-row.ro .code-badge{ color: var(--glow); background: rgba(94,234,212,0.14); }
+.pos-code-row .p-sail{ font-family: var(--font-data); font-weight:700; font-size:13px; color: var(--foam); }
+
+.icon-wrap{ display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start; }
+.sail-icon{
+  width:56px; height:56px; border-radius:14px;
+  background: linear-gradient(160deg, var(--ocean-mid), var(--ocean-deep));
+  border: 1px solid var(--glass-border);
+  color: var(--foam); display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; user-select:none; -webkit-user-select:none; position:relative;
+  box-shadow: 0 2px 8px rgba(2,10,18,0.35);
+}
+.sail-icon:active{ transform: scale(0.93); }
+.sail-icon .num{ font-family: var(--font-data); font-weight:700; font-size:14.5px; line-height:1; }
+.sail-icon .rank{ font-size:8px; color: var(--glow); margin-top:3px; font-weight:600; }
+.sail-icon .pennant{ position:absolute; top:-4px; right:-4px; width:13px; height:13px; border-radius:50%; background: var(--signal); border:2px solid var(--ocean-deep); }
+.icon-empty-note{ font-size:12.5px; color: var(--foam-dim); padding:10px 4px; }
+
+.race-list-item{ display:flex; align-items:center; gap:6px; border-bottom:1px solid var(--glass-border); }
+.race-list-item:last-child{ border-bottom:none; }
+.race-list-main{ display:flex; align-items:center; gap:10px; padding:12px 6px; flex:1; min-width:0; cursor:pointer; border-radius:8px; }
+.race-list-main:hover{ background: var(--glass-fill); }
+.race-list-item .rbadge{ width:36px; height:36px; border-radius:10px; flex:none; background: linear-gradient(135deg, var(--glow), #38bfa1); color: var(--ocean-deep); display:flex; align-items:center; justify-content:center; font-weight:800; font-family:var(--font-display); }
+.race-list-item .rinfo{ flex:1; font-size:13px; min-width:0; }
+.race-list-item .rinfo .rtitle{ font-weight:600; color: var(--foam); }
+.race-list-item .rinfo .rsub{ color: var(--foam-dim); font-size:11.5px; margin-top:1px; }
+.chevron{ color: var(--foam-dim); flex:none; }
+.icon-btn-sm{ width:32px; height:32px; flex:none; border-radius:8px; border:1px solid var(--glass-border); background:var(--glass-fill); color:var(--foam-dim); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.icon-btn-sm:hover{ background: rgba(255,106,61,0.15); color:var(--signal); border-color: rgba(255,106,61,0.35); }
+.icon-btn-sm svg{ width:16px; height:16px; }
+.race-insert-row{ display:flex; align-items:center; gap:6px; padding:5px 6px; cursor:pointer; color:var(--foam-dim); font-size:10.5px; font-weight:600; }
+.race-insert-row:hover{ color:var(--glow); }
+.race-insert-row .insert-line{ flex:1; height:1px; background: var(--glass-border); }
+.race-insert-row svg{ width:14px; height:14px; flex:none; }
+
+/* ---------- class emblem images + filter bar ---------- */
+.class-emblem{ border-radius:6px; object-fit:contain; flex:none; background:var(--foam); }
+.class-filter-bar {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:4px;
+}
+.class-filter-btn { 
+  display:flex; align-items:center; gap:7px;
+  font-family:var(--font-data); font-size:11.5px; letter-spacing:.02em;
+  padding:0; width:40px; height:40px; justify-content:center; border-radius:10px; cursor:pointer; overflow:hidden;
+  background:var(--glass-fill); border:1px solid var(--glass-border); color:var(--foam-dim);
+  transition:background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.class-filter-btn:hover { color:var(--foam); background:var(--glass-fill-hi); }
+.class-filter-btn.active { background:var(--glass-fill-hi); border-color:var(--glow); color:var(--glow); box-shadow:0 0 0 2px var(--glow); }
+.class-filter-btn:has(.cal-filter-icon){ border:none; background:var(--foam); }
+.class-filter-btn .cal-filter-icon {
+  width:100%; height:100%; object-fit:contain; border-radius:0; flex-shrink:0;
+  background:var(--foam); padding:5px; box-sizing:border-box;
+}
+.class-filter-btn .cal-filter-icon--all {
+  width:22px; height:22px; border-radius:5px; flex-shrink:0;
+  background:var(--glass-fill-hi); display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; color:inherit;
+}
+.class-filter-btn.round{ border-radius:50%; }
+.pill-abbr{ font-size:11px; font-weight:700; color:#0b1f33; }
+.class-filter-btn.round .cal-filter-icon{ border-radius:50%; }
+.class-roundel-all{ background: var(--glass-fill-hi); color: var(--foam); }
+.class-roundel-all svg{ width:12px; height:12px; }
+
+/* ---------- dropdown side menu ---------- */
+.menu-backdrop{ position:fixed; inset:0; background: rgba(2,10,18,0.6); z-index:50; opacity:0; pointer-events:none; transition: opacity .18s ease; }
+.menu-backdrop.open{ opacity:1; pointer-events:auto; }
+.menu-panel{
+  position:fixed; top:0; right:0; height:100%; width:min(300px,84vw); z-index:51;
+  background: linear-gradient(180deg, var(--ocean-mid), var(--ocean-deep));
+  border-left:1px solid var(--glass-border);
+  box-shadow: -12px 0 30px rgba(2,10,18,0.45);
+  transform: translateX(100%); transition: transform .22s ease; display:flex; flex-direction:column; padding: 18px 0;
+}
+.menu-panel.open{ transform: translateX(0); }
+.menu-panel-head{ padding: 4px 18px 14px; border-bottom:1px solid var(--glass-border); margin-bottom:6px; }
+.menu-panel-head .mp-title{ font-weight:700; font-size:14.5px; color: var(--foam); }
+.menu-panel-head .mp-sub{ font-size:11.5px; color: var(--foam-dim); margin-top:2px; }
+.menu-item{ display:flex; align-items:center; gap:12px; padding:14px 18px; cursor:pointer; font-size:14px; font-weight:500; color: var(--foam); }
+.menu-item:hover{ background: var(--glass-fill); }
+.menu-item svg{ width:18px; height:18px; flex:none; color: var(--glow); }
+.menu-item.disabled{ opacity:.35; pointer-events:none; }
+.menu-sep{ height:1px; background: var(--glass-border); margin:8px 0; }
+
+/* ---------- full screen overlay ---------- */
+.overlay{ position:fixed; left:0; right:0; bottom:0; top:var(--nav-h, 64px); z-index:45; overflow-y:auto; display:none;
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(94,234,212,0.10), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(255,106,61,0.08), transparent 55%),
+    linear-gradient(180deg, var(--ocean-deep) 0%, var(--ocean-mid) 55%, var(--sea-teal) 100%);
+}
+.overlay.open{ display:block; }
+.overlay-head{ position:sticky; top:0; z-index:2; background: rgba(7,27,44,0.85); backdrop-filter: blur(14px); padding:16px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--glass-border); }
+.overlay-head h2{ font-family: var(--font-display); font-size:16px; color: var(--foam); }
+.overlay-body{ padding:16px 14px 60px; max-width:700px; margin:0 auto; }
+
+table.data-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+table.data-table th, table.data-table td{ padding:8px 7px; text-align:center; border-bottom:1px solid var(--glass-border); white-space:nowrap; color: var(--foam); }
+table.data-table th{ font-size:10px; text-transform:uppercase; letter-spacing:.03em; color: var(--foam-dim); font-weight:700; }
+table.data-table td.name-cell, table.data-table th.name-cell{ text-align:left; font-weight:600; position:sticky; left:0; background: var(--ocean-mid); }
+table.data-table .discarded{ color: var(--foam-dim); text-decoration:line-through; opacity:.55; }
+table.data-table .dnf-cell{ color: var(--signal); font-weight:700; font-size:11px; }
+table.data-table .net-cell{ font-weight:800; color: var(--glow); }
+.table-scroll{ overflow-x:auto; padding:6px; }
+
+textarea.report-box{ width:100%; min-height:130px; padding:12px; border-radius:12px; border:1px solid var(--glass-border); font-family:inherit; font-size:13px; resize:vertical; background: var(--glass-fill); color: var(--foam); }
+textarea.report-box::placeholder{ color: var(--foam-dim); }
+.field-label{ font-family: var(--font-data); font-size:11px; font-weight:700; color: var(--foam-dim); margin-bottom:6px; text-transform:uppercase; letter-spacing:.03em; }
+
+/* ---------- long-press modal ---------- */
+.modal-backdrop{ position:fixed; inset:0; background: rgba(2,10,18,0.65); z-index:60; display:none; align-items:flex-end; justify-content:center; }
+.modal-backdrop.open{ display:flex; }
+.modal-sheet{ background: linear-gradient(180deg, var(--ocean-mid), var(--ocean-deep)); border:1px solid var(--glass-border); border-top-left-radius:20px; border-top-right-radius:20px; width:100%; max-width:480px; padding:10px 16px 26px; animation: slideUp .18s ease; }
+@keyframes slideUp{ from{ transform: translateY(16px); opacity:0; } to{ transform:none; opacity:1; } }
+.modal-handle{ width:38px; height:4px; border-radius:2px; background: var(--glass-border); margin: 8px auto 14px; }
+.modal-title{ text-align:center; font-weight:700; color: var(--foam); margin-bottom:2px; }
+.modal-sub{ text-align:center; color: var(--foam-dim); font-size:12.5px; margin-bottom:16px; }
+.modal-opt{ display:flex; flex-direction:column; padding:14px; border-radius:12px; margin-bottom:8px; background: var(--glass-fill); border:1px solid var(--glass-border); cursor:pointer; font-weight:600; font-size:14px; color: var(--foam); }
+.modal-opt .tag-desc{ font-weight:400; font-size:11.5px; color: var(--foam-dim); margin-top:2px; }
+.modal-opt.dns, .modal-opt.dnf{ color: var(--signal); }
+.modal-opt.ro, .modal-opt.finish{ color: var(--glow); }
+.modal-cancel{ text-align:center; padding:14px; font-weight:600; color: var(--foam-dim); cursor:pointer; }
+
+.toast{
+  position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); left:50%; transform: translateX(-50%);
+  background: var(--ocean-deep); color: var(--foam); border:1px solid var(--glass-border);
+  padding:11px 18px; border-radius:999px; font-size:13px; font-weight:600;
+  box-shadow: 0 12px 30px rgba(2,10,18,0.5); z-index:70; opacity:0; pointer-events:none; transition: opacity .2s ease, bottom .2s ease;
+}
+.toast.show{ opacity:1; bottom:28px; }
+.helper-note{ font-size:11.5px; color: var(--foam-dim); margin-top:10px; line-height:1.5; }
+
+#boatList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ---------- practice mode ---------- */
+.practice-chip{ font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--signal); background:rgba(255,106,61,0.16); border:1px solid rgba(255,106,61,0.35); padding:3px 10px; border-radius:999px; text-transform:none; }
+.practice-btn{ font-family:inherit; font-size:11px; font-weight:600; color:var(--foam); background:var(--glass-fill); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px; cursor:pointer; text-transform:none; letter-spacing:0; }
+.practice-btn:hover{ background:var(--glass-fill-hi); }
+body.practice .sub-header-bar{ background:rgba(90,30,10,0.75); color:var(--signal); }
+.practice-offer{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; margin-bottom:14px; border-radius:12px; background:rgba(255,106,61,0.08); border:1px dashed rgba(255,106,61,0.4); font-size:12.5px; color:var(--foam-dim); }
+.practice-offer span{ flex:1; min-width:180px; }
+.hc-row{display:flex;align-items:center;gap:8px;width:100%}
+.hc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-adj{display:inline-block;min-width:34px;text-align:right;color:var(--glow);font-variant-numeric:tabular-nums}
+.hc-new{display:inline-block;min-width:38px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.446.0/dist/umd/lucide.min.js"></script>
+<script src="shared.js"></script>
+<body>  
+<div id="app-header"></div>
+<div id="app-subheader"></div>
+<div id="app-body"></div>
+<div id="toast" class="toast"></div>
+<script>
+/* ============ EMBEDDED DATA ============ */
+const LOGO_DATA_URI = "/Home/images/logo/smmc-logo.png";
+const EMBLEM_IMAGE_URI = "/Home/images/classes/";
+// Events with no specific class: every active boat is eligible, with a class filter on the entries screen
+const OPEN_CLASSES = ['', 'ALL', 'ANY', 'OPEN', 'MIXED', 'SOCIAL', 'GENERAL', 'TWILIGHT'];
+const restStatus = ev => ev && ev.social ? 'No Score' : 'Not Started';
+function hasSession(){
+  try { const u = JSON.parse(localStorage.getItem('SMMC_USER') || 'null');
+        return !!localStorage.getItem(TOKEN_KEY) && !!u && u.exp > Date.now(); } catch(e){ return false; }
+}
+const CAL_WEBAPP_URL = "calendar";   // forwarded by dataGateway
+
+let EVENTS = [];
+let MEMBERS = [];
+let GUESTS = [];
+
+/* ============ PRACTICE MODE DATA (no network, no sheets) ============ */
+let LIVE_EVENTS = [];
+const PRACTICE_MEMBERS = [
+  {id:'P1',member:'Alex Anchor',   sailNo:'11', className:'DF95', homeClub:'SMMC', hull:'white'},
+  {id:'P2',member:'Bella Bowline', sailNo:'22', className:'DF95', homeClub:'SMMC', hull:'blue'},
+  {id:'P3',member:'Charlie Cleat', sailNo:'33', className:'DF95', homeClub:'SMMC', hull:'red'},
+  {id:'P4',member:'Dana Deck',     sailNo:'44', className:'DF95', homeClub:'SMMC', hull:'green'},
+  {id:'P5',member:'Eddie Ebb',     sailNo:'55', className:'DF95', homeClub:'SMMC', hull:'yellow'},
+  {id:'P6',member:'Fiona Flood',   sailNo:'66', className:'DF95', homeClub:'SMMC', hull:'purple'},
+  {id:'P7',member:'Gus Gybe',      sailNo:'77', className:'DF95', homeClub:'SMMC', hull:'orange'},
+  {id:'P8',member:'Hana Helm',     sailNo:'88', className:'DF95', homeClub:'SMMC', hull:'pink'}
+];
+const PRACTICE_GUESTS = [
+  {id:'PG1',member:'Visiting Sailor', sailNo:'99', className:'DF95', homeClub:'Guest Club', isGuest:true}
+];
+function practiceEvents(){
+  const t = new Date();
+  const d = `${String(t.getDate()).padStart(2,'0')}/${String(t.getMonth()+1).padStart(2,'0')}/${t.getFullYear()}`;
+  return [{ id:'PRACTICE', date:d, start:'11:00', end:'13:00', class:'DF95', regattaType:'Practice', round:'1', season:'Practice', status:'Not Started' }];
+}
+
+/* ======== create function to fetch Members ============= */
+async function getMembers(allowedClasses) {
+  if (state.practice) { MEMBERS = PRACTICE_MEMBERS.map(m => ({...m})); return; }
+  try {
+    const rows = await fetchSheet("members", "ClassMembers");
+    const activeRows = rows.filter(r => String(r.Active).trim().toLowerCase() === "true");
+
+    const ac = String(allowedClasses || 'ALL').trim();
+    
+    // Treat generic series names or blank classes as an "ALL classes" pass
+    const isAllClasses = OPEN_CLASSES.includes(ac.toUpperCase());
+    
+    const allowedArray = ac.split(',').map(c => c.trim().toLowerCase());
+
+    const filtered = isAllClasses 
+         ? activeRows 
+         : activeRows.filter(r => allowedArray.includes(String(r.Class || r.className).trim().toLowerCase()));
+
+    MEMBERS = filtered.map(m => ({
+         ...m,
+         id: m.BoatID || m.id,
+         className: m.Class ?? m.className,
+         homeClub: m.homeClub || m.HomeClub || "SMMC",
+         boat: m.BoatID || m.id,
+         member: m.Member,
+         sailNo: m.SailNo,
+         hull: m["Hull Colour"] || m.hull || "white"
+    }));
+  } catch (error) {
+    console.error("Failed to load member data:", error);
+    MEMBERS = [];
+  }
+}
+
+async function getGuests(eventId, className) {
+  if (state.practice) { GUESTS = PRACTICE_GUESTS.map(g => ({...g})); return; }
+  try {
+    // Navigate naturally via Gateway.js leveraging the internal results database natively
+    const rows = await fetchSheet("results", "GuestRegistrations");
+    
+    // Ensure generic event names don't overwrite a guest's specific class
+    const ac = String(className || 'ALL').trim().toUpperCase();
+    const defaultClass = OPEN_CLASSES.includes(ac) ? '' : className;
+
+    GUESTS = rows
+      .filter(g => String(g.EventID) === String(eventId))
+      .map(g => ({
+        id:        'G-' + (g.HexKey ?? g.SailNo),   
+        member:    g.CompetitorName,
+        sailNo:    String(g.SailNo),
+        className: g.RaceClass || g.Model || defaultClass,  
+        homeClub:  g.HomeClub || "Guest Club",
+        hull:      g.HullColour || g.HullColor || "white",
+        isGuest:   true
+      }));
+  } catch (e) {
+    console.error("Failed to load guests:", e);
+    GUESTS = [];
+  }
+}
+
+/* ======== ELIGIBLE BOATS (server roster) ======== */
+// The Race Results web app is the single definition of who may enter a series (Series.RosterMode + this event's guests).
+// For series events its list replaces the class filter above, so the picker only offers boats that will pass validation.
+// If the service cannot be reached the club roster is kept and saveAndSend still validates before anything is uploaded.
+let ELIGIBLE = null;   // Set of boatIds the server accepts for this event, or null when it could not be checked
+async function applyEligibleBoats(ev){
+  ELIGIBLE = null;
+  if(state.practice || ev.social || !ev.seriesId) return;
+  try{
+    const r = await loadEligibleBoats(ev.seriesId, ev.id);
+    MEMBERS = r.boats.filter(b => !b.isGuest).map(b => ({
+      id: b.boatId, boat: b.boatId, member: b.member, sailNo: b.sailNo, className: b.className, hull: b.hull || 'white',
+      homeClub: b.homeClub || 'SMMC', Handicap: b.handicap, 'GH HCap': b.ghHcap }));
+    GUESTS = r.boats.filter(b => b.isGuest).map(b => ({
+      id: b.boatId, member: b.member, sailNo: b.sailNo, className: b.className, hull: b.hull || 'white',
+      homeClub: b.homeClub || 'Guest Club', isGuest: true }));
+    ELIGIBLE = new Set(r.boats.map(b => String(b.boatId)));
+  }catch(e){
+    console.error('Eligible boats unavailable - using the club roster:', e);
+    showToast('Could not confirm eligible boats – entries are checked when you send');
+  }
+}
+const ineligibleEntries = () => ELIGIBLE ? state.entries.filter(e => !ELIGIBLE.has(String(e.boatId))) : [];
+
+function getRoster() {
+  return [...MEMBERS, ...GUESTS];   // server already filters members by class
+}
+// roster after the entries-screen class filter (open events only)
+function visibleRoster() {
+  const r = getRoster(), c = state.entryClass;
+  return (state.event && state.event.open && c !== 'ALL')
+    ? r.filter(m => String(m.className || '').toLowerCase() === c.toLowerCase()) : r;
+}
+/* ======== HANDICAPS ======== */
+let REGATTAS = [];
+let FORMATS = [], SPECS = [];
+let SERIES_HCAPS = {};
+
+async function getFormats(){
+  if(state.practice || SPECS.length) return;
+  try{ [FORMATS, SPECS] = await Promise.all([fetchSheet("racing","RacingFormats"), fetchSheet("racing","RaceSpecs")]); }
+  catch(e){ console.error(e); }
+}
+
+async function getSeriesHcaps(ev){
+  SERIES_HCAPS = {};
+  if(state.practice || ev.handicapType !== 'Series' || !ev.seriesId) return;
+  try{
+    const rows = await fetchSheet("racing","SeriesEntries");
+    rows.filter(r => String(r.SeriesID) === String(ev.seriesId)).forEach(r => {   // later rows win
+      const h = String(r.CurrentHandicap ?? '').trim() !== '' ? r.CurrentHandicap : r.StartingHandicap;
+      SERIES_HCAPS[String(r.BoatID)] = Number(h) || 0;
+    });
+  }catch(e){ console.error('Failed to load series handicaps:', e); }
+}
+
+function formatIdFor(ev){
+  return ev.formatId || '';
+}
+
+function raceKind(ev, n){
+  const fid = formatIdFor(ev);
+  const seq = [];
+  SPECS.filter(s => fid && s.formatId === fid && String(s.active).toLowerCase() !== 'false')
+       .sort((a,b) => a.sequence - b.sequence)
+       .forEach(s => { for(let i=0;i<(Number(s.count)||1);i++) seq.push(String(s.raceType).toLowerCase()); });
+  return seq.length ? seq[Math.min(n, seq.length) - 1] : 'handicap';
+}
+const kindLabel = n => state.event && state.event.hcapRule ? (raceKind(state.event, n) === 'scratch' ? ' · Scratch' : ' · Handicap') : '';
+
+async function getRegattas(){
+  if(state.practice || REGATTAS.length) return;
+  try{ 
+      // Try fetching from 'racing' domain first, checking both common sheet names
+      let res = await fetchSheet("racing","Series").catch(() => []);
+      if (!res || res.length === 0) res = await fetchSheet("racing","Regattas").catch(() => []);
+      
+      // Fallbacks just in case it lives elsewhere
+      if (!res || res.length === 0) res = await fetchSheet("calendar","Series").catch(() => []);
+      if (!res || res.length === 0) res = await fetchSheet("members","Series").catch(() => []);
+      if (!res || res.length === 0) res = await fetchSheet("members","Regattas").catch(() => []);
+      
+      console.log("Loaded REGATTAS/Series data:", res);
+      REGATTAS = res; 
+  } catch(e) { 
+      console.error("Error loading Regattas:", e); 
+      REGATTAS = []; 
+  }
+}
+
+function findHcapRule(ev){
+  const fid = formatIdFor(ev);
+  const spec = SPECS.find(s => fid && s.formatId === fid
+    && String(s.raceType).toLowerCase() === 'handicap'
+    && String(s.active).toLowerCase() !== 'false'
+    && String(s.configJson || '').trim());
+  if(!spec) return null;
+  let c;
+  try { c = typeof spec.configJson === 'string' ? JSON.parse(spec.configJson) : spec.configJson; }
+  catch(e){ console.error('Bad configJson on', spec.specId, e); return null; }
+  if(!c || c.method !== 'start_offset' || !Array.isArray(c.positions) || !c.brackets){
+    console.warn('Unsupported handicap config on', spec.specId); return null;
+  }
+  const col = k => (c.brackets[k] || []).map(v => Number(v) || 0);
+  return { tokens: c.positions.map(p => String(p).trim().toUpperCase()),
+           cols: { lt4: col('<4'), lt7: col('<7'), lt13: col('<13'), ge13: col('13+') } };
+}
+
+function hcapFor(m, ev){
+  // ev.handicapType is pulled dynamically from the Series (Regattas) sheet
+  if (ev.handicapType === 'General') {
+    return Number(m['GH HCap'] || m.ghHcap) || 0;
+  } else if (ev.handicapType === 'Class') {
+    return Number(m.Handicap || m.handicap) || 0;
+    } else if (ev.handicapType === 'Series') {
+    return SERIES_HCAPS[String(m.id)] || 0;
+  }
+  return 0; // Scratch / No Handicap
+}
+
+function hcapAdjust(rule, pos, n){            // pos is 1-based, n = finishers
+  const v = n < 4 ? rule.cols.lt4 : n < 7 ? rule.cols.lt7 : n < 13 ? rule.cols.lt13 : rule.cols.ge13;
+  const T = rule.tokens, hits = [];
+  T.forEach((t,i) => {
+    const m = /^L(?:-(\d+))?$/.exec(t);
+    if(t === String(pos) || (m && n - (m[1] ? +m[1] : 0) === pos)) hits.push(v[i] || 0);
+  });
+  if(!hits.length){ const i = T.indexOf('N'); return i < 0 ? 0 : (v[i] || 0); }  // 'n' = everyone not named
+  const nz = hits.filter(x => x !== 0);
+  return nz.length ? nz[nz.length-1] : 0;       // non-zero wins; if several, the later token wins
+}
+
+// {boatId:{old,adj,new}} for one race, given the handicaps going into it
+function raceHcaps(positions, start, raceNum, n){
+  const ev = state.event, out = {};
+  Object.keys(start).forEach(id => out[id] = { old: start[id], adj: 0, new: start[id] });
+  if(raceKind(ev, raceNum) === 'handicap'){
+    positions.forEach((id,i) => { const a = hcapAdjust(ev.hcapRule, i+1, n); out[id] = { old: start[id], adj: a, new: start[id] + a }; });
+  }
+  return out;
+}
+
+// handicaps going into the race at index idx (chained from entries through earlier races)
+function hcapStart(idx){
+  let h = {}; state.entries.forEach(e => h[e.boatId] = e.hcap || 0);
+  for(let i=0; i<idx && i<state.races.length; i++){
+    const r = state.races[i], o = raceHcaps(r.positions, h, r.raceNumber, r.positions.length);
+    h = Object.fromEntries(Object.entries(o).map(([k,v]) => [k, v.new]));
+  }
+  return h;
+}
+
+function isHcapRace(n){
+  const ev = state.event;
+  return !!(ev && ev.hcapRule) && raceKind(ev, n) === 'handicap';
+}
+
+const prevManualAdj = idx => (state.races[idx-1] && state.races[idx-1].manualAdj) || 0;   // last race before idx
+
+function fillHTML(id, o){
+  if(!o) return `${sailChip(id)}<br><span class="p-name">${escapeHTML(memberFor(id))}</span>`;
+  const adj = o.adj > 0 ? `+${o.adj}` : o.adj < 0 ? `${o.adj}` : '&nbsp;';
+  return `<div class="hc-row">${sailChip(id)}<span class="p-name hc-name">${escapeHTML(memberFor(id))}</span><span class="hc-adj">${adj}</span><span class="hc-new">${o.new}</span></div>`;
+}
+
+/* ======== create function to fetch Events ============= */
+async function getEvents(data) {
+  try {
+    data = data || await gwGet({ type: "calendar" }, CAL_WEBAPP_URL);
+
+    // Helper to find keys regardless of case or spaces (e.g., 'Format ID' == 'formatid')
+    const getVal = (obj, keys) => {
+        if(!obj) return undefined;
+        const targetKeys = keys.map(k => k.toLowerCase().replace(/\s/g, ''));
+        const foundKey = Object.keys(obj).find(key => targetKeys.includes(key.toLowerCase().replace(/\s/g, '')));
+        return foundKey ? obj[foundKey] : undefined;
+    };
+
+    EVENTS = (data.months || []).flatMap(mo => {
+      const year = (String(mo.monthLabel).match(/\d{4}/) || [new Date().getFullYear()])[0];
+      return (mo.events || []).map(e => {
+        // Safe split in case dateLabel is missing
+        const parts = String(e.dateLabel || '').split(' ');
+        const dd = parts.length > 1 ? parts[1] : '01';
+        const mon = parts.length > 2 ? parts[2] : 'JAN';
+        const mm = Math.max(1, MON.findIndex(m => m.toUpperCase() === mon.toUpperCase()) + 1);
+
+        const seriesId = getVal(e, ['seriesid', 'regattaid']);
+        
+        // Safely resolve the associated Regatta avoiding undefined match traps
+        const seriesConfig = REGATTAS.find(r => {
+            // CRITICAL FIX: Now explicitly looks for the 'id' column from your sheet
+            const rId = getVal(r, ['id', 'seriesid', 'regattaid']);
+            if (seriesId && rId && String(rId) === String(seriesId)) return true;
+            
+            // Fallback matching by name (loose match so "Scratch" matches "DF95 Scratch")
+            const rName = getVal(r, ['seriesname', 'regattaname', 'eventname']);
+            const eName = e.seriesName || e.eventName || e.title || e.regattaType;
+            if (!seriesId && !rId && eName && rName) {
+                const en = String(eName).toLowerCase();
+                const rn = String(rName).toLowerCase();
+                if (en === rn || rn.includes(en) || en.includes(rn)) return true;
+            }
+            return false;
+        });
+        
+        // Extract values robustly ignoring case/spacing differences
+        const sName = getVal(seriesConfig, ['seriesname', 'regattaname']) || e.seriesName || e.eventName || e.title || e.regattaType || 'Unknown Event';
+        // Social events carry no class: never inherit one from a loosely matched series row
+        const evClass = String(getVal(e, ['class', 'classname', 'boatclass']) || '').trim();
+        const isSocial = evClass.toLowerCase() === 'social' || String(getVal(e, ['eventtype', 'competition']) || '').trim().toLowerCase() === 'social';
+        const sClasses = isSocial ? 'Social'
+          : (getVal(seriesConfig, ['allowedclasses', 'class', 'boatclass']) || e.boatClass || e.className || e.class || e.allowedClasses || 'ALL');
+        const sFormat = getVal(seriesConfig, ['formatid']) || getVal(e, ['formatid']) || '';
+        const sHcap = getVal(seriesConfig, ['handicaptracking', 'handicaptype']) || e.handicapType || 'None';
+
+        const rawResults = getVal(e, ['results', 'status']) || e.results || e.Results;
+        const rawDate = getVal(e, ['date', 'eventdate', 'regattadate']) || e.date;
+
+        // Format date into DD/MM/YYYY if it came in as YYYY/MM/DD
+        let formattedDate = '';
+        if (rawDate && String(rawDate).includes('/')) {
+          const p = String(rawDate).split('/');
+          formattedDate = p[0].length === 4 ? `${p[2]}/${p[1]}/${p[0]}` : rawDate;
+        }
+
+        return {
+          id: e.hexKey || e.id || getVal(e, ['hexkey', 'id']),
+          date: formattedDate || `${dd}/${String(mm).padStart(2, '0')}/${year}`,
+          start: e.startTime || getVal(e, ['starttime', 'start']) || '',
+          end: e.finishTime || getVal(e, ['finishtime', 'end']) || '',
+          seriesId: seriesId || getVal(seriesConfig, ['id', 'seriesid', 'regattaid']) || '',
+          seriesName: sName,
+          allowedClasses: sClasses,
+          open: isSocial || OPEN_CLASSES.includes(String(sClasses).trim().toUpperCase()),
+          social: isSocial,
+          sheetStatus: rawResults || '',
+          formatId: sFormat,
+          handicapType: sHcap,
+          round: String(e.roundNum ?? e['Round no'] ?? e.round ?? ''),
+          season: e.season || getVal(e, ['season']) || '',
+          status: (rawResults && rawResults !== 'Not Started' && rawResults !== 'No Score') ? rawResults : 'Not Started'
+        };  
+      });
+    });
+    
+    const rawCount = data.months ? data.months.reduce((acc, mo) => acc + (mo.events ? mo.events.length : 0), 0) : 0;
+    console.log('raw', rawCount, 'mapped', EVENTS.length, EVENTS[0]);
+  } catch (error) {
+    console.error("Failed to load events:", error.message);
+    EVENTS = [];
+  }
+}
+
+async function syncResultsStatus(){
+  if (state.practice || !state.event) return;
+  const ev = EVENTS.find(e => e.id === state.event.id);
+  if (!ev || !['Not Started','In Progress'].includes(ev.status)) return;
+  const want = state.races.length ? 'In Progress' : restStatus(ev);
+  if ((ev.social ? (ev.sheetStatus || 'No Score') : ev.status) === want) return;
+  try {
+    const r = await gw({ action: 'setResults', hexKey: ev.id, results: want }, CAL_WEBAPP_URL);
+    if (r && r.skipped) return;
+    ev.sheetStatus = want;
+    ev.status = want === 'No Score' ? 'Not Started' : want;
+  } catch (e) { console.warn('Results status update failed', e); }
+}
+    
+const CLASS_ABBR = { 'DF65':'65', 'DF95':'95', 'IOM':'IOM', 'Soling':'SOL', 'General':'GEN', 'Marblehead':'MB' };
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function parseDMY(d){ const [dd,mm,yyyy] = d.split('/').map(Number); return new Date(yyyy, mm-1, dd); }
+function fmtDate(d){ const dt = parseDMY(d); return `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`; }
+
+/* Class emblem images live at home/images/classes/{className}.png — falls back to the text roundel if missing */
+function emblemFile(cls){
+  if (!cls || cls.toUpperCase() === "ALL" || cls.includes(",")) return "smmc-logo";
+  if (cls === "General") return "smmc-logo";
+  if (cls === "Social") return "SmileyFace";
+  return cls;
+}
+
+function classEmblem(className, size){
+  const s = size || 20;
+  const safe = escapeHTML(className);
+  const emblem = emblemFile(className);
+  return `<img class="class-emblem" style="width:${s}px;height:${s}px;padding:3px;border-radius:6px;background:var(--foam);flex-shrink:0;" src="${EMBLEM_IMAGE_URI}${encodeURIComponent(emblem)}.png" alt="${safe}" data-class="${safe}" onerror="classEmblemFallback(this)">`;
+}
+
+function classEmblemFallback(img){
+  const cls = img.getAttribute('data-class');
+  const span = document.createElement('span');
+  span.className = 'class-roundel';
+  span.style.width = img.style.width;
+  span.style.height = img.style.height;
+  span.textContent = CLASS_ABBR[cls] || cls.slice(0,3);
+  img.replaceWith(span);
+}
+
+function pillEmblemFallback(img){   // class with no emblem image: show its abbreviation in the pill
+  const cls = img.getAttribute('data-class') || '';
+  const span = document.createElement('span');
+  span.className = 'pill-abbr';
+  span.textContent = CLASS_ABBR[cls] || cls.slice(0, 3);
+  img.replaceWith(span);
+}
+
+function entryFor(boatId){ return state.entries.find(x => String(x.boatId) === String(boatId)); }
+function sailFor(boatId){ const e = entryFor(boatId); return e ? e.sailNo : '?'; }
+function sailChip(boatId, cls='p-sail'){
+  return `<span class="${cls} sail-pill" style="${hullStyle(boatId)}border-radius:6px;padding:1px 0;">${escapeHTML(String(sailFor(boatId)))}</span>`;
+}
+
+function hullStyle(boatId){
+  const e = entryFor(boatId);
+  return hullCss(e && e.hull);
+}
+
+function hullCss(hull){
+  const c = hull ? String(hull).trim() : '';
+  return c ? `background:${c};color:${/yellow|white|lime|cyan|silver|pink/i.test(c) ? '#0b1f33' : '#fff'};` : '';
+}
+
+/* ============ STATE ============ */
+let state = {
+  screen: 'select-event',   // select-event | select-competitors | race-capture
+  event: null,
+  entries: [],               // [{boatId, sailNo, member, hull}]  boatId = key, sailNo = display only
+  races: [],                 // [{raceNumber, raceRO:'', positions:[], dnf:[], dns:[]}]  (all hold boatIds)
+  draft: null,               // {raceNumber, positions:[], dnf:[], dns:[], ro:''}
+  viewRaceIdx: null,         // index into races[] when reviewing a captured race
+  reportText: '',
+  menuOpen: false,
+  overlay: null,             // 'entries' | 'scoresheet' | 'results' | 'export'
+  eventSearch: '',
+  pendingSelection: new Set(), // boatIds ticked during competitor selection
+  longPressTarget: null,      // {boatId, mode:'draft'|'race', raceIdx} currently showing the code-change modal
+  drag: null,                  // active drag-to-reorder session, see bindDragHandle
+  selectedClass: 'ALL',
+  postFacebook: true,          // social events: also post results to Facebook
+  entryClass: 'ALL',           // class filter on the entries screen (open events)
+  practice: false,             // true = practice mode: sample data, nothing saved to backend or sent
+};
+
+// Entries lock the instant the first race exists — not before.
+function entriesLocked(){ return state.races.length > 0; }
+
+const STORE_PREFIX = 'smmc-race-';
+
+const PRACTICE_PREFIX = 'smmc-practice-';
+function storageKey(eventId){ return (state.practice ? PRACTICE_PREFIX : STORE_PREFIX) + eventId; }
+
+const SYNC = { rev: 0, t: null, beat: null, takeover: false, lost: false };
+
+function viewSnapshot(){
+  const ev = state.event, n = state.races.length;
+  const st = n ? computeStandings() : [];
+  const hc = ev.hcapRule ? hcapStart(n) : null;                       // handicaps going into the next race
+  const pr = state.races[n-1];
+  const last = hc && pr && isHcapRace(pr.raceNumber)
+    ? raceHcaps(pr.positions, hcapStart(n-1), pr.raceNumber, pr.positions.length) : null;
+  const order = n && st.length ? st : state.entries.map(e => ({ boatId:e.boatId, sailNo:e.sailNo, member:e.member, raceScores:[], net:0, pos:null }));
+  return { title: ev.regattaName, date: ev.regattaDate, status: state.sent ? 'sent' : 'live', races: n, handicaps: !!hc,
+    rows: order.map(s => ({ pos:s.pos, sail:s.sailNo, member:s.member, net:n ? s.net : null,
+      scores: s.raceScores.map(r => r.code || r.points), hcap: hc ? hc[s.boatId] : null, adj: last ? last[s.boatId].adj : 0 })) };
+}
+
+/** Re-sends the draft so the spectator view carries the official scores once they arrive. */
+function publishView(){
+  if(state.practice || !state.event || SYNC.lost) return;
+  clearTimeout(SYNC.t); SYNC.t = setTimeout(pushDraft, 800);
+}
+
+async function pushDraft(){
+  if(state.practice || !state.event || SYNC.lost) return;
+  try{
+    const r = await gw({ action:'saveCapture', hexKey: state.event.id, baseRev: SYNC.rev, takeover: SYNC.takeover,
+      state: JSON.stringify({ entries: state.entries, races: state.races, reportText: state.reportText, sent: state.sent || false }),
+      view: viewSnapshot() }, CAL_WEBAPP_URL);
+    if(r.success){ SYNC.rev = r.rev; SYNC.takeover = false; return; }
+    SYNC.lost = true; stopSync();
+    alert(r.locked ? `${r.lockedBy} has taken over this event. Your latest changes were not saved.`
+                   : 'This event was updated elsewhere. Reopen it to continue.');
+    changeEvent();
+  }catch(e){ console.error('sync failed', e); }
+}
+function startSync(){ stopSync(); SYNC.lost = false;
+  SYNC.beat = setInterval(() => { if(state.event && state.entries.length) pushDraft(); }, 60000); }   // keeps the lock alive
+function stopSync(){ clearInterval(SYNC.beat); clearTimeout(SYNC.t); }
+
+function saveState(){
+  if(!state.event) return;
+  try{
+    const payload = {
+      event: state.event,
+      entries: state.entries,
+      races: state.races,
+      reportText: state.reportText,
+      sent: state.sent || false,
+      rev: SYNC.rev   
+    };
+    localStorage.setItem(storageKey(state.event.id), JSON.stringify(payload));
+    clearTimeout(SYNC.t); SYNC.t = setTimeout(pushDraft, 800);
+  }catch(e){ console.error('save failed', e); }
+}
+
+function loadState(eventId){
+  try{
+    const raw = localStorage.getItem(storageKey(eventId));
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){ return null; }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+/* ============ SCORING (official engine) ============
+ * Nothing is scored on this page. Standings come from the Race Results engine (RRA 'scorePreview' through
+ * fileGateway), the same code that scores the uploaded results file, so the series' format, discards,
+ * high/low point, weights, RO averaging and A8 tie-breaks always match the official results.
+ * computeStandings() returns the latest official standings and asks the server again when the races change.
+ */
+const SCORES = { key: '', rows: [], busy: '', error: '' };
+
+function scoresKey(){
+  return JSON.stringify([state.event && state.event.id, state.entries.map(e => e.boatId), state.races]);
+}
+
+function computeStandings(){
+  const key = scoresKey();
+  if(SCORES.key !== key && SCORES.busy !== key) refreshStandings(key);
+  return SCORES.rows;
+}
+
+async function refreshStandings(key){
+  SCORES.busy = key;
+  try{
+    const res = await gw({ action: 'scorePreview', rawData: buildExportObject() }, FILE_GATEWAY_URL);
+    if(res.error) throw new Error(res.error);
+    SCORES.rows = (res.standings || []).map(s => {
+      const raceScores = s.races.map(r => ({ race: r.race, points: r.points, code: r.code === 'BYE' ? 'BYE' : r.code, discarded: !!r.discarded }));
+      return { pos: s.rank, boatId: s.boatId, sailNo: s.sailNo, member: s.member, net: s.net, total: s.gross, adj: s.adj,
+               raceScores, discardSet: new Set(raceScores.filter(r => r.discarded)), drops: res.discards };
+    });
+    SCORES.error = '';
+  }catch(e){
+    console.warn('Official scoring unavailable:', e);
+    SCORES.error = e.message || String(e);
+  }finally{
+    if(SCORES.busy === key){ SCORES.key = key; SCORES.busy = ''; }   // a newer request owns the flag otherwise
+    // Redraw only where standings show; never mid-race (the boat order would move under the scorer's finger)
+    const showsScores = state.overlay === 'results' || (!state.overlay && !(state.draft && state.draft.started));
+    if(state.event && showsScores) render();
+    if(state.event && !SCORES.error) publishView();   // spectators get the official standings too
+  }
+}
+
+/** Official standings for the races as they stand now, waiting for the server if needed (AI report). */
+async function officialStandings(){
+  const key = scoresKey();
+  if(SCORES.key !== key) await refreshStandings(key);
+  if(SCORES.error) throw new Error('Official scoring unavailable: ' + SCORES.error);
+  return SCORES.rows;
+}
+
+function currentStandingsOrder(){
+  // boatIds by official standing (best first); before any race, or while scores load, by sail number
+  const bySail = [...state.entries].sort((a,b)=> Number(a.sailNo)-Number(b.sailNo)).map(e=>e.boatId);
+  if(state.races.length === 0) return bySail;
+  const ranked = computeStandings().map(s => s.boatId);
+  return ranked.concat(bySail.filter(id => ranked.indexOf(id) < 0));
+}
+
+/** Pre-send check with the official validator (fileGateway 'validateResults'). Returns { ok, errors }. */
+async function validateResultsViaGateway(rawData){
+  const res = await gw({ action: 'validateResults', rawData }, FILE_GATEWAY_URL);
+  if(res.error) throw new Error(res.error);
+  return res;
+}
+
+
+/* ============ RENDERING ============ */
+const appEl = document.getElementById('app');
+
+function memberFor(boatId){
+  const m = entryFor(boatId) || [...MEMBERS, ...GUESTS].find(x => String(x.id) === String(boatId));
+  return m ? m.member : 'Unknown';
+}
+
+/* ---- Lucide icons (exact paths from lucide-static) ---- */
+function svgMenu() { return `<i data-lucide="menu" width="20" height="20"></i>`; }
+function svgBack() { return `<i data-lucide="arrow-left" width="18" height="18"></i>`; }
+function svgChevL() { return `<i data-lucide="chevron-left" width="18" height="18"></i>`; }
+function svgChevR() { return `<i data-lucide="chevron-right" width="18" height="18"></i>`; }
+function svgList() { return `<i data-lucide="list"></i>`; }
+function svgTrophy() { return `<i data-lucide="trophy"></i>`; }
+function svgTable() { return `<i data-lucide="table"></i>`; }
+function svgDownload() { return `<i data-lucide="download"></i>`; }
+function svgRestart() { return `<i data-lucide="rotate-ccw"></i>`; }
+function svgSend() { return `<i data-lucide="send"></i>`; }
+function svgDrag() { return `<i data-lucide="grip-vertical"></i>`; }
+function svgTrash() { return `<i data-lucide="trash-2"></i>`; }
+function svgPlus() { return `<i data-lucide="plus"></i>`; }
+function svgPlusCircle() { return `<i data-lucide="plus-circle"></i>`; }
+function svgX() { return `<i data-lucide="x"></i>`; }
+function svgLock() { return `<i data-lucide="lock"></i>`; }
+function svgPencil() { return `<i data-lucide="pencil"></i>`; }
+function svgLayoutGrid() { return `<i data-lucide="layout-grid"></i>`; }
+function svgFlag(){ return `<i data-lucide="flag" width="16" height="16"></i>`; }
+const minRaces = () => state.event && state.event.social ? 1 : 4;
+const minCompetitors = () => state.event && state.event.social ? 2 : 4;
+function saveBlockers(){
+  const b = [];
+  if(state.races.length < minRaces()) b.push('races');
+  if(state.entries.length < minCompetitors()) b.push('competitors');
+  return b;
+}
+function svgFinishFlag(){
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-checkered-flag"><line x1="4" y1="22" x2="4" y2="3"/><path d="M4 5c5-1 7 2 16 0v10c-9 2-11-1-16 0"/><path d="M4 8.3c5-1 7 2 16 0"/><path d="M4 11.6c5-1 7 2 16 0"/><path d="M8 4.3v10.3"/><path d="M12 4v10.5"/><path d="M16 3.6v10.7"/></svg>`;
+}
+function svgSave() { return `<i data-lucide="save"></i>`; }
+function svgExit() { return `<i data-lucide="power"></i>`; }
+function svgHelp() { return `<i data-lucide="help-circle" width="20" height="20"></i>`; }
+function svgFlask() { return `<i data-lucide="flask-conical"></i>`; }
+function parseDMY(d){ 
+  if (!d) return new Date(0);
+  const parts = String(d).split(/[\/\-]/).map(Number);
+  // If first number is a 4-digit year (YYYY/MM/DD)
+  if (parts[0] > 1000) {
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  // Otherwise standard DD/MM/YYYY
+  return new Date(parts[2], parts[1] - 1, parts[0]);
+}
+
+function headerHTML(){
+  const ev = state.event;
+  let sub = '';
+  if(ev){
+    const dt = parseDMY(ev.date);
+    const dateStr = `${DOW[dt.getDay()]} ${dt.getDate()} ${MON[dt.getMonth()]} ${dt.getFullYear()}`;
+    sub = `<div class="subheader">
+      <img class="cal-filter-icon" style="width:22px;height:22px;padding:2px;border-radius:5px;background:var(--foam);flex-shrink:0;" 
+          src="${EMBLEM_IMAGE_URI}${encodeURIComponent(emblemFile(ev.className))}.png" 
+          alt="${escapeHTML(ev.className)}">
+      <span class="badge badge-default">${escapeHTML(ev.regattaName)}</span>
+      <span class="badge badge-default">${dateStr}</span>
+      <span class="badge badge-default">${ev.startTime}–${ev.endTime}</span>
+      ${ev.round ? `<span class="badge badge-brand">Round ${ev.round}</span>` : ''}
+    </div>`;
+  }
+  const showMenu = !!ev;
+  return `
+  <nav class="nav-glass app-nav">
+    <a class="brand" style="cursor:default">
+      <img class="logo-img" src="${LOGO_DATA_URI}" alt="SMMC logo">
+      <div class="brand-text">
+        <strong>Sydney Maritime Modellers Club</strong>
+        <p class="sailing-norwest">SAILING@NORWEST</p>
+      </div>
+    </a>
+    <div class="nav-spacer"></div>
+    ${(showMenu && !state.overlay && state.races.length >= 1)
+      ? `<button class="icon-btn" onclick="openOverlay('export')" title="Finish – save regatta" aria-label="Finish regatta" style="margin-right:8px">${svgFinishFlag()}</button>` : ''}
+    <button class="icon-btn" onclick="openManual()" title="Help – open user manual" aria-label="Help" style="margin-right:8px">${svgHelp()}</button>
+    ${state.overlay === 'results'
+      ? `<button class="icon-btn" onclick="closeOverlay()" title="Back to racing" style="margin-right:8px">${svgBack()}</button>
+        <button class="btn btn-primary btn-sm" onclick="openOverlay('export')" style="margin-right:8px">${svgSave()} Save Results</button>`
+      : state.overlay
+        ? `<button class="icon-btn" onclick="closeOverlay()" title="Back">${svgBack()}</button>`
+        : (showMenu ? `<button class="icon-btn" onclick="openMenu()">${svgMenu()}</button>` : '')}
+    ${sub ? `<div style="width:100%">${sub}</div>` : ''}
+  </nav>`;
+}
+
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(){
+  let body = '';
+  if(state.screen === 'select-event') body = renderEventSelect();
+  else if(state.screen === 'select-competitors') body = renderCompetitorSelect();
+  else if(state.screen === 'race-capture') body = renderRaceCapture();
+
+  document.getElementById('app-header').innerHTML = headerHTML();
+  document.getElementById('app-subheader').innerHTML = subHeaderHTML();
+  document.getElementById('app-body').innerHTML = `<div class="app">${body}</div>` + menuHTML() + overlaysHTML() + longPressModalHTML();
+
+  attachDynamicHandlers();
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  document.body.classList.toggle('practice', !!state.practice);
+  const navEl = document.querySelector('.app-nav');
+  if(navEl) document.documentElement.style.setProperty('--nav-h', navEl.offsetHeight + 'px');
+}
+
+function subHeaderHTML(){
+  const labels = {
+    'select-event':       'Select Regatta',
+    'select-competitors': 'Select Competitors',
+    'race-capture':       'Capture Race Results',
+  };
+  return `<div class="sub-header-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span>${labels[state.screen] || 'Race Results'}</span>
+    ${state.practice ? `<span class="practice-chip">PRACTICE – nothing is saved or sent</span>
+      <button class="practice-btn" data-reset-practice="1">Reset</button>
+      <button class="practice-btn" data-exit-practice="1">Exit practice</button>` : ''}
+  </div>`;
+}
+
+/* ---------------- Screen: Event Select (calendar) ---------------- */
+function renderClassFilterBar(classes){
+  const options = ['ALL', ...classes];
+  return `<div class="class-filter-bar">
+    ${options.map(cls => {
+      const active = state.selectedClass === cls;
+      // Assign an empty string for 'ALL', otherwise render the class emblem
+      const icon = cls === 'ALL'
+        ? ''
+        : `<img class="cal-filter-icon" src="${EMBLEM_IMAGE_URI}${encodeURIComponent(emblemFile(cls))}.png" alt="${escapeHTML(cls)}">`;
+
+      return `<button type="button" class="class-filter-btn ${active ? 'active' : ''}" data-filter-class="${escapeHTML(cls)}"
+          title="${cls === 'ALL' ? 'All Classes' : escapeHTML(cls)}" aria-label="${cls === 'ALL' ? 'All Classes' : escapeHTML(cls)}">
+          ${cls === 'ALL' ? '<span>All</span>' : icon}
+        </button>`;
+    }).join('')}
+  </div>`;
+}
+
+
+function renderEventSelect(){
+  let today = new Date();
+  today.setDate(today.getDate() - 3);
+  today.setHours(0, 0, 0, 0);
+  const q = state.eventSearch.trim().toLowerCase();
+  
+  const classes = [...new Set(EVENTS.flatMap(e => {
+      const ac = e.allowedClasses || 'ALL';
+      return ac.toUpperCase() === "ALL" ? [] : ac.split(',').map(c=>c.trim());
+  }))].sort();
+
+  // Calendar only ever shows future/today events
+  let list = EVENTS.map(e => ({...e, _dt: parseDMY(e.date)}))
+    .filter(e => {
+      const isRecentOrUpcoming = e._dt >= today;
+      const isInProgress = e.status === 'In Progress';
+      // Always show if it's In Progress, or if it's recent/upcoming and Not Started
+      return (isRecentOrUpcoming || isInProgress) && ['Not Started','In Progress'].includes(e.status);
+    });
+
+  if(state.selectedClass !== 'ALL'){
+    list = list.filter(e => (e.allowedClasses || '').includes(state.selectedClass));
+  }
+  if(q){
+    list = list.filter(e =>
+      (e.allowedClasses || '').toLowerCase().includes(q) ||
+      (e.seriesName || '').toLowerCase().includes(q) ||
+      e.date.includes(q) ||
+      (e.round||'').includes(q)
+    );
+  }
+  list.sort((a,b) => a._dt - b._dt);
+
+  const rows = list.map(e => {
+    const st = loadState(e.id);
+    const saved = !!st && ((st.entries?.length || 0) > 0 || (st.races?.length || 0) > 0);
+    const selectable = !['Processing', 'Captured'].includes(e.status);
+    let pill = '';  
+    if(!selectable){
+      const cls = ['Processed', 'Captured'].includes(e.status) ? 'pill-sent' : 'pill-inprogress';
+      pill = `<span class="event-status-pill ${cls}">${e.status}</span>`;
+    } else if(e.status === 'In Progress' && !saved){
+      pill = `<span class="event-status-pill pill-inprogress">In progress</span>`;
+    } else if(saved){
+      if(st.sent)                    pill = `<span class="event-status-pill pill-sent">Captured</span>`;
+      else if(st.races?.length > 0)  pill = `<span class="event-status-pill pill-inprogress">In progress</span>`;
+      else                           pill = `<span class="event-status-pill pill-inprogress">Entries set</span>`;
+    }
+    return `<div class="event-item ${selectable ? '' : 'event-disabled'}" ${selectable ? `data-select-event="${e.id}"` : ''}>
+      <div class="event-date-block">
+        <div class="dow">${DOW[e._dt.getDay()]}</div>
+        <div class="dnum">${e._dt.getDate()}</div>
+        <div class="mon">${MON[e._dt.getMonth()]}</div>
+      </div>
+      ${classEmblem(e.allowedClasses, 34)}
+      <div class="event-main">
+        <div class="event-name">${escapeHTML(e.seriesName)}</div>
+        <div class="event-meta">${e.start}–${e.end} · Round ${e.round||'–'} · ${e.season}</div>
+      </div>
+      ${pill}
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="panel glass panel-pad">
+      ${state.practice ? '' : `<div class="practice-offer"><span>New here? Try a practice regatta with sample sailors. Nothing is saved or sent.</span>
+        <button class="btn btn-ghost btn-sm" data-enter-practice="1">${svgFlask()} Practice mode</button></div>`}
+      <div class="section-title">Select a regatta</div>
+      <div class="section-hint">Showing upcoming races only. Filter by class or search below.</div>
+      ${renderClassFilterBar(classes)}
+      <div class="search-wrap" style="margin-top:10px">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" id="eventSearchInput" placeholder="Search by class, round or date…" value="${escapeHTML(state.eventSearch)}">
+      </div>
+      <div>${rows || `<div class="empty-note">No matching upcoming events.</div>`}</div>
+    </div>
+  `;
+}
+
+/* ---------------- Screen: Competitor Select ---------------- */
+function renderEntryClassBar(){
+  const classes = [...new Set(getRoster().map(m => String(m.className || '').trim()).filter(Boolean))].sort();
+  return `<div class="class-filter-bar" style="margin:0;flex:1;min-width:0">
+    ${['ALL', ...classes].map(cls => `<button type="button" class="class-filter-btn round ${state.entryClass === cls ? 'active' : ''}"
+      data-entry-class="${escapeHTML(cls)}" title="${cls === 'ALL' ? 'All classes' : escapeHTML(cls)}">
+      ${cls === 'ALL' ? '<span>All</span>' : `<img class="cal-filter-icon" src="${EMBLEM_IMAGE_URI}${encodeURIComponent(emblemFile(cls))}.png" alt="${escapeHTML(cls)}" data-class="${escapeHTML(cls)}" onerror="pillEmblemFallback(this)">`}
+    </button>`).join('')}
+  </div>`;
+}
+
+function renderCompetitorSelect(){
+  const ev = state.event;
+  const roster = visibleRoster().sort((a,b) => String(a.member ?? '').localeCompare(String(b.member ?? '')));
+  const allChecked = roster.length > 0 && roster.every(m => state.pendingSelection.has(String(m.id)));
+
+  const rows = roster.map(m => {
+    const checked = state.pendingSelection.has(String(m.id));
+    return `<div class="member-row" data-toggle-member="${m.id}">
+      <div class="member-name" style="flex:1;min-width:0">${escapeHTML(m.member)}</div>
+      <div class="sail-tag">${escapeHTML(m.homeClub || 'SMMC')}</div>
+      ${ev.hcapRule ? (m.isGuest
+        ? `<input type="number" inputmode="numeric" class="sail-tag" style="width:64px" data-guest-hcap="${escapeHTML(String(m.id))}" value="${m.hcap || 0}" title="Starting handicap">`
+        : `<div class="sail-tag" title="Handicap">${m.hcap}</div>`) : ''}
+      ${m.className ? classEmblem(m.className, 26) : ''}
+      <div class="sail-tag sail-pill" style="${hullCss(m.hull)}">${escapeHTML(String(m.sailNo))}</div>
+      <div class="checkbox ${checked?'checked':''}"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+    </div>`;
+  }).join('');
+
+  const editing = state.entries.length > 0;
+  return `
+    <div class="panel glass panel-pad">
+      <div class="section-title">Regatta entries — ${escapeHTML(ev.regattaName)}</div>
+      <div class="section-hint">${ELIGIBLE ? 'Boats eligible for this series (members and registered guests).' : 'Active members from the club roster.'} Tick everyone racing today. Entries stay editable until the first race is captured.</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+        ${ev.open ? renderEntryClassBar() : '<span></span>'}
+        <button class="btn btn-ghost btn-sm" style="border-radius:999px;flex:none;white-space:nowrap" data-add-guest="1">+ Guest</button>
+      </div>
+      <div class="select-all-row">
+        <span style="font-size:12.5px;color:var(--foam-dim)">${roster.length} ${ELIGIBLE ? 'eligible' : 'active'} boats</span>
+        <button data-select-all="1">${allChecked ? 'Clear all' : 'Select all'}</button>
+      </div>
+      ${rows || `<div class="empty-note">No active members found for this class.</div>`}
+      <div class="count-banner">${state.pendingSelection.size} competitor${state.pendingSelection.size===1?'':'s'} selected</div>
+    </div>
+    <button class="btn btn-primary btn-block"
+      ${(state.pendingSelection.size < 2 && !(editing && state.pendingSelection.size === 0)) ? 'disabled' : ''}
+      data-confirm-entries="1">
+      ${editing ? (state.pendingSelection.size === 0 ? 'Clear entries' : 'Save entries') : 'Confirm entries'}
+    </button>
+    ${state.pendingSelection.size === 1 ? `<div class="section-hint" style="text-align:center">Select at least 2 competitors to race.</div>` : ''}
+    ${editing ? `<button class="btn btn-ghost btn-block" style="margin-top:10px" data-cancel-edit-entries="1">Cancel</button>` : ''}
+  `;
+}
+
+/* ---------------- Screen: Race Capture ---------------- */
+function renderRaceCapture(){
+  if(state.viewRaceIdx !== null){
+    return renderCapturedRaceView(state.viewRaceIdx);
+  }
+  if(state.draft){
+    return renderDraftRace();
+  }
+  // race list / add race screen
+  const raceItems = state.races.map((r,i) => {
+    const finishers = r.positions.length;
+    const dnsParts = [...(r.dns.length?[`${r.dns.length} DNS`]:[]), ...(r.dnf.length?[`${r.dnf.length} DNF`]:[]), ...(r.raceRO?['1 RO']:[])];
+    return `<div class="race-insert-row" data-insert-race="${i}" title="Insert a race before Race ${r.raceNumber}">
+      <span class="insert-line"></span>${svgPlusCircle()}<span>Insert race</span><span class="insert-line"></span>
+    </div>
+    <div class="race-list-item">
+      <div class="race-list-main" data-view-race="${i}">
+        <div class="rbadge">R${r.raceNumber}</div>
+        <div class="rinfo">
+          <div class="rtitle">Race ${r.raceNumber} — captured</div>
+          <div class="rsub">${finishers} finisher${finishers===1?'':'s'}${dnsParts.length?' · '+dnsParts.join(', '):''}</div>
+        </div>
+        <div class="chevron">${svgChevR()}</div>
+      </div>
+      <button class="icon-btn-sm" data-delete-race="${i}" title="Delete Race ${r.raceNumber}">${svgTrash()}</button>
+    </div>`;
+  }).join('');
+
+  const locked = entriesLocked();
+  const toolbar = `<div class="toolbar-row">
+    <div class="entries-pill ${locked?'':'editable'}" data-entries-pill="1">
+      ${locked ? `${svgLock()} ${state.entries.length} entries locked` : `${svgPencil()} ${state.entries.length} entries — tap to edit`}
+    </div>
+    ${state.races.length > 0 ? `<button class="btn btn-ghost btn-sm" data-finish-race="1">${svgFlag()} Finish</button>` : ''}
+    <button class="btn btn-primary btn-sm" data-add-race="1">${svgPlus()} Add Race ${state.races.length+1}</button>
+  </div>`;
+
+  return `
+    ${toolbar}
+    <div class="panel glass panel-pad">
+      <div class="section-title">Races</div>
+      <div class="section-hint">${state.races.length === 0 ? 'No races captured yet.' : `${state.races.length} race${state.races.length===1?'':'s'} captured.`}</div>
+      ${raceItems}
+    </div>
+  `;
+}
+
+function renderDraftRace(){
+  const d = state.draft;
+  if(!d.started) return renderPreRace();
+  const n = state.entries.length;
+  const placed = new Set([...d.positions, ...d.dns, ...d.dnf, d.ro].filter(Boolean));
+  const standingsOrder = currentStandingsOrder();
+  const available = standingsOrder.filter(sn => !placed.has(sn));
+  
+  const allPlaced = available.length === 0;
+  const expN = n - d.dns.length - d.dnf.length - (d.ro ? 1 : 0);
+  const hc = state.event.hcapRule
+    ? raceHcaps(d.positions, hcapStart(d.insertAt ?? state.races.length), d.raceNumber, expN) : null;
+   
+  const posSlots = [];
+  for(let i=0;i<n;i++){
+    const boatId = d.positions[i];
+    if(boatId){
+      posSlots.push(`<div class="pos-slot filled" data-clear-position="${i}">
+        <div class="pos-num">${i+1}</div>
+        <div class="pos-fill">${sailChip(boatId)}<br><span class="p-name">${escapeHTML(memberFor(boatId))}</span></div>
+      </div>`);
+    } else {
+      posSlots.push(`<div class="pos-slot"><div class="pos-num">${i+1}</div><div class="pos-fill" style="color:var(--ink-soft)">—</div></div>`);
+    }
+  }
+
+  // DNS/DNF/RO rows appended below positions
+  const codeRows = [];
+  d.dns.forEach(sn => codeRows.push(`<div class="pos-code-row" data-clear-code="dns:${sn}"><span class="code-badge">DNS</span>${sailChip(sn)}<span style="flex:1;font-size:12px;color:var(--ink-soft)">${escapeHTML(memberFor(sn))}</span></div>`));
+  d.dnf.forEach(sn => codeRows.push(`<div class="pos-code-row" data-clear-code="dnf:${sn}"><span class="code-badge">DNF</span>${sailChip(sn)}<span style="flex:1;font-size:12px;color:var(--ink-soft)">${escapeHTML(memberFor(sn))}</span></div>`));
+  if(d.ro) codeRows.push(`<div class="pos-code-row ro" data-clear-code="ro:${d.ro}"><span class="code-badge">RO</span>${sailChip(d.ro)}<span style="flex:1;font-size:12px;color:var(--ink-soft)">${escapeHTML(memberFor(d.ro))}</span></div>`);
+
+  const icons = available.map(sn => {
+    const rank = state.races.length > 0 ? standingsOrder.indexOf(sn) + 1 : null;
+    return `<div class="sail-icon" data-boat-icon="${sn}" style="${hullStyle(sn)}">
+      ${rank ? `<div class="pennant"></div>` : ''}
+      <div class="num">${sailFor(sn)}</div>
+      ${rank ? `<div class="rank">${rank} of ${standingsOrder.length}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="race-hero">
+      <button class="nav-arrow" ${state.races.length ? '' : 'disabled'} data-nav-race="${state.races.length-1}">${svgChevL()}</button>
+      <div class="race-hero-title">
+        <div class="rnum">Race ${d.raceNumber}${kindLabel(d.raceNumber)}</div>
+        <div class="rstatus">${allPlaced ? 'All boats placed — ready' : `Capturing… ${placed.size}/${n} placed`}</div>
+      </div>
+      ${allPlaced
+        ? `<button class="nav-arrow action-ready" data-complete-and-next="1" title="Complete &amp; start next race">+</button>`
+        : `<button class="nav-arrow" data-cancel-draft="1" title="Cancel">${svgX()}</button>`
+      }
+    </div>
+    ${isHcapRace(d.raceNumber) && d.positions.length === 0
+      ? `<button class="btn btn-ghost btn-sm" style="margin:0 0 10px" data-back-prerace="1">← Pre-race handicaps</button>` : ''}
+    <div class="race-grid">
+      <div class="positions-col">
+        <div class="col-label">Finish order</div>
+        ${posSlots.join('')}
+        ${codeRows.join('')}
+      </div>
+      <div class="available-col">
+        <div class="col-label">Tap to place · hold for DNS/DNF/RO</div>
+        <div class="icon-wrap">${icons || `<div class="icon-empty-note">All boats placed — press + to finish.</div>`}</div>
+      </div>
+    </div>
+  `;
+}
+
+function backToPreRace(){ state.draft.started = false; render(); }
+
+function renderPreRace(){
+  const d = state.draft;
+  const idx = d.insertAt ?? state.races.length;
+  const start = hcapStart(idx);                                       // calculated handicaps, untouched
+  const pr = state.races[idx-1];
+  const prev = pr && isHcapRace(pr.raceNumber)                        // adjustments made by the previous handicap race
+    ? raceHcaps(pr.positions, hcapStart(idx-1), pr.raceNumber, pr.positions.length) : null;
+  const adjOf = id => { const a = prev && prev[id] ? prev[id].adj : 0; return a > 0 ? `+${a}` : a < 0 ? `${a}` : '&nbsp;'; };
+  const lowest = Math.min(...state.entries.map(e => start[e.boatId]));
+  const man = d.manualAdj || 0;
+  const opts = [`<option value="0" ${man===0?'selected':''}>None</option>`]
+    .concat(Array.from({length:14}, (_,i) => (i+1)*5)
+    .map(s => `<option value="${s}" ${s===man?'selected':''}>${s} sec</option>`)).join('');
+  const rows = [...state.entries]
+    .sort((a,b) => start[a.boatId] - start[b.boatId] || Number(a.sailNo) - Number(b.sailNo))
+    .map(e => `<div class="pos-slot filled"><div class="pos-fill"><div class="hc-row">
+        ${sailChip(e.boatId)}<span class="p-name hc-name">${escapeHTML(e.member)}</span>
+        <span class="hc-adj">${adjOf(e.boatId)}</span><span class="hc-adj">${start[e.boatId]}</span><span class="hc-new">${start[e.boatId] - lowest - man}</span>
+      </div></div></div>`).join('');
+  return `
+    <div class="race-hero">
+      <div class="race-hero-title" style="flex:1">
+        <div class="rnum">Race ${d.raceNumber}${kindLabel(d.raceNumber)}</div>
+        <div class="rstatus">Pre-race handicaps</div>
+      </div>
+    </div>
+    <div class="panel glass panel-pad">
+      <div class="hc-row" style="margin-bottom:10px">
+        <span class="hc-name">Manual adjustment (subtract)</span>
+        <select data-manual-adj="1">${opts}</select>
+      </div>
+      <div class="hc-row" style="font-size:11px;color:var(--foam-dim);margin-bottom:6px">
+        <span class="hc-name">Competitor</span><span class="hc-adj">Adj</span><span class="hc-adj">Hcap</span><span class="hc-new">Race</span>
+      </div>
+      ${rows}
+    </div>
+    <button class="btn btn-primary btn-block" data-start-race="1">Start Race ${d.raceNumber}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:10px" data-cancel-draft="1">Cancel</button>`;
+}
+
+function setManualAdj(v){ state.draft.manualAdj = Number(v) || 0; render(); }
+function startRace(){ state.draft.started = true; render(); }
+
+function renderCapturedRaceView(idx){
+  const r = state.races[idx];
+  const hc = state.event.hcapRule
+    ? raceHcaps(r.positions, hcapStart(idx), r.raceNumber, r.positions.length) : null;
+  const rows = [];
+  r.positions.forEach((sn,i) => rows.push(`<div class="pos-slot filled" data-race-row="${sn}">
+      <div class="drag-handle" data-drag-handle="${sn}">${svgDrag()}</div>
+      <div class="pos-num">${i+1}</div>
+      <div class="pos-fill">${fillHTML(sn, hc && hc[sn])}</div>
+    </div>`));
+  r.dns.forEach(sn => rows.push(`<div class="pos-code-row" data-race-row="${sn}"><span class="code-badge">DNS</span>${sailChip(sn)}<span style="flex:1;font-size:12px;color:var(--foam-dim)">${escapeHTML(memberFor(sn))}</span></div>`));
+  r.dnf.forEach(sn => rows.push(`<div class="pos-code-row" data-race-row="${sn}"><span class="code-badge">DNF</span>${sailChip(sn)}<span style="flex:1;font-size:12px;color:var(--foam-dim)">${escapeHTML(memberFor(sn))}</span></div>`));
+  if(r.raceRO) rows.push(`<div class="pos-code-row ro" data-race-row="${r.raceRO}"><span class="code-badge">RO</span>${sailChip(r.raceRO)}<span style="flex:1;font-size:12px;color:var(--foam-dim)">${escapeHTML(memberFor(r.raceRO))}</span></div>`);
+
+  const canPrev = idx > 0;
+  const canNext = idx < state.races.length - 1;
+  const nextBtn = canNext
+    ? `<button class="nav-arrow" data-nav-race="${idx+1}">${svgChevR()}</button>`
+    : state.draft
+      ? `<button class="nav-arrow" data-close-view="1" title="Back to current race">${svgChevR()}</button>`
+      : `<button class="btn btn-primary btn-sm" data-add-race="1">${svgPlus()} Add Race</button>`;
+
+  return `
+    <div class="race-hero">
+      <button class="nav-arrow" ${canPrev?'':'disabled'} data-nav-race="${idx-1}">${svgChevL()}</button>
+      <div class="race-hero-title">
+        <div class="rnum">Race ${r.raceNumber}${kindLabel(r.raceNumber)}</div>
+        <div class="rstatus">Captured ✓ · drag to reorder · hold to change</div>
+      </div>
+      ${nextBtn}
+    </div>
+    <div class="panel glass panel-pad" id="raceViewRows" data-race-idx="${idx}">
+      ${rows.join('')}
+    </div>
+    <button class="btn btn-ghost btn-block" data-close-view="1">Back to races</button>
+  `;
+}
+
+
+/* ---------------- Dropdown menu ---------------- */
+function menuHTML(){
+  return `
+  <div class="menu-backdrop ${state.menuOpen?'open':''}" data-close-menu="1"></div>
+  <div class="menu-panel ${state.menuOpen?'open':''}">
+    <div class="menu-panel-head">
+      <div class="mp-title">${state.event ? escapeHTML(state.event.regattaName) : ''}</div>
+      <div class="mp-sub">${state.event ? state.event.date : ''} · Entries locked</div>
+    </div>
+    <div class="menu-item" data-open-overlay="entries">${svgList()} Regatta Entries</div>
+    <div class="menu-item ${state.races.length?'':'disabled'}" data-open-overlay="scoresheet">${svgTable()} Scoresheet</div>
+    <div class="menu-item ${state.races.length?'':'disabled'}" data-open-overlay="results">${svgTrophy()} Race Results</div>
+    <div class="menu-sep"></div>
+    <div class="menu-item" data-open-overlay="export">${svgSend()} Send for Race Processing</div>
+    <div class="menu-sep"></div>
+    <div class="menu-item" onclick="openManual()">${svgHelp()} Help / User Manual</div>
+    ${state.practice ? `<div class="menu-item" data-exit-practice="1">${svgFlask()} Exit practice mode</div>` : ''}
+    <div class="menu-item" onclick="window.close()">${svgExit()} Exit</div>
+    <div class="menu-item" data-new-event="1">${svgRestart()} Change regatta</div>
+  </div>`;
+}
+
+/* ---------------- Overlays: Entries / Scoresheet / Results / Export ---------------- */
+function overlaysHTML(){
+  if(!state.overlay) return '';
+  let title = '', body = '';
+  if(state.overlay === 'entries'){
+    title = 'Regatta Entries';
+    body = `<div class="panel glass panel-pad">
+      ${state.entries.map((e,i)=>`<div class="member-row"><div style="width:22px;color:var(--ink-soft);font-weight:700;font-size:12px">${i+1}</div><div class="member-name">${escapeHTML(e.member)}</div><div class="sail-tag">${e.sailNo}</div></div>`).join('')}
+    </div>
+    <div class="helper-note">Entries are locked once the regatta has started and cannot be removed.</div>`;
+  } else if(state.overlay === 'scoresheet'){
+    title = 'Scoresheet';
+    body = renderScoresheet();
+  } else if(state.overlay === 'results'){
+    title = 'Race Results';
+    body = renderResultsTable();
+  } else if(state.overlay === 'export'){
+    title = 'Send for Race Processing';
+    body = renderExportPanel();
+  }
+  return `<div class="overlay open">
+    <div class="overlay-head">
+      ${state.overlay === 'export' ? `<button class="icon-btn" onclick="openOverlay('results')" title="Back">${svgBack()}</button>` : ''}
+      <h2>${title}</h2>
+    </div>
+    <div class="overlay-body">${body}</div>
+  </div>`;
+}
+
+function renderScoresheet(){
+  if(state.races.length === 0) return `<div class="empty-note">No races captured yet.</div>`;
+  const n = state.entries.length;
+  
+  // Correct ordinal suffix logic (1st, 2nd, 3rd, 4th... 11th, 21st, etc)
+  const ord = i => {
+    const j = i % 10, k = i % 100;
+    if (j === 1 && k !== 11) return i + "st";
+    if (j === 2 && k !== 12) return i + "nd";
+    if (j === 3 && k !== 13) return i + "rd";
+    return i + "th";
+  };
+  
+  const head = `<th class="name-cell">Place</th>` +
+    state.races.map(r => `<th>R${r.raceNumber}</th>`).join('');
+
+  const rows = [];
+  for(let i=0;i<n;i++){
+    rows.push(`<tr><td class="name-cell">${ord(i+1)}</td>` +
+      state.races.map(r => `<td>${r.positions[i] ? escapeHTML(sailFor(r.positions[i])) : ''}</td>`).join('') + `</tr>`);
+  }
+  const codeRow = (label, fn) => {
+    const cells = state.races.map(fn);
+    if(cells.every(c => !c)) return '';
+    return `<tr class="dnf-cell"><td class="name-cell">${label}</td>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+  };
+  rows.push(
+    codeRow('DNS', r => r.dns.map(b=>sailFor(b)).join(', ')),
+    codeRow('DNF', r => r.dnf.map(b=>sailFor(b)).join(', ')),
+    codeRow('RO',  r => r.raceRO ? sailFor(r.raceRO) : '')
+  );
+
+  return `<div class="table-scroll"><table class="data-table"><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
+  <div class="helper-note">Raw finishing order captured per race. See Race Results for computed standings.</div>`;
+}
+
+
+function renderResultsTable(){
+  if(state.races.length === 0) return `<div class="empty-note">No races captured yet.</div>`;
+  const standings = computeStandings();
+  if(!standings.length) return `<div class="empty-note">${SCORES.error ? 'Official scoring is unavailable: ' + escapeHTML(SCORES.error) : 'Scoring…'}</div>`;
+  const raceCount = state.races.length;
+  let head = `<th>Pos</th><th class="name-cell">Sail</th><th class="name-cell">Name</th><th>Net</th>`;
+  for(let i=1;i<=raceCount;i++) head += `<th>R${i}</th>`;
+  head += `<th>Total</th><th>Drop</th>`;
+
+  const rows = standings.map(s => {
+    let raceCells = '';
+    s.raceScores.forEach(rs => {
+      let content = '–';
+      let cls = '';
+      if(rs.points !== null){
+        if(rs.code) {
+          content = rs.code;  // show DNF/DNS, not the points
+        } else {
+          content = String(rs.points);
+          if(s.discardSet.has(rs)) cls = 'discarded';
+        }
+      }
+      raceCells += `<td class="${cls}">${content}</td>`;
+    });
+    return `<tr>
+      <td>${s.pos}</td>
+      <td class="name-cell">${sailChip(s.boatId, '')}</td>
+      <td class="name-cell">${escapeHTML(s.member)}</td>
+      <td class="net-cell">${s.net}</td>
+      ${raceCells}
+      <td>${s.total}</td>
+      <td>${[...s.discardSet].map(rs=>rs.points).join(', ') || '–'}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="table-scroll"><table class="data-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="helper-note">${SCORES.error
+    ? 'Official scoring is unavailable (' + escapeHTML(SCORES.error) + '). Standings shown are from the last successful check.'
+    : 'Scored by the official Race Results engine using this series\' format (discards, scoring system, RO and tie-break rules).'}</div>`;
+}
+
+function renderExportPanel() {
+  const blockers = saveBlockers();
+  const isBlocked = blockers.length > 0;
+
+  return `
+  <div class="panel glass panel-pad">
+    <div class="field-label">Race report</div>
+    <div class="section-hint" style="margin-bottom:8px">
+      ${isBlocked 
+        ? 'Please document why the regatta was abandoned (e.g., weather, insufficient fleet) in the report below.' 
+        : 'Written separately in the race-report module — paste it in here if you have it, or generate with AI.'}
+    </div>
+    <textarea class="report-box" id="reportTextArea" placeholder="Paste or write the narrative race report here…">${escapeHTML(state.reportText)}</textarea>
+  </div>
+  ${!isBlocked ? `<button class="btn btn-block" id="genReportBtn" data-gen-report="1">Generate AI Race Report</button>` : ''}
+  <button class="btn btn-primary btn-block" data-save-report="1" style="margin-top:8px">Save report text</button>
+
+  <div class="panel glass panel-pad" style="margin-top:16px">
+    <div class="field-label">Regatta Completion</div>
+
+    ${isBlocked ? `
+      <div class="section-hint" style="color:var(--signal);font-weight:600;margin-bottom:12px;">
+        Official scoring criteria not met: minimum ${blockers.join(' and ')} not achieved (requires ${minRaces()}+ races and ${minCompetitors()}+ competitors).
+      </div>
+      
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <!-- Option A: Official Abandonment -->
+        <button class="btn btn-primary btn-block" style="background:var(--signal);color:#fff;" data-abandon-event="1">
+          <i data-lucide="flag-off"></i> Mark Regatta as Abandoned
+        </button>
+        <div class="section-hint" style="font-size:11px;">
+          Archives captured races &amp; attendance record, saves your report, and updates the club calendar to "Abandoned".
+        </div>
+
+        <div style="margin:8px 0; border-top:1px solid var(--glass-border);"></div>
+
+        <!-- Option B: Discard / Reset -->
+        <button class="btn btn-ghost btn-block" style="color:#ff8b8b;border-color:rgba(255,106,61,0.3);" data-discard-draft="1">
+          <i data-lucide="trash-2"></i> Discard &amp; Reset Event
+        </button>
+        <div class="section-hint" style="font-size:11px;">
+          Wipes this session completely and reverts calendar status back to "Not Started".
+        </div>
+      </div>
+    ` : `
+      <div class="section-hint">${state.event && state.event.social
+        ? 'Saves the social event results, scored as scratch racing (low point, no discards).'
+        : 'Downloads the full regatta record and dispatches it for official series scoring.'}</div>
+      ${state.event && state.event.social ? `<label class="section-hint" style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <input type="checkbox" data-post-fb="1" ${state.postFacebook ? 'checked' : ''}> Also post results to Facebook</label>` : ''}
+      <button class="btn btn-primary btn-block" data-download-json="1">${svgSend()} ${state.event && state.event.social ? 'Save Social Results' : 'Send for Race Processing'}</button>
+    `}
+  </div>
+  `;
+}
+
+async function abandonEvent() {
+  const ta = document.getElementById('reportTextArea');
+  if (ta) state.reportText = ta.value;
+
+  if (!state.reportText.trim()) {
+    alert("Please provide a short explanation in the Race Report box (e.g. 'Abandoned due to high winds after Race 2').");
+    document.getElementById('reportTextArea')?.focus();
+    return;
+  }
+
+  if (!confirm("Are you sure you want to officially mark this regatta as ABANDONED?")) return;
+
+  if (state.practice) {
+    showToast('Practice regatta abandoned');
+    setTimeout(() => changeEvent(), 800);
+    return;
+  }
+
+  const ev = state.event;
+  const payload = buildExportObject();
+  payload.status = 'Abandoned'; // Explicit flag for downstream processor / archive
+
+  try {
+    const json = JSON.stringify(payload, null, 2);
+    const [dd, mm, yyyy] = String(ev.regattaDate).split('/');
+    const filename = `${yyyy}-${mm}-${dd} ${ev.regattaName} [ABANDONED] [${ev.id}].json`;
+
+    // 1. Upload record to Drive so records & attendance are not lost
+    await gw({
+      action: "uploadNew",
+      folder: "processed",
+      name: filename,
+      id: ev.id,
+      data: btoa(String.fromCharCode(...new Uint8Array(new TextEncoder().encode(json)))),
+      mimeType: "application/json"
+    }, FILE_GATEWAY_URL);
+
+    // 2. Mark Calendar status as Abandoned
+    await gw({ action: 'setResults', hexKey: ev.id, results: 'Abandoned' }, CAL_WEBAPP_URL);
+    const cev = EVENTS.find(x => x.id === ev.id);
+    if (cev) cev.status = 'Abandoned';
+
+    // 3. Clear local session cache
+    localStorage.removeItem(storageKey(ev.id));
+    showToast('Regatta marked as Abandoned');
+    setTimeout(() => changeEvent(), 800);
+  } catch (err) {
+    console.error(err);
+    showToast('Failed to abandon regatta: ' + err.message);
+  }
+}
+
+async function discardDraft() {
+  if (!confirm("Discard all captured races and entries? The event will return to 'Not Started'.")) return;
+
+  const ev = state.event;
+  if (!state.practice && ev) {
+    try {
+      // Revert calendar status
+      await gw({ action: 'setResults', hexKey: ev.id, results: restStatus(ev) }, CAL_WEBAPP_URL);
+      const cev = EVENTS.find(x => x.id === ev.id);
+      if (cev) { cev.status = 'Not Started'; cev.sheetStatus = restStatus(ev); }
+
+      // Clear server lock/draft state
+      await gw({ action: 'saveCapture', hexKey: ev.id, state: '', takeover: true }, CAL_WEBAPP_URL);
+    } catch (e) {
+      console.warn("Error resetting remote state:", e);
+    }
+  }
+
+  if (ev) localStorage.removeItem(storageKey(ev.id));
+  showToast('Draft discarded. Regatta reset.');
+  changeEvent();
+}
+
+/* ---------------- Long-press modal (DNS/DNF/RO) ---------------- */
+function longPressModalHTML(){
+  if(!state.longPressTarget) return '';
+  const { boatId: sn, mode, raceIdx } = state.longPressTarget;
+  const name = memberFor(sn);
+  const raceNumber = mode === 'draft' ? state.draft.raceNumber : state.races[raceIdx].raceNumber;
+
+  let options;
+  if(mode === 'draft'){
+    options = `
+      <div class="modal-opt dns" data-set-code="dns">DNS <span class="tag-desc">Did not start</span></div>
+      <div class="modal-opt dnf" data-set-code="dnf">DNF <span class="tag-desc">Did not finish</span></div>
+      <div class="modal-opt ro" data-set-code="ro">RO <span class="tag-desc">Race Officer this race</span></div>`;
+  } else {
+    options = `
+      <div class="modal-opt dns" data-set-code="dns">DNS <span class="tag-desc">Did not start</span></div>
+      <div class="modal-opt dnf" data-set-code="dnf">DNF <span class="tag-desc">Did not finish</span></div>
+      <div class="modal-opt finish" data-set-code="finish">Finished <span class="tag-desc">Move back to the end of the finish order</span></div>`;
+  }
+
+  return `<div class="modal-backdrop open" data-close-modal="1">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title">${sn} — ${escapeHTML(name)}</div>
+      <div class="modal-sub">Change this boat's result for Race ${raceNumber}</div>
+      ${options}
+      <div class="modal-cancel" data-close-modal="1">Cancel</div>
+    </div>
+  </div>`;
+}
+
+
+/* ============ EVENT HANDLERS ============ */
+function openMenu(){ state.menuOpen = true; render(); }
+function closeMenu(){ state.menuOpen = false; render(); }
+
+async function selectEvent(id){
+  const ev = EVENTS.find(e => e.id === id);
+  if(!ev) return;
+  // Access is only checked once an event is chosen
+  if(!state.practice && !hasSession()){
+    location.href = 'login.html?next=' + encodeURIComponent(location.pathname + '?event=' + id);
+    return;
+  }
+  
+  const full = { 
+    id: ev.id, 
+    regattaDate: fmtDate(ev.date), 
+    date: ev.date, 
+    startTime: ev.start, 
+    endTime: ev.end,
+    season: ev.season,
+    regattaName: ev.seriesName, 
+    className: ev.allowedClasses, 
+    open: ev.open, 
+    social: ev.social, 
+    class: ev.allowedClasses,
+    regattaType: ev.seriesName, 
+    seriesId: ev.seriesId, 
+    round: ev.round,
+    formatId: ev.formatId,
+    handicapType: ev.handicapType 
+  };
+  
+  // show spinner while members/guests load
+  document.getElementById('app-body').innerHTML =
+    `<div style="padding:60px 20px;text-align:center;color:var(--foam-dim)">
+       <span class="spinner spinner-lg"></span>
+       <div style="margin-top:12px">Loading entries…</div>
+     </div>`;
+
+  try {
+        await Promise.all([getMembers(full.className), getGuests(full.id, full.className), getFormats(), getSeriesHcaps(full)]);
+  } catch (e) { console.error(e); }
+  await applyEligibleBoats(full);
+
+  full.hcapRule = findHcapRule(full);
+  if(full.hcapRule){
+    MEMBERS.forEach(m => m.hcap = hcapFor(m, full));
+    GUESTS.forEach(g => g.hcap = Number(g.hcap) || Number((loadState(id)?.entries || []).find(e => e.boatId === String(g.id))?.hcap) || 0);
+  }
+
+  let saved = loadState(id);
+  if(!state.practice){
+    try{
+      const r = await gw({ action:'loadCapture', hexKey:id }, CAL_WEBAPP_URL);
+      if(r.lockedBy && !confirm(`${r.lockedBy} is currently capturing this event.\n\nTake over?`)){ render(); return; }
+      SYNC.rev = r.rev || 0; SYNC.takeover = !!r.lockedBy;
+      if(r.found && (!saved || r.rev > (saved.rev || 0))) saved = JSON.parse(r.state);
+    }catch(e){ console.error('sync load failed', e); }
+  }
+  state.event = full;
+  state.entryClass = 'ALL';
+  if(saved){
+    state.entries = saved.entries || [];
+    state.races = saved.races || [];
+    state.reportText = saved.reportText || '';
+    state.pendingSelection = new Set(state.entries.map(e=>e.boatId));
+    state.sent = saved.sent || false;
+    { const bad = ineligibleEntries(); if(bad.length) setTimeout(() => showToast('Not eligible for this series: ' + bad.map(x => x.member + ' (boat ' + x.boatId + ')').join(', ')), 800); }
+  } else {
+    state.entries = [];
+    state.races = [];
+    state.reportText = '';
+    state.pendingSelection = new Set();
+  }
+  state.draft = null;
+  state.viewRaceIdx = null;
+  state.screen = state.entries.length > 0 ? 'race-capture' : 'select-competitors';
+  startSync();
+  syncResultsStatus();
+  render();
+}
+
+function toggleMember(boatId){
+  boatId = String(boatId);
+  if(state.pendingSelection.has(boatId)) state.pendingSelection.delete(boatId);
+  else state.pendingSelection.add(boatId);
+  render();
+}
+
+function selectAllToggle(){
+  const roster = visibleRoster();
+  const allChecked = roster.length > 0 && roster.every(m => state.pendingSelection.has(String(m.id)));
+  if(allChecked) state.pendingSelection.clear();
+  else roster.forEach(m => state.pendingSelection.add(String(m.id)));
+  render();
+}
+
+function openGuestModal(){
+  const ev = state.event;
+  const f = (id, ph, extra='') => `<input id="${id}" class="sail-tag" style="width:100%;margin-bottom:8px;text-align:left" placeholder="${ph}" ${extra}>`;
+  const el = document.createElement('div');
+  el.id = 'guestModal';
+  el.className = 'modal-backdrop open';
+  el.innerHTML = `<div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add guest</div>
+    <div class="modal-sub">${escapeHTML(ev.regattaName)} • ${escapeHTML(String(ev.className || ''))}</div>
+    ${f('gName','Name *')}${f('gClub','Home club *')}${f('gSail','Sail #')}
+    ${f('gClass','Class', `value="${escapeHTML(String(ev.className||'').includes(',') ? '' : ev.className||'')}"`)}
+    ${f('gModel','Model')}${f('gHull','Hull colour')}
+    <button class="btn btn-primary btn-block" id="gSave">Add &amp; select</button>
+    <div class="modal-cancel" id="gCancel">Cancel</div>
+  </div>`;
+  document.body.appendChild(el);
+  document.getElementById('gCancel').onclick = () => el.remove();
+  document.getElementById('gSave').onclick = saveGuest;
+  document.getElementById('gName').focus();
+}
+
+async function saveGuest(){
+  const ev = state.event, v = id => document.getElementById(id).value.trim();
+  if(!v('gName') || !v('gClub')) return showToast('Name and home club required');
+  const btn = document.getElementById('gSave'); btn.disabled = true;
+
+  const rec = {
+    HexKey: 'GR' + Date.now().toString().slice(-6),
+    EventID: ev.id, EventTitle: ev.regattaName, EventDate: ev.date,
+    RaceClass: v('gClass') || ev.className, Model: v('gModel'), HullColour: v('gHull'),
+    SailNo: v('gSail') || '—', CompetitorName: v('gName'), HomeClub: v('gClub'),
+    Status: 'Confirmed', RegisteredAt: new Date().toISOString()
+  };
+  try {
+    if(!state.practice) await appendSheet(DOMAIN.results, 'GuestRegistrations', rec);
+  } catch(e){ btn.disabled = false; return showToast('Failed: ' + e.message); }
+
+  const g = { id:'G-'+rec.HexKey, member:rec.CompetitorName, sailNo:rec.SailNo, className:rec.RaceClass,
+              homeClub:rec.HomeClub, hull:rec.HullColour || 'white', isGuest:true, hcap:0 };
+  GUESTS.push(g);
+  state.pendingSelection.add(String(g.id));   // auto-select the new guest
+  document.getElementById('guestModal').remove();
+  render();
+  showToast('Guest added');
+}
+
+async function confirmEntries(){
+  await refreshHcaps();
+  const roster = getRoster();   // members AND guests
+  const isFirstTime = state.entries.length === 0;
+  state.entries = roster.filter(m => state.pendingSelection.has(String(m.id)))
+                        .map(m => ({  boatId: String(m.id), sailNo: String(m.sailNo), member: m.member, hull: m.hull || '', hcap: Number(m.hcap) || 0, className: m.className || '' }));
+  state.screen = 'race-capture';
+  saveState();
+  showToast(isFirstTime ? 'Entries saved' : 'Entries updated');
+  render();
+}
+
+function editEntries(){
+  // Only permitted before the first race — entries lock automatically once racing starts.
+  if(entriesLocked()) return;
+  state.pendingSelection = new Set(state.entries.map(e => e.boatId));
+  state.screen = 'select-competitors';
+  render();
+}
+
+function addRace(){
+  const rn = state.races.length + 1;
+  state.draft = { raceNumber: rn, positions: [], dns: [], dnf: [], ro: '', insertAt: null, started: !isHcapRace(rn), manualAdj: prevManualAdj(state.races.length) };
+  state.viewRaceIdx = null;
+  render();
+}
+
+// Insert a new race before the race currently at position idx (idx===0 means "before the first race")
+function insertRaceAt(idx){
+  state.draft = { raceNumber: idx + 1, positions: [], dns: [], dnf: [], ro: '', insertAt: idx, started: !isHcapRace(idx + 1), manualAdj: prevManualAdj(idx) };
+  state.viewRaceIdx = null;
+  render();
+}
+
+function renumberRaces(){
+  state.races.forEach((r,i)=> r.raceNumber = i+1);
+}
+
+function deleteRace(idx){
+  const r = state.races[idx];
+  if(!r) return;
+  if(!confirm(`Delete Race ${r.raceNumber}? This cannot be undone.`)) return;
+  state.races.splice(idx,1);
+  renumberRaces();
+  if(state.viewRaceIdx !== null){
+    if(state.viewRaceIdx === idx) state.viewRaceIdx = null;
+    else if(state.viewRaceIdx > idx) state.viewRaceIdx -= 1;
+  }
+  saveState();
+  syncResultsStatus();
+  showToast('Race deleted — remaining races renumbered');
+  render();
+}
+
+function cancelDraft(){
+  state.draft = null;
+  render();
+}
+
+function placeBoat(boatId){
+  const d = state.draft;
+  if(!d) return;
+  if(d.positions.length >= state.entries.length) return;
+  d.positions.push(String(boatId));
+  render();
+}
+
+function clearPosition(idx){
+  state.draft.positions.splice(idx,1);
+  render();
+}
+
+function clearCode(kind, boatId){
+  const d = state.draft;
+  if(kind === 'dns') d.dns = d.dns.filter(x=>x!==boatId);
+  else if(kind === 'dnf') d.dnf = d.dnf.filter(x=>x!==boatId);
+  else if(kind === 'ro') d.ro = '';
+  render();
+}
+
+function setCode(kind){
+  const { boatId: sn, mode, raceIdx } = state.longPressTarget;
+
+  if(mode === 'draft'){
+    const d = state.draft;
+    if(kind === 'dns') d.dns.push(sn);
+    else if(kind === 'dnf') d.dnf.push(sn);
+    else if(kind === 'ro') d.ro = sn;
+  } else {
+    // editing an already-captured race: remove sn from wherever it currently is, then re-place it
+    const r = state.races[raceIdx];
+    r.positions = r.positions.filter(x => x !== sn);
+    r.dns = r.dns.filter(x => x !== sn);
+    r.dnf = r.dnf.filter(x => x !== sn);
+    if(r.raceRO === sn) r.raceRO = '';
+    if(kind === 'dns') r.dns.push(sn);
+    else if(kind === 'dnf') r.dnf.push(sn);
+    else if(kind === 'finish') r.positions.push(sn);
+    saveState();
+  }
+  state.longPressTarget = null;
+  render();
+}
+
+function closeLongPressModal(){
+  state.longPressTarget = null;
+  render();
+}
+
+function completeRace(){
+  const d = state.draft;
+  const newRace = { raceNumber: 0, raceRO: d.ro || '', positions: [...d.positions], dnf: [...d.dnf], dns: [...d.dns], manualAdj: d.manualAdj || 0 };
+  if(d.insertAt == null || d.insertAt >= state.races.length){
+    state.races.push(newRace);
+  } else {
+    state.races.splice(d.insertAt, 0, newRace);
+  }
+  renumberRaces();
+  state.draft = null;
+  saveState();
+  syncResultsStatus();
+}
+
+function completeAndNext(){
+  completeRace();
+  showToast(`Race ${state.races.length} captured`);
+  addRace();
+}
+
+function viewRace(idx){
+  state.viewRaceIdx = idx;
+  render();
+}
+function navRace(idx){
+  state.viewRaceIdx = idx;
+  render();
+}
+function closeRaceView(){
+  state.viewRaceIdx = null;
+  render();
+}
+
+
+function openOverlay(name){
+  if(name === 'entries' && !entriesLocked()){
+    state.menuOpen = false;
+    editEntries();
+    return;
+  }
+  state.overlay = name;
+  state.menuOpen = false;
+  render();
+}
+
+function cancelEditEntries(){
+  state.pendingSelection = new Set(state.entries.map(e=>e.boatId));
+  state.screen = 'race-capture';
+  render();
+}
+function closeOverlay(){
+  state.overlay = null;
+  render();
+}
+
+async function generateAIReport(){
+  if(state.generating) return;
+  if(state.practice){ showToast('Practice mode – AI report not available'); return; }
+  if(!state.races.length){ showToast('Capture at least one race first'); return; }
+  const btn = document.getElementById('genReportBtn');
+  const ta  = document.getElementById('reportTextArea');
+  const sendBtn = document.querySelector('[data-download-json]');
+  const idle = btn.innerHTML;
+  state.generating = true;
+  btn.disabled = true; ta.disabled = true; if(sendBtn) sendBtn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating report… please wait';
+  
+  console.log("Generating AI Report for payload:", buildExportObject());
+  
+  try{
+    const standings = (await officialStandings()).map(s => ({
+      pos: s.pos, boatId: s.boatId, member: s.member, net: s.net, total: s.total,
+      discards: [...s.discardSet].map(rs => rs.points)
+    }));
+    
+    // Using default GATEWAY_URL but supplying the domain to fix the 'Forbidden' error.
+    const res = await gw({ 
+        action: "genReport", 
+        domain: "racing", 
+        data: { ...buildExportObject(), standings } 
+    });
+    
+    if(!res.report) throw new Error('Empty report returned');
+    ta.value = res.report;
+    state.reportText = res.report;
+    saveState();
+    showToast('AI report generated – please read before sending');
+  }catch(e){
+    console.error("AI Report Error:", e);
+    showToast('Report generation failed: ' + e.message);
+  }finally{
+    state.generating = false;
+    btn.disabled = false; ta.disabled = false; if(sendBtn) sendBtn.disabled = false;
+    btn.innerHTML = idle;
+  }
+}
+
+function saveReportText(){
+  const ta = document.getElementById('reportTextArea');
+  state.reportText = ta.value;
+  saveState();
+  showToast('Report text saved');
+}
+
+function buildExportObject(){
+  const ev = state.event;
+  return {
+    eventID: ev.id,
+    regattaDate: ev.regattaDate,
+    startTime: ev.startTime,
+    endTime: ev.endTime,
+    season: ev.season,
+    seriesId: ev.seriesId,
+    roundNo: ev.round,  
+    
+    // Send the Series Name (e.g., "Club Championship")
+    regattaName: ev.regattaName, 
+    
+    // Pass allowed classes (e.g., "DF95" or "ALL") so the processor knows the fleet makeup
+    className: ev.className, 
+    
+    // Pass the actual resolved Format ID (e.g., FMT-MV75O0KT3F8) for downstream processing
+    formatId: ev.formatId, 
+
+    competitorCount: state.entries.length,
+    entries: state.entries.map(e => ({ boatId: e.boatId, sailNo: e.sailNo, member: e.member, className: e.className })),
+    raceReport: state.reportText || '',
+    ...(ev.social ? { eventType: 'Social', status: 'Processed', postFacebook: !!state.postFacebook } : {}),
+    races: state.races.map(r => ({
+      raceNumber: r.raceNumber,
+      raceRO: r.raceRO || '',
+      positions: r.positions.map(String),
+      dnf: r.dnf.map(String),
+      dns: r.dns.map(String)
+    }))
+  };
+}
+
+async function saveAndSend(){
+  if(state.generating){ showToast('Wait for the AI report to finish'); return; }
+  if(saveBlockers().length){ showToast('Regatta cannot be saved: minimum '+saveBlockers().join(' and ')+' not achieved'); return; }
+  if(state.practice){
+    showToast('Practice only – nothing was sent');
+    setTimeout(() => changeEvent(), 1000);
+    return;
+  }
+  
+  const sendBtn = document.querySelector('[data-download-json]');
+  let idle = '';
+  if (sendBtn) {
+    idle = sendBtn.innerHTML;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<span class="spinner"></span> Sending...';
+  }
+  
+  try {
+    const data = buildExportObject();
+    const json = JSON.stringify(data, null, 2);
+
+    // Check with the processor's own validator first: a file it would reject never reaches the upload folder
+    if (!ev.social) {
+      try {
+        const v = await validateResultsViaGateway(data);
+        if (!v.ok) {
+          alert('These results cannot be sent yet:\n\n• ' + v.errors.join('\n• ') + '\n\nCorrect them (entries can only be changed before the first race) or ask an admin.');
+          return;
+        }
+      } catch (err) { console.warn('Pre-send validation unavailable:', err); showToast('Could not pre-check the results – sending anyway'); }
+    }
+    
+    const ev = state.event;
+    const dateStr = ev.regattaDate || ev.date;
+    
+    // Format Date to YYYY-MM-DD
+    let formattedDate = "";
+    if (dateStr) {
+      const parts = dateStr.split('/');
+      if (parts.length === 3) {
+        const dd = parts[0].padStart(2, '0');
+        const mm = parts[1].padStart(2, '0');
+        const yyyy = parts[2];
+        formattedDate = `${yyyy}/${mm}/${dd}`;
+      } else {
+        formattedDate = dateStr;
+      }
+    }
+
+    const id = String(data.eventID).trim();
+    const [dd, mm, yyyy] = String(formattedDate).split('/');
+    const filename = `${yyyy}-${mm}-${dd} ${data.regattaName}` +
+                `${data.roundNo ? ' Rd' + data.roundNo : ''} [${id}].json`;
+    
+    // Push the file directly to the backend
+    await gw({ 
+      action: "uploadNew", 
+      folder: ev.social ? "processed" : "upload",
+      ...(ev.social ? { description: "Social Event results Processed", postFacebook: !!state.postFacebook } : {}),
+      name: filename,                                     // was filename
+      id: id,                                             // was hexKey
+      data: btoa(String.fromCharCode(...new Uint8Array(new TextEncoder().encode(json)))),     // Unicode-safe base64 encoding
+      mimeType: "application/json"
+    }, FILE_GATEWAY_URL);
+    
+    // Upload saved – mark calendar event as Captured (social events are final: Processed)
+    const doneStatus = ev.social ? 'Processed' : 'Captured';
+    try {
+      const r = await gw({ action: 'setResults', hexKey: ev.id, results: doneStatus }, CAL_WEBAPP_URL);
+      if (!r || !r.skipped) { const cev = EVENTS.find(x => x.id === ev.id); if (cev) cev.status = doneStatus; }
+    } catch (err) { console.warn('Captured status update failed', err); }
+    
+    showToast('Results uploaded successfully');
+    state.sent = true;
+    saveState();
+    setTimeout(() => changeEvent(), 800);
+  } catch (e) {
+    console.error(e);
+    showToast('Upload failed: ' + e.message + '.');
+    // await downloadJSON();
+    state.sent = true;
+    saveState();
+    setTimeout(() => changeEvent(), 800);
+  } finally {
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = idle;
+    }
+  }
+}
+
+
+function changeEvent(){
+  state.menuOpen = false;
+  state.screen = 'select-event';
+  state.event = null;
+  state.overlay = null;
+  stopSync();
+  render();
+}
+
+/* ---------------- Long press detection ---------------- */
+let pressTimer = null;
+let pressFired = false;
+const LONG_PRESS_MS = 480;
+
+function bindLongPress(el, boatId, onShortTap, mode, raceIdx){
+  let localPressTimer = null;
+  let localFired = false;
+  const start = (e) => {
+    if(e.target && e.target.closest && e.target.closest('[data-drag-handle]')) return;
+    localFired = false;
+    localPressTimer = setTimeout(() => {
+      localFired = true;
+      state.longPressTarget = { boatId, mode, raceIdx };
+      render();
+    }, LONG_PRESS_MS);
+  };
+  const cancel = () => { clearTimeout(localPressTimer); };
+  const end = (e) => {
+    clearTimeout(localPressTimer);
+    if(!localFired && onShortTap){
+      onShortTap(boatId);
+    }
+  };
+  el.addEventListener('touchstart', start, {passive:true});
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchmove', cancel);
+  el.addEventListener('touchcancel', cancel);
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', cancel);
+}
+
+/* ---------------- Drag-to-reorder finish positions ---------------- */
+function bindDragHandle(handleEl, containerEl, raceIdx){
+  handleEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const row = handleEl.closest('[data-race-row]');
+    if(!row || !row.classList.contains('pos-slot')) return; // only finish-order rows are reorderable
+    const positionRows = Array.from(containerEl.querySelectorAll('.pos-slot'));
+    const startIndex = positionRows.indexOf(row);
+    if(startIndex === -1) return;
+
+    handleEl.setPointerCapture(e.pointerId);
+    row.style.position = 'relative';
+    row.style.zIndex = '5';
+    row.style.boxShadow = '0 8px 20px rgba(2,10,18,0.5)';
+    const startY = e.clientY;
+    let currentIndex = startIndex;
+
+    const onMove = (ev) => {
+      const dy = ev.clientY - startY;
+      row.style.transform = `translateY(${dy}px)`;
+      // find sibling row we've crossed the midpoint of
+      const rows = Array.from(containerEl.querySelectorAll('.pos-slot'));
+      const rowRect = row.getBoundingClientRect();
+      const rowMidY = rowRect.top + rowRect.height/2;
+      rows.forEach((sib, i) => {
+        if(sib === row) return;
+        const r2 = sib.getBoundingClientRect();
+        const sibMid = r2.top + r2.height/2;
+        if(i < currentIndex && rowMidY < sibMid){
+          containerEl.insertBefore(row, sib);
+          currentIndex = i;
+          row.style.transform = 'translateY(0px)';
+        } else if(i > currentIndex && rowMidY > sibMid){
+          containerEl.insertBefore(row, sib.nextSibling);
+          currentIndex = i;
+          row.style.transform = 'translateY(0px)';
+        }
+      });
+    };
+
+    const onUp = () => {
+      handleEl.removeEventListener('pointermove', onMove);
+      handleEl.removeEventListener('pointerup', onUp);
+      row.style.transform = '';
+      row.style.position = '';
+      row.style.zIndex = '';
+      row.style.boxShadow = '';
+      // commit new order back into state from current DOM order
+      const newOrder = Array.from(containerEl.querySelectorAll('.pos-slot'))
+        .map(el => el.closest('[data-race-row]').getAttribute('data-race-row'));
+      if(newOrder.length){
+        state.races[raceIdx].positions = newOrder;
+        saveState();
+        render();
+      }
+    };
+
+    handleEl.addEventListener('pointermove', onMove);
+    handleEl.addEventListener('pointerup', onUp);
+  });
+}
+
+function finishRace(){
+  if(state.draft) completeRace();  // only commit if mid-draft
+  showToast(`Racing complete — ${state.races.length} race${state.races.length===1?'':'s'} captured`);
+  state.overlay = 'results';
+  render();
+}
+
+async function refreshHcaps(){
+  const ev = state.event;
+  if(!ev || !ev.hcapRule || state.practice) return;
+  if(ev.handicapType === 'Series') await getSeriesHcaps(ev);
+  else await getMembers(ev.className);
+  MEMBERS.forEach(m => m.hcap = hcapFor(m, ev));      // guests keep their typed-in values
+}
+
+/* ---------------- Attach handlers after each render ---------------- */
+function attachDynamicHandlers(){
+  document.querySelectorAll('[data-manual-adj]').forEach(el => el.addEventListener('change', () => setManualAdj(el.value)));
+  document.querySelectorAll('[data-back-prerace]').forEach(el => el.addEventListener('click', backToPreRace));
+  document.querySelectorAll('[data-start-race]').forEach(el => el.addEventListener('click', startRace));
+  document.querySelectorAll('[data-select-event]').forEach(el=>{
+    el.addEventListener('click', ()=> selectEvent(el.getAttribute('data-select-event')));
+  });
+  document.querySelectorAll('[data-filter-class]').forEach(el=>{
+    el.addEventListener('click', ()=>{ state.selectedClass = el.getAttribute('data-filter-class'); render(); });
+  });
+  const searchInput = document.getElementById('eventSearchInput');
+  if(searchInput){
+    searchInput.addEventListener('input', (e)=>{ state.eventSearch = e.target.value; render(); setTimeout(()=>{ const i=document.getElementById('eventSearchInput'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length);} },0); });
+  }
+  document.querySelectorAll('[data-entry-class]').forEach(el=>{
+    el.addEventListener('click', ()=>{ state.entryClass = el.getAttribute('data-entry-class'); render(); });
+  });
+  document.querySelectorAll('[data-toggle-member]').forEach(el=>{
+    el.addEventListener('click', ()=> toggleMember(el.getAttribute('data-toggle-member')));
+  });
+  document.querySelectorAll('[data-select-all]').forEach(el=> el.addEventListener('click', selectAllToggle));
+  document.querySelectorAll('[data-add-guest]').forEach(el=> el.addEventListener('click', openGuestModal));
+  document.querySelectorAll('[data-confirm-entries]').forEach(el=> el.addEventListener('click', confirmEntries));
+  document.querySelectorAll('[data-cancel-edit-entries]').forEach(el=> el.addEventListener('click', cancelEditEntries));
+  document.querySelectorAll('[data-entries-pill]').forEach(el=> el.addEventListener('click', ()=> openOverlay('entries')));
+  document.querySelectorAll('[data-add-race]').forEach(el=> el.addEventListener('click', addRace));
+  document.querySelectorAll('[data-insert-race]').forEach(el=>{
+    el.addEventListener('click', ()=> insertRaceAt(Number(el.getAttribute('data-insert-race'))));
+  });
+  document.querySelectorAll('[data-delete-race]').forEach(el=>{
+    el.addEventListener('click', (e)=>{ e.stopPropagation(); deleteRace(Number(el.getAttribute('data-delete-race'))); });
+  });
+  document.querySelectorAll('[data-complete-and-next]').forEach(el=> el.addEventListener('click', completeAndNext));
+  document.querySelectorAll('[data-cancel-draft]').forEach(el=> el.addEventListener('click', cancelDraft));
+  document.querySelectorAll('[data-clear-position]').forEach(el=>{
+    el.addEventListener('click', ()=> clearPosition(Number(el.getAttribute('data-clear-position'))));
+  });
+  document.querySelectorAll('[data-clear-code]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const [kind, sn] = el.getAttribute('data-clear-code').split(':');
+      clearCode(kind, sn);
+    });
+  });
+  document.querySelectorAll('[data-boat-icon]').forEach(el=>{
+    bindLongPress(el, el.getAttribute('data-boat-icon'), placeBoat, 'draft', null);
+  });
+  document.querySelectorAll('[data-view-race]').forEach(el=>{
+    el.addEventListener('click', ()=> viewRace(Number(el.getAttribute('data-view-race'))));
+  });
+  document.querySelectorAll('[data-nav-race]').forEach(el=>{
+    el.addEventListener('click', ()=> navRace(Number(el.getAttribute('data-nav-race'))));
+  });
+  document.querySelectorAll('[data-close-view]').forEach(el=> el.addEventListener('click', closeRaceView));
+  const raceRowsContainer = document.getElementById('raceViewRows');
+  if(raceRowsContainer){
+    const rIdx = Number(raceRowsContainer.getAttribute('data-race-idx'));
+    raceRowsContainer.querySelectorAll('[data-race-row]').forEach(el=>{
+      bindLongPress(el, el.getAttribute('data-race-row'), null, 'race', rIdx);
+    });
+    raceRowsContainer.querySelectorAll('[data-drag-handle]').forEach(el=>{
+      bindDragHandle(el, raceRowsContainer, rIdx);
+    });
+  }
+  document.querySelectorAll('[data-close-menu]').forEach(el=> el.addEventListener('click', closeMenu));
+  document.querySelectorAll('[data-open-overlay]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      if(el.classList.contains('disabled')) return;
+      openOverlay(el.getAttribute('data-open-overlay'));
+    });
+  });
+  document.querySelectorAll('[data-close-overlay]').forEach(el=> el.addEventListener('click', closeOverlay));
+  document.querySelectorAll('[data-post-fb]').forEach(el => el.addEventListener('change', () => { state.postFacebook = el.checked; }));
+  document.querySelectorAll('[data-save-report]').forEach(el=> el.addEventListener('click', saveReportText));
+  document.querySelectorAll('[data-gen-report]').forEach(el=> el.addEventListener('click', generateAIReport));
+  document.querySelectorAll('[data-download-json]').forEach(el => el.addEventListener('click', saveAndSend));
+  document.querySelectorAll('[data-new-event]').forEach(el=> el.addEventListener('click', changeEvent));
+  document.querySelectorAll('[data-enter-practice]').forEach(el=> el.addEventListener('click', enterPractice));
+  document.querySelectorAll('[data-exit-practice]').forEach(el=> el.addEventListener('click', exitPractice));
+  document.querySelectorAll('[data-reset-practice]').forEach(el=> el.addEventListener('click', resetPractice));
+  document.querySelectorAll('[data-set-code]').forEach(el=>{
+    el.addEventListener('click', ()=> setCode(el.getAttribute('data-set-code')));
+  });
+  document.querySelectorAll('[data-close-modal]').forEach(el=>{
+    el.addEventListener('click', (e)=>{ if(e.target === el) closeLongPressModal(); });
+  });
+  document.querySelectorAll('[data-finish-race]').forEach(el => el.addEventListener('click', () => {
+    if(confirm('End racing and view final results?')) finishRace();
+  }));
+  document.querySelectorAll('[data-guest-hcap]').forEach(el=>{
+    el.addEventListener('click', e => e.stopPropagation());   // don't toggle the row
+    el.addEventListener('input', () => {
+      const g = GUESTS.find(x => String(x.id) === el.getAttribute('data-guest-hcap'));
+      if(g) g.hcap = Number(el.value) || 0;
+    });
+  });
+  document.querySelectorAll('[data-abandon-event]').forEach(el => 
+    el.addEventListener('click', abandonEvent)
+  );
+  document.querySelectorAll('[data-discard-draft]').forEach(el => 
+    el.addEventListener('click', discardDraft)
+  );
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+
+
+/* ---------------- Help + Practice mode ---------------- */
+function openManual(){
+  state.menuOpen = false;
+  window.open('Capture_Result_User_Manual.html', 'smmcManual', 'width=900,height=800,scrollbars=yes,resizable=yes');
+}
+
+function resetViewState(){
+  state.event = null; state.entries = []; state.races = []; state.draft = null; state.viewRaceIdx = null;
+  state.reportText = ''; state.sent = false; state.pendingSelection = new Set();
+  state.screen = 'select-event'; state.overlay = null; state.menuOpen = false;
+  state.selectedClass = 'ALL'; state.entryClass = 'ALL'; state.eventSearch = '';
+}
+
+function enterPractice(){
+  LIVE_EVENTS = EVENTS;
+  state.practice = true;
+  EVENTS = practiceEvents();
+  resetViewState();
+  render();
+  showToast('Practice mode on – nothing is saved or sent');
+}
+
+function exitPractice(){
+  state.practice = false;
+  EVENTS = LIVE_EVENTS;
+  resetViewState();
+  render();
+  showToast('Back to live mode');
+}
+
+function resetPractice(){
+  if(!confirm('Clear all practice data and start fresh?')) return;
+  Object.keys(localStorage).filter(k => k.startsWith(PRACTICE_PREFIX)).forEach(k => localStorage.removeItem(k));
+  resetViewState();
+  render();
+  showToast('Practice data cleared');
+}
+
+/* ============ BOOT ============ */
+document.getElementById('app-body').innerHTML = '<div style="padding:40px;text-align:center;color:var(--foam-dim)"><span class="spinner spinner-lg"></span><div style="margin-top:12px">Loading events…</div></div>';
+document.getElementById('app-header').innerHTML = headerHTML();
+document.getElementById('app-subheader').innerHTML = subHeaderHTML();
+
+(async () => {
+  if (hasSession()) await getRegattas();   // series config needs a session; browsing events does not
+  const key = new URLSearchParams(location.search).get('event');
+  if (key && !hasSession()) { location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+  if (!key) { await getEvents(); render(); return; }
+
+  history.replaceState(null, '', location.pathname);          // one-shot
+  let res = null, err = '';
+  try { res = await gw({ action: 'getEvent', event: key }, CAL_WEBAPP_URL); }
+  catch (e) { err = e.message; console.error(e); }
+
+  if (res && res.found) {
+    await getEvents(res);                                      // EVENTS = just this event
+    await selectEvent(EVENTS[0].id);                           // → Select Competitors (or resumes saved capture)
+    getEvents().then(() => { if (state.screen === 'select-event') render(); });   // full list loads in background
+    return;
+  }
+  await getEvents();
+  render();
+  showToast(err ? 'Could not load event: ' + err
+                : `Event is currently in a state of "${(res && res.status) || 'Processing'}"`);
+})();
+
+</script>
+</body>
+</html>

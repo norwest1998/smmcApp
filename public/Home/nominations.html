@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Committee Nominations — Sydney Maritime Modellers Club</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { margin:0; min-height:100vh; color:var(--foam); font-family:var(--font-body);
+         background:radial-gradient(1100px 560px at 50% -12%, var(--sea-teal), var(--ocean-deep) 70%); }
+  main { max-width:1040px; margin:0 auto; padding:40px 16px 72px; }
+  .eyebrow { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--signal); font-weight:600; }
+  h1 { font-size:28px; margin:6px 0 4px; letter-spacing:-.01em; }
+  #sub { color:var(--foam-dim); font-size:14px; }
+  .bar { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:22px 0 16px; }
+  #todo { font-size:14px; color:var(--glow); }
+  #msg { padding:14px 18px; border-radius:12px; border:1px solid var(--glass-border); margin-bottom:16px; }
+  #msg.bad { border-color:var(--signal); } #msg:empty { display:none; }
+  .log-table-wrap { max-height:none; }
+  table.log-table { font-size:13.5px; } .log-table td, .log-table th { white-space:nowrap; }
+  tr.mine td { background:var(--glass-fill-hi); }
+  th[data-sort] { cursor:pointer; user-select:none; } th[data-sort]:hover { color:var(--glow); }
+  th[data-sort].asc::after { content:" ▲"; font-size:10px; } th[data-sort].desc::after { content:" ▼"; font-size:10px; }
+  .sailing-norwest { margin:0; font-family:'Saira Extra Condensed', sans-serif; font-weight:300; text-transform:uppercase; color:var(--glow); }
+  td.strong { font-weight:700; font-size:15px; } td.ctr, th.ctr { text-align:center; }
+  td.st-ico { font-size:16px; cursor:help; }
+  tr.win td { background:rgba(80,200,120,.18); font-weight:600; }
+  .btn-sm { padding:6px 12px; font-size:12px; margin-right:6px; }
+  .muted { color:var(--foam-dim); }
+  .drawer h4 { margin:0; } .drawer-body { padding:20px 24px 24px; }
+  .x { background:none; border:0; color:var(--foam-dim); font-size:22px; cursor:pointer; }
+  label.f { display:block; font-size:12px; color:var(--foam-dim); margin:14px 0 6px; letter-spacing:.04em; }
+  select.f, .drawer-body select { width:100%; padding:11px 12px; border-radius:10px; font:inherit; color:var(--foam);
+         background:var(--glass-fill); border:1px solid var(--glass-border); }
+  select option { background:var(--ocean-mid); color:var(--foam); }
+  .sum { padding:14px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-fill); line-height:1.5; }
+  .agree { display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:13px; color:var(--foam-dim); cursor:pointer; }
+  .agree input { accent-color:var(--glow); width:18px; height:18px; margin:1px 0 0; flex:none; }
+  .acts { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap; }
+  #merr { color:var(--signal); font-size:13px; margin-top:12px; min-height:1em; }
+</style>
+</head>
+<body>
+<header class="nav-glass">
+  <a href="index.html" class="brand">
+    <img class="logo" src="https://lh3.googleusercontent.com/d/1jy49r9b2qUZbDY31PIhJPE2QmFngPRNg=w200?authuser=0" alt="Logo">
+    <div class="brand-text">
+      <strong>Sydney Maritime Modellers Club</strong>
+      <p class="sailing-norwest">SAILING@NORWEST</p>
+    </div>
+  </a>
+  <a href="index.html" id="backBtn" class="btn btn-ghost" style="flex-shrink:0;">← Return</a>
+</header>
+<main>
+  <div class="eyebrow">SMMC Committee Election</div>
+  <h1>Committee nominations &amp; voting</h1>
+  <div id="sub">Loading…</div>
+  <div class="bar"><div id="todo"></div><button id="nominate" class="btn btn-primary" disabled>Nominate a member</button></div>
+  <div id="msg"></div>
+  <div class="log-table-wrap">
+    <table class="log-table">
+      <thead><tr><th>ID</th><th data-sort="position">Position</th><th data-sort="nominee">Nominee</th><th>Nominator</th><th data-sort="seconder">Seconder</th><th data-sort="seconded" class="ctr">Seconded?</th>
+        <th data-sort="accepted" class="ctr">Accepted?</th><th data-sort="votes">Votes For</th><th data-sort="status">Status</th><th>Actions?</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="10" class="muted" style="text-align:center;padding:28px"><span class="spinner spinner-lg"></span><div style="margin-top:10px">Loading dashboard…</div></td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<div id="ov" class="drawer-overlay">
+  <div class="drawer">
+    <div class="drawer-header"><h4 id="mt"></h4><button class="x" id="mx" aria-label="Close">×</button></div>
+    <div class="drawer-body"><div id="mb"></div><div id="merr"></div><div class="acts" id="ma"></div></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.446.0/dist/umd/lucide.min.js"></script>
+<script src="statusIcons.js"></script>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwRHXQLc8xvCAkML6tF5utVQDlz_VineYKjsJPT-ZiKbEIPdLTPqhCg6A5191hgtUI0hA/exec";
+const Q = new URLSearchParams(location.search), T = localStorage.getItem("SMMC_TOKEN");
+let DEEP = Q.get("n"), C = null;
+if (!T) location.replace("login.html?next=" + encodeURIComponent(location.pathname + location.search));   // members must sign in
+
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const fmt = iso => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const show = (m, bad) => { const n = $("#msg"); n.textContent = m; n.className = bad ? "bad" : ""; };
+
+async function call(payload) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+  const d = await r.json();
+  if (/sign in again/i.test(d.error || "")) { localStorage.removeItem("SMMC_TOKEN"); location.replace("login.html?next=" + encodeURIComponent(location.pathname + location.search)); }
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+/* ---------- modal ---------- */
+function modal(title, nodes, buttons) {
+  $("#mt").textContent = title; $("#merr").textContent = "";
+  $("#mb").replaceChildren(...nodes);
+  $("#ma").replaceChildren(...buttons.map(b => { const x = el("button", "btn " + (b.cls || "btn-ghost"), b.label); x.onclick = () => b.run(x); return x; }));
+  $("#ov").classList.add("open");
+}
+const closeModal = () => $("#ov").classList.remove("open");
+$("#mx").onclick = closeModal;
+$("#ov").onclick = e => { if (e.target.id === "ov") closeModal(); };
+
+function agree(text) {
+  const box = el("input"); box.type = "checkbox";
+  const lab = el("label", "agree"); lab.append(box, el("span", "", text));
+  return { node: lab, ok: () => box.checked };
+}
+async function submit(btn, payload, done) {
+  if (payload.agree === false) { $("#merr").textContent = "Please tick the confirmation box."; return; }
+  btn.disabled = true; $("#merr").textContent = "";
+  try { await call(payload); closeModal(); show(done); load().catch(e => console.warn("Refresh failed:", e)); }
+  catch (e) { $("#merr").textContent = e.message; btn.disabled = false; }
+}
+
+/* ---------- the three former forms ---------- */
+function openNominate() {
+  const pos = el("select"), who = el("select");
+  C.positions.forEach(p => pos.append(new Option(p.name + (p.seats > 1 ? " (" + p.seats + " seats)" : ""), p.name)));
+  C.members.filter(m => m !== C.me).forEach(m => who.append(new Option(m, m)));
+  const ag = agree("I confirm I am a financial member authorized to nominate and accept this as my online signature.");
+  const l1 = el("label", "f", "POSITION"), l2 = el("label", "f", "NOMINATED MEMBER");
+  modal("Nominate a member", [l1, pos, l2, who, el("div", "muted", "You are nominating as " + C.me + ". The nominee will be emailed to accept."), ag.node],
+    [{ label: "Cancel", run: closeModal },
+     { label: "Submit nomination", cls: "btn-primary", run: b => submit(b, { action: "nominate", token: T, position: pos.value, nominee: who.value, agree: ag.ok() },
+        "Nomination submitted. " + who.value + " has been emailed to accept.") }]);
+}
+
+function openRespond(r, mode) {
+  const s = r.summary, accept = mode === "accept";
+  const text = accept ? "I, " + s.nominee + ", hereby accept the nomination for the position of " + s.position + " (Nominated by " + s.nominator + ")."
+                      : "You are seconding the nomination of " + s.nominee + " for the position of " + s.position + " (Nominated by " + s.nominator + ").";
+  const ag = agree(accept ? "I, the nominated, accept this nomination and accept this as my online signature."
+    : "I second this nomination and confirm I am a financial member authorized to second it and accept this as my online signature.");
+  const btns = [{ label: "Cancel", run: closeModal },
+    { label: accept ? "Accept nomination" : "Second this nomination", cls: "btn-primary",
+      run: b => submit(b, { action: accept ? "accept" : "second", token: T, id: r.id, agree: ag.ok() }, accept ? "Nomination accepted." : "Nomination seconded.") }];
+  if (accept) btns.splice(1, 0, { label: "Decline", run: b => { if (confirm("Decline this nomination?")) submit(b, { action: "decline", token: T, id: r.id }, "Nomination declined."); } });
+  modal(accept ? "Accept nomination " + r.id : "Second nomination " + r.id, [el("div", "sum", text), ag.node], btns);
+}
+
+function openVote(r) {
+  const ag = agree("I confirm this is my vote. I understand I can vote only once for each nominee and it can't be changed.");
+  modal("Vote for " + r.nominee, [el("div", "sum", "Position: " + r.position + ". Your vote is stored without your name."), ag.node],
+    [{ label: "Cancel", run: closeModal },
+     { label: "Cast vote", cls: "btn-primary", run: b => submit(b, { action: "vote", token: T, id: r.id, agree: ag.ok() }, "Vote recorded for " + r.nominee + ".") }]);
+}
+
+/* ---------- sorting ---------- */
+let SORT = { key: null, dir: 1 };
+const sortVal = (v, k) => { if (k === "status") return statusInfo(v).rank; if (/^[✅❌]/u.test(String(v))) return String(v).startsWith("✅") ? 1 : 0; const n = parseFloat(v); return v !== "" && v != null && !isNaN(n) && isFinite(v) ? n : String(v ?? "").replace(/^[^\w]+/u, "").toLowerCase(); };
+function sorted(rows) {
+  if (!SORT.key) return rows;
+  return rows.slice().sort((a, b) => { const x = sortVal(a[SORT.key], SORT.key), y = sortVal(b[SORT.key], SORT.key);
+    return (typeof x === typeof y ? (x > y) - (x < y) : typeof x === "number" ? -1 : 1) * SORT.dir; });
+}
+document.querySelectorAll("th[data-sort]").forEach(th => th.onclick = () => {
+  SORT = { key: th.dataset.sort, dir: SORT.key === th.dataset.sort ? -SORT.dir : 1 };
+  document.querySelectorAll("th[data-sort]").forEach(h => h.classList.remove("asc", "desc"));
+  th.classList.add(SORT.dir > 0 ? "asc" : "desc");
+  if (C) render();
+});
+
+/* ---------- board ---------- */
+function badge(status) {
+  const s = String(status || ""), b = el("span", "badge " + (/VALID|APPOINTED|ELECTED/.test(s) && !/NOT|INVALID/.test(s) ? "badge-full"
+    : /INVALID|DECLINED|LAPSED|NOT ELECTED|TIE/.test(s) ? "badge-expired" : "badge-default"), s);
+  return b;
+}
+function render() {
+  $("#sub").textContent = "Signed in as " + C.me + " · Season " + C.season + " · " + (C.open ? "Nominations close " + fmt(C.closeAt)
+    : C.voting ? "Voting closes " + fmt(C.voteCloseAt) + ". One vote per nominee." : C.phase === "FINAL" ? "Results are final" : "Nominations are closed");
+  $("#nominate").disabled = !C.open;
+  const todo = C.board.filter(r => r.canAccept || r.canSecond || r.canVote).length;
+  $("#todo").textContent = todo ? todo + (todo === 1 ? " nomination needs" : " nominations need") + " your action" : "";
+  const body = $("#rows"); body.replaceChildren();
+  if (!C.board.length) { const tr = el("tr"), td = el("td", "muted", "No nominations yet."); td.colSpan = 10; tr.append(td); body.append(tr); return; }
+  sorted(C.board).forEach(r => {
+    const tr = el("tr", (r.canAccept || r.canSecond || r.canVote ? "mine " : "") + (/ELECTED|APPOINTED/.test(r.status) && !/NOT/.test(r.status) ? "win" : ""));
+    const cls = ["", "strong", "strong", "", "", "ctr", "ctr", ""];
+    [r.id, r.position, r.nominee, r.nominator, r.seconder || "", r.seconded, r.accepted, r.votes === "" || r.votes == null ? "—" : r.votes]
+      .forEach((v, i) => { const td = el("td", cls[i], v); if (i === 5 || i === 6) td.innerHTML = ynIcon(v); tr.append(td); });   // ynIcon escapes
+    const si = statusInfo(r.status), st = el("td", "st-ico"); st.innerHTML = si.icon; st.title = si.label; tr.append(st);
+    const act = el("td");
+    if (r.canAccept) { const b = el("button", "btn btn-primary btn-sm", "Accept"); b.onclick = () => openRespond(r, "accept"); act.append(b); }
+    if (r.canSecond) { const b = el("button", "btn btn-primary btn-sm", "Second"); b.onclick = () => openRespond(r, "second"); act.append(b); }
+    if (r.canVote) { const b = el("button", "btn btn-primary btn-sm", "Vote"); b.onclick = () => openVote(r); act.append(b); }
+    if (r.voted) act.append(el("span", "badge badge-full", "✓ Voted"));
+    if (!act.childNodes.length) act.append(el("span", "muted", r.action || ""));
+    tr.append(act); body.append(tr);
+  });
+  if (window.lucide) lucide.createIcons();
+}
+async function load() {
+  C = await call({ action: "nomCtx", token: T }); render();
+  if (DEEP) {                                           // link from the "you have been nominated" email
+    const r = C.board.find(x => x.id === DEEP); DEEP = null;
+    if (r && r.canAccept) openRespond(r, "accept");
+  }
+}
+$("#nominate").onclick = openNominate;
+// Return to where the member came from (same site), else the home page
+$("#backBtn").onclick = e => {
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (_) {}
+};
+if (window.lucide) lucide.createIcons();
+(async () => {
+  try { await load(); } catch (e) { $("#sub").textContent = ""; $("#rows").replaceChildren(); show(e.message, true); }
+})();
+</script>
+</body>
+</html>

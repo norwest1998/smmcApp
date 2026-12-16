@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMMC live and latest results</title>
+<!--
+  Weebly: Embed Code element > Edit Custom HTML:
+  <iframe id="smmcLive" src="https://norwest1998.github.io/Home/weeblyLive.html" title="Live race results"
+          style="width:100%; height:400px; border:0;" scrolling="no"></iframe>
+  <script>window.addEventListener("message",function(e){if(e.origin==="https://norwest1998.github.io"&&e.data&&e.data.smmcLiveHeight){document.getElementById("smmcLive").style.height=e.data.smmcLiveHeight+"px";}});</script>
+-->
+<style>
+:root{--navy:#0b2a43;--ink:#16222e;--mute:#5b6b7a;--line:#dde5ec;--wash:#f4f8fb;--live:#e8541f;--ok:#14806e;--bg:#ffffff}
+@media (prefers-color-scheme:dark){:root{--ink:#e6eef5;--mute:#9db0c0;--line:#27425a;--wash:#10283c;--bg:#0a1f31}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:0 14px;align-items:start}
+@media(min-width:760px){main.split{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.col{min-width:0}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;background:var(--bg)}
+.head{background:var(--navy);color:#fff;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.head h2{margin:0;font-size:17px;font-weight:650;flex:1 1 auto}
+.chip{font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#ffffff22}
+.chip.live{background:var(--live)}.chip.final{background:var(--ok)}
+.chip.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+.meta{width:100%;font-size:13px;opacity:.85}
+.wrap{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:100%}
+th,td{padding:8px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:12px;font-weight:650;color:var(--mute);background:var(--wash);text-transform:uppercase;letter-spacing:.03em}
+td.pos,th.pos{position:sticky;left:0;width:44px;min-width:44px;background:var(--bg);z-index:1;font-weight:700}
+th.pos{background:var(--wash)}
+td.who,th.who{position:sticky;left:44px;text-align:left;background:var(--bg);z-index:1;min-width:150px;box-shadow:1px 0 0 var(--line)}
+th.who{background:var(--wash)}
+td.who small{color:var(--mute);margin-right:6px}
+td.net{font-weight:700}
+tbody tr:nth-child(1) td.pos{color:#b8860b}
+.code{color:var(--mute);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.chip2{width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--wash);display:grid;grid-template-columns:auto 1fr;row-gap:2px}
+.chip2 .p{font-size:20px;font-weight:600}.chip2 .p small{font-size:11px;color:var(--mute);font-weight:400}
+.chip2 .pt{justify-self:end;font-size:20px;font-weight:600}.chip2 .pt::after{content:"pts";font-size:11px;color:var(--mute);font-weight:400;margin-left:2px}
+.chip2 .sn{grid-column:1/-1;font-size:11px;color:var(--ok)}
+.chip2 .nm{grid-column:1/-1;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip2.p1{border-color:#e6b422}.chip2.p1 .p{color:#b8860b}.chip2.p2{border-color:#9aa8b3}.chip2.p3{border-color:#d9825b}
+.empty{text-align:center;color:var(--mute);padding:36px 12px}
+.foot{font-size:12px;color:var(--mute);text-align:center;padding:2px 0 10px}
+</style>
+</head>
+<body>
+<main id="app"><div class="empty">Loading…</div></main>
+<div class="foot" id="foot"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebaseConfig.js"></script>
+<script>
+const app = document.getElementById('app'), foot = document.getElementById('foot');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HOURS = 3600e3;
+
+function table(v){
+  const n = Math.max(Number(v.races) || 0, ...v.rows.map(r => (r.scores || []).length), 0);
+  let h = '<div class="wrap"><table><thead><tr><th class="pos">Pos</th><th class="who">Sailor</th><th>Net</th>';
+  for(let i = 1; i <= n; i++) h += `<th>R${i}</th>`;
+  if(v.handicaps) h += '<th>Next hcap</th>';
+  h += '</tr></thead><tbody>';
+  v.rows.forEach(r => {
+    h += `<tr><td class="pos">${r.pos == null ? '–' : esc(r.pos)}</td>
+      <td class="who"><small>${esc(r.sail)}</small>${esc(r.member)}</td>
+      <td class="net">${r.net == null ? '–' : esc(r.net)}</td>`;
+    for(let i = 0; i < n; i++){
+      const s = (r.scores || [])[i];
+      h += `<td${typeof s === 'string' ? ' class="code"' : ''}>${s == null ? '' : esc(s)}</td>`;
+    }
+    if(v.handicaps) h += `<td>${r.hcap == null ? '' : esc(r.hcap)}</td>`;
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function card(d){
+  let v; try { v = JSON.parse(d.view); } catch(e){ return ''; }
+  if(!v || !Array.isArray(v.rows)) return '';
+  const final = d.status === 'Closed';
+  const t = d.at ? new Date(d.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const races = Number(v.races) || 0;
+  return `<section class="card"><div class="head">
+    <h2>${esc(v.title || d.title || 'Race results')}</h2>
+    <span class="chip ${final ? 'final' : 'live'}">${final ? 'FINAL' : 'LIVE'}</span>
+    <div class="meta">${esc(v.date || '')}${v.date ? ' · ' : ''}${races ? races + (races === 1 ? ' race' : ' races') + ' sailed' : 'Waiting for the first race'}${t ? ' · updated ' + t : ''}</div>
+    </div>${table(v)}</section>`;
+}
+
+const HOME_DATA_API = "https://script.google.com/macros/s/AKfycbzGgNMh8KNWYquGuOoGvmrasDR5npiPoNXTouuzVeY9sRwrhDo29BVDbWGrh_FfgoieXQ/exec";
+let liveDocs = null, latest = null, latestErr = '';      // null = not loaded yet
+
+const ord = n => { n = Number(n); const s = ['th','st','nd','rd'], v = n % 100; return s[(v - 20) % 10] || s[v] || s[0]; };
+
+function latestPanel(d){
+  const e = d.event || {};
+  const name = e.eventName || [e.className || e.boatClass, e.regattaType].filter(Boolean).join(' ') || e.championship || '';
+  const chips = (d.results || []).map((r, i) => `<div class="chip2${i < 3 ? ' p' + (i + 1) : ''}">
+      <div class="p">${esc(r.pos)}<small>${ord(r.pos)}</small></div><div class="pt">${esc(r.points)}</div>
+      <div class="sn">${esc(r.sailNo || '')}</div><div class="nm">${esc(r.sailor)}</div></div>`).join('');
+  return `<section class="card"><div class="head"><h2>Latest Race Results</h2>
+    <div class="meta">${esc(e.roundLabel || '')}${name ? ' • ' + esc(name) : ''}${e.racedOn ? ' (Raced ' + esc(e.racedOn) + ')' : ''}</div></div>
+    <div class="chips">${chips || '<div class="empty">No results recorded</div>'}</div></section>`;
+}
+
+function render(){
+  if(liveDocs === null && latest === null) return;                        // nothing loaded yet
+  const live = (liveDocs || []).map(x => x.data())
+    .filter(d => d.view && d.at && Date.now() - d.at < (d.status === 'Closed' ? 12 : 24) * HOURS)   // hide old and finished events
+    .sort((a, b) => (a.status === 'Closed') - (b.status === 'Closed') || b.at - a.at)
+    .map(card).join('');
+  const lat = latest && latest.ok ? latestPanel(latest) : '';
+  app.className = live && lat ? 'split' : '';                             // two panels only when both exist
+  app.innerHTML = (live ? `<div class="col">${live}</div>` : '') + (lat ? `<div class="col">${lat}</div>` : '') ||
+    '<div class="empty"><strong>No racing at the moment</strong><br>Results appear here as soon as a race is recorded.</div>';
+  foot.textContent = (live ? 'Live results update automatically. ' : '') + (lat ? '' : latestErr ? 'Latest results unavailable (' + latestErr + ')' : '');
+}
+
+async function loadLatest(){
+  try {
+    const r = await fetch(HOME_DATA_API + '?action=bootstrap&_t=' + Date.now(), { cache: 'no-store' });
+    const d = JSON.parse(await r.text());
+    if (d.error) throw new Error(d.error);
+    latest = d.latestResults || { ok: false }; latestErr = latest.ok ? '' : 'no results in the feed';
+  } catch(e){ console.warn(e); latest = latest || { ok: false }; latestErr = String(e.message || e).slice(0, 80); }
+  render();
+}
+loadLatest(); setInterval(loadLatest, 10 * 60e3);
+
+try {
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  firebase.firestore().collection('events').where('status', 'in', ['In Progress', 'Closing', 'Closed'])
+    .onSnapshot(s => { liveDocs = s.docs; render(); }, err => { console.warn(err); liveDocs = []; render(); });
+} catch(e){ console.warn(e); liveDocs = []; render(); }
+
+// Tell the Weebly page how tall the content is so the iframe can fit it
+let lastH = 0;
+function postHeight(){
+  const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (h && h !== lastH && parent !== window) { lastH = h; parent.postMessage({ smmcLiveHeight: h }, '*'); }
+}
+new ResizeObserver(postHeight).observe(document.body);
+addEventListener('load', postHeight);
+</script>
+</body>
+</html>

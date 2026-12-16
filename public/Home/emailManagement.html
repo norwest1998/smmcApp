@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="tracking">
+<title>Email Management — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="theme.css">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<style>
+/* ================================================================
+   EMAIL MANAGEMENT — unified page styles
+   ================================================================ */
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:32px;}
+.stat-card{padding:20px 18px;text-align:center;display:flex;flex-direction:column;gap:5px;}
+.stat-card .stat-val{font-family:var(--font-display);font-size:32px;color:var(--foam);line-height:1;}
+.stat-card .stat-val.warn{color:#ffb347;} .stat-card .stat-val.good{color:var(--glow);} .stat-card .stat-val.bad{color:var(--signal);}
+.stat-card .stat-label{font-family:var(--font-data);font-size:10px;letter-spacing:.06em;color:var(--foam-dim);text-transform:uppercase;}
+.stat-card .stat-sub{font-size:11px;color:var(--foam-dim);}
+
+/* Glass select */
+.glass-select{
+  appearance:none;-webkit-appearance:none;
+  background:rgba(255,255,255,0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a0b8c8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border:1px solid var(--glass-border);border-radius:8px;color:var(--foam);
+  font-family:var(--font-body);font-size:12px;padding:5px 30px 5px 12px;
+  cursor:pointer;min-width:120px;transition:border-color .2s,background .2s;
+}
+.glass-select:hover{background-color:rgba(255,255,255,0.12);border-color:var(--foam-dim);}
+.glass-select:focus{outline:none;border-color:var(--foam);}
+.glass-select option{background:#0f2535;color:var(--foam);}
+
+/* Toolbar */
+.em-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+.em-toolbar .search-wrap{flex:1;min-width:200px;margin-bottom:0;}
+
+/* Tables */
+.em-table-wrap{max-height:420px;overflow:auto;border-radius:10px;border:1px solid var(--glass-border);}
+.dash-table-wrap{max-height:280px;overflow:auto;border-radius:10px;border:1px solid var(--glass-border);margin-bottom:20px;}
+table.em-table,table.dash-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.em-table th,.dash-table th{
+  position:sticky;top:0;background:var(--ocean-mid);text-align:left;padding:8px 10px;
+  font-family:var(--font-data);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--foam-dim);border-bottom:1px solid var(--glass-border);white-space:nowrap;
+}
+.em-table td,.dash-table td{padding:8px 10px;border-bottom:1px solid var(--glass-border);color:var(--foam);vertical-align:middle;}
+.em-table tr:last-child td,.dash-table tr:last-child td{border-bottom:none;}
+.em-table tr.clickable,.dash-table tr.clickable{cursor:pointer;}
+.em-table tr.clickable:hover td,.dash-table tr.clickable:hover td{background:rgba(255,255,255,0.04);}
+
+/* Progress bar */
+.progress-bar-wrap{background:rgba(255,255,255,0.08);border-radius:4px;height:6px;overflow:hidden;}
+.progress-bar{height:100%;border-radius:4px;background:var(--glow);transition:width .4s;}
+.progress-bar.warn{background:#ffb347;} .progress-bar.bad{background:var(--signal);}
+
+/* Spinner */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.15);border-top-color:var(--foam);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinner-row td{text-align:center;color:var(--foam-dim);font-size:12px;padding:24px;}
+
+/* Status messages */
+.status-msg{font-size:12px;display:none;}
+.status-msg.visible{display:block;}
+.status-msg.success{color:var(--glow);}
+.status-msg.error{color:#ff6b6b;}
+
+/* Form primitives */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-row.triple{grid-template-columns:1fr 1fr 1fr;}
+.form-row.full{grid-template-columns:1fr;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group label{font-family:var(--font-data);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--foam-dim);}
+.form-group input,.form-group select,.form-group textarea{
+  background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);border-radius:8px;
+  color:var(--foam);font-family:var(--font-body);font-size:13px;padding:8px 12px;
+  width:100%;box-sizing:border-box;transition:border-color .2s;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--foam);}
+/* chip inputs sit inside .chip-input-wrap, which already draws the field: no second background/border */
+.form-group .chip-input,.form-group .chip-input:focus{background:none;border:none;border-radius:0;padding:4px 0;width:auto;}
+.form-group select option{background:var(--ocean-mid);}
+.form-group textarea{resize:vertical;min-height:80px;}
+
+/* Record modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--ocean-mid);border:1px solid var(--glass-border);border-radius:16px;width:100%;max-width:860px;max-height:90vh;overflow-y:auto;padding:28px;display:flex;flex-direction:column;gap:20px;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.modal-header h3{font-size:18px;color:var(--foam);}
+.modal-close{background:none;border:none;color:var(--foam-dim);cursor:pointer;padding:4px;font-size:20px;transition:color .15s;}
+.modal-close:hover{color:var(--foam);}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:4px;align-items:center;}
+.modal-status{font-size:12px;display:none;}
+.modal-status.visible{display:block;}
+.modal-status.success{color:var(--glow);}
+.modal-status.error{color:#ff6b6b;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.detail-grid.triple{grid-template-columns:1fr 1fr 1fr;}
+.detail-item{display:flex;flex-direction:column;gap:4px;}
+.detail-item.full{grid-column:1/-1;}
+.detail-label{font-family:var(--font-data);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--foam-dim);}
+.detail-value{font-size:13px;color:var(--foam);background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:8px;padding:8px 12px;min-height:36px;}
+.detail-value.editable{background:rgba(255,255,255,0.06);transition:border-color .2s;}
+.detail-value.editable:focus{outline:none;border-color:var(--foam);}
+
+/* ── Compose Grid & Cards ── */
+.compose-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;}
+@media(max-width:850px){.compose-grid{grid-template-columns:1fr;}}
+.form-row--label{grid-template-columns:150px 1fr;}
+@media(max-width:600px){.form-row--label{grid-template-columns:1fr;}}
+.compose-col{display:flex;flex-direction:column;gap:20px;min-width:0;}
+.compose-col-right{position:sticky;top:20px;}
+.compose-card{background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:18px;}
+.compose-card-title{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--foam);display:flex;align-items:center;text-transform:uppercase;letter-spacing:0.04em;}
+.step-badge{width:22px;height:22px;border-radius:50%;background:var(--glow);color:#071b2c;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-right:10px;flex-shrink:0;}
+.compose-lbl{font-family:var(--font-data);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--foam-dim);margin-bottom:6px;display:block;}
+
+/* ── Tabs inside Recipients ── */
+.compose-tabs{display:flex;gap:4px;border-bottom:1px solid var(--glass-border);margin-bottom:4px;}
+.compose-tab{background:none;border:none;color:var(--foam-dim);font-size:12px;font-weight:600;padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.compose-tab:hover{color:var(--foam);}
+.compose-tab.active{color:var(--glow);border-bottom-color:var(--glow);}
+.compose-tab-pane{display:none;flex-direction:column;gap:14px;}
+.compose-tab-pane.active{display:flex;}
+
+/* ── Member List Picker ── */
+.filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.filter-grid select{font-size:11px;padding:6px 20px 6px 10px;}
+/* Compose Email modal */
+.compose-modal{max-width:1280px;max-height:94vh;padding:22px 24px;}
+.compose-modal .modal-header h3,.analytics-head h3{display:flex;align-items:center;gap:8px;}
+.compose-modal .modal-header h3 svg{width:18px;height:18px;color:var(--glow);}
+.icon-btn svg{width:14px;height:14px;}
+.btn.icon-btn{display:inline-flex;align-items:center;gap:6px;}
+.check-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--foam);cursor:pointer;}
+.check-row input{accent-color:var(--glow);width:15px;height:15px;}
+.attach-drop{border:1px dashed var(--glass-border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:border-color .15s,background .15s;}
+.attach-drop.over{border-color:var(--glow);background:rgba(94,234,212,.06);}
+.attach-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.attach-row input[type=text],.attach-row input[type=email]{flex:1;min-width:180px;}
+.attach-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+.attach-list li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--glass-border);border-radius:8px;background:rgba(255,255,255,.04);font-size:12px;}
+.attach-list li svg{width:14px;height:14px;color:var(--glow);flex:0 0 auto;}
+.attach-list .a-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--foam);}
+.attach-list .a-size{color:var(--foam-dim);font-family:var(--font-data);font-size:10px;}
+.attach-list button{background:none;border:none;color:var(--foam-dim);cursor:pointer;padding:0;display:flex;}
+.attach-list button:hover{color:var(--signal);}
+.attach-meter{height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;}
+.attach-meter div{height:100%;width:0;background:var(--glow);transition:width .2s;}
+.attach-meter.over div{background:var(--signal);}
+.attach-meter-label{display:flex;justify-content:space-between;font-size:10px;color:var(--foam-dim);font-family:var(--font-data);}
+.notes-picker{display:flex;flex-direction:column;gap:8px;}
+.note-item{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-bottom:1px solid var(--glass-border);cursor:pointer;font-size:12px;}
+.note-item:hover{background:var(--glass-fill-hi);}
+.note-item input{accent-color:var(--glow);margin-top:2px;}
+.note-item .n-meta{color:var(--foam-dim);font-size:11px;}
+.confirm-modal{max-width:460px;}
+.confirm-modal dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0;font-size:13px;}
+.confirm-modal dt{color:var(--foam-dim);font-family:var(--font-data);font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding-top:2px;}
+.confirm-modal dd{margin:0;color:var(--foam);word-break:break-word;}
+.analytics-frame{max-width:1280px;height:92vh;max-height:92vh;padding:0;overflow:hidden;}
+.analytics-frame iframe{width:100%;height:100%;border:0;display:block;}
+.member-list-scroll{max-height:280px;overflow-y:auto;border:1px solid var(--glass-border);border-radius:8px;background:rgba(0,0,0,0.15);}
+.member-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--glass-border);cursor:pointer;transition:background .15s;}
+.member-row:hover{background:rgba(255,255,255,0.04);}
+.member-row:last-child{border-bottom:none;}
+.member-row.disabled{opacity:0.5;cursor:not-allowed;}
+.member-row input[type="checkbox"]{margin:0;accent-color:var(--glow);width:14px;height:14px;cursor:pointer;}
+.member-row .mr-name{font-size:13px;color:var(--foam);font-weight:500;}
+.member-row .mr-meta{font-size:11px;color:var(--foam-dim);}
+.member-row .mr-warn{font-size:10px;color:#ffb347;margin-left:auto;}
+
+/* ── Recipient chips ── */
+.chip-input-wrap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);border-radius:8px;padding:5px 10px;min-height:38px;cursor:text;transition:border-color .2s;position:relative;}
+.chip-input-wrap:focus-within{border-color:var(--foam);}
+.chip{display:inline-flex;align-items:center;gap:4px;background:rgba(94,234,212,0.12);border:1px solid rgba(94,234,212,0.3);border-radius:5px;padding:2px 7px;font-size:12px;color:var(--glow);}
+.chip .chip-remove{background:none;border:none;color:var(--glow);cursor:pointer;padding:0;font-size:12px;line-height:1;opacity:.7;}
+.chip .chip-remove:hover{opacity:1;}
+.chip-input{background:none;border:none;outline:none;color:var(--foam);font-size:13px;min-width:120px;flex:1;}
+.autocomplete-list{position:absolute;top:100%;left:0;right:0;z-index:300;background:var(--ocean-mid);border:1px solid var(--glass-border);border-radius:8px;max-height:160px;overflow-y:auto;margin-top:3px;}
+.autocomplete-item{padding:7px 12px;font-size:12.5px;color:var(--foam);cursor:pointer;display:flex;flex-direction:column;gap:2px;}
+.autocomplete-item:hover{background:rgba(255,255,255,0.06);}
+.autocomplete-item .ac-name{font-weight:500;}
+.autocomplete-item .ac-email{font-size:11px;color:var(--foam-dim);}
+
+/* ── Pill Count ── */
+.count-pill{margin-top:8px;padding:16px;border-radius:12px;background:rgba(94,234,212,0.06);border:1px solid rgba(94,234,212,0.25);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+
+/* ── Quill ── */
+.ql-toolbar.ql-snow{background:rgba(255,255,255,0.06)!important;border:1px solid var(--glass-border)!important;border-bottom:none!important;border-radius:8px 8px 0 0;}
+.ql-container.ql-snow{background:rgba(255,255,255,0.04)!important;border:1px solid var(--glass-border)!important;border-radius:0 0 8px 8px;min-height:220px;}
+.ql-editor{color:var(--foam)!important;font-family:var(--font-body);font-size:13px;min-height:200px;}
+.ql-editor.ql-blank::before{color:var(--foam-dim)!important;}
+.ql-snow .ql-stroke{stroke:var(--foam-dim)!important;}
+.ql-snow .ql-fill{fill:var(--foam-dim)!important;}
+.ql-snow .ql-picker{color:var(--foam-dim)!important;}
+.ql-snow .ql-picker-options{background:var(--ocean-mid)!important;border-color:var(--glass-border)!important;}
+.ql-snow .ql-picker-item{color:var(--foam)!important;}
+.ql-snow.ql-toolbar button:hover .ql-stroke,.ql-snow.ql-toolbar button.ql-active .ql-stroke{stroke:var(--glow)!important;}
+.ql-snow.ql-toolbar button:hover .ql-fill,.ql-snow.ql-toolbar button.ql-active .ql-fill{fill:var(--glow)!important;}
+.ql-snow.ql-toolbar button:hover,.ql-snow.ql-toolbar button.ql-active{background:rgba(94,234,212,0.08)!important;border-radius:4px;}
+
+/* ── Emoji ── */
+.emoji-panel-wrap{position:relative;display:inline-block;}
+.emoji-panel{display:none;position:absolute;bottom:110%;left:0;z-index:400;background:var(--ocean-mid);border:1px solid var(--glass-border);border-radius:10px;padding:10px;width:290px;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+.emoji-panel.open{display:block;}
+.emoji-cat-tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap;}
+.emoji-cat-tab{background:none;border:1px solid transparent;border-radius:6px;color:var(--foam-dim);font-size:15px;cursor:pointer;padding:2px 5px;transition:all .15s;}
+.emoji-cat-tab:hover,.emoji-cat-tab.active{background:rgba(94,234,212,0.1);border-color:rgba(94,234,212,0.3);}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:2px;max-height:140px;overflow-y:auto;}
+.emoji-btn{background:none;border:none;cursor:pointer;font-size:17px;padding:3px 4px;border-radius:4px;transition:background .1s;}
+.emoji-btn:hover{background:rgba(255,255,255,0.1);}
+
+/* ── Email preview ── */
+.email-preview{background:rgba(255,255,255,0.96);color:#111;border-radius:10px;padding:20px 24px;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;max-height:400px;overflow-y:auto;}
+.email-preview .preview-meta{font-size:12px;color:#555;margin-bottom:14px;border-bottom:1px solid #ddd;padding-bottom:10px;}
+.email-preview .preview-subject{font-size:17px;font-weight:700;color:#111;margin-bottom:8px;}
+
+/* ── Template & Signature management grid ── */
+.tmpl-mgmt-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:700px){.tmpl-mgmt-grid{grid-template-columns:1fr;}}
+.list-panel{background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;}
+.list-panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--glass-border);}
+.list-panel-header h4{font-size:14px;font-weight:600;color:var(--foam);margin:0;}
+.list-item{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--glass-border);cursor:pointer;transition:background .15s;}
+.list-item:last-child{border-bottom:none;}
+.list-item:hover{background:rgba(255,255,255,0.04);}
+.list-item-name{font-size:13px;color:var(--foam);font-weight:500;flex:1;}
+.list-item-meta{font-size:11px;color:var(--foam-dim);}
+.list-empty{padding:20px;text-align:center;font-size:12px;color:var(--foam-dim);}
+.list-scroll{max-height:320px;overflow-y:auto;}
+.large-modal{max-width:700px!important;}
+</style>
+</head>
+<body>
+<div id="nav-placeholder"></div>
+<main class="container">
+  <!-- Admin Workspace Header -->
+  <div class="admin-header">
+      <div class="admin-title-group">
+          <h1>Email Management</h1>
+          <p style="color:var(--foam-dim);font-size:13px;">Manage effectiveness of emails, monitoring receipt, opening and responses.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary icon-btn" id="openComposeBtn"><i data-lucide="mail-plus"></i> Compose Email</button>
+        <button class="btn btn-ghost icon-btn" id="openAnalyticsBtn"><i data-lucide="bar-chart-3"></i> Analytics Dashboard</button>
+        <a href="admin.html" class="btn btn-ghost">Back to Dashboard</a>
+      </div>
+  </div>
+<!-- ══════════════════════════════════════════════════════
+     SECTION 1 — DASHBOARD
+     ══════════════════════════════════════════════════════ -->
+<div class="section-head" id="email-dashboard">
+  <h2>Email Dashboard</h2>
+  <p>Summary across all email campaigns from the Email Tracking spreadsheet.</p>
+</div>
+
+<div class="stats-grid">
+  <div class="glass stat-card"><div class="stat-val" id="stat-sent"><span class="spinner"></span></div><div class="stat-label">Emails Sent</div></div>
+  <div class="glass stat-card"><div class="stat-val" id="stat-responded"><span class="spinner"></span></div><div class="stat-label">Responded</div><div class="stat-sub" id="stat-responded-pct"></div></div>
+  <div class="glass stat-card"><div class="stat-val" id="stat-opened"><span class="spinner"></span></div><div class="stat-label">Opened</div><div class="stat-sub" id="stat-opened-pct"></div></div>
+  <div class="glass stat-card"><div class="stat-val" id="stat-pending"><span class="spinner"></span></div><div class="stat-label">Awaiting Response</div></div>
+  <div class="glass stat-card"><div class="stat-val" id="stat-reminders"><span class="spinner"></span></div><div class="stat-label">Reminders Sent</div></div>
+  <div class="glass stat-card"><div class="stat-val" id="stat-avg-days"><span class="spinner"></span></div><div class="stat-label">Avg Response Days</div></div>
+</div>
+
+
+
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-title-left">
+      <span class="dot"></span>
+      <h3>Communication Batches</h3>
+    </div>
+    <button class="btn btn-ghost" id="refreshDashBtn" style="padding:5px 12px;font-size:11px;">
+      Refresh
+    </button>
+  </div>
+  <div class="tab-content active">
+    <div class="dash-table-wrap">
+      <table class="dash-table">
+        <thead><tr><th>Key</th><th>Title</th><th>Date Sent</th><th>Sent</th><th>Responded</th><th>% Response</th><th>Opened</th><th>% Opened</th><th>Avg Days</th></tr></thead>
+        <tbody id="dashBody"><tr class="spinner-row"><td colspan="9"><span class="spinner"></span> Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="dashEmpty" style="display:none;">No batch data found.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION 2 — TRACKING RECORDS
+     ══════════════════════════════════════════════════════ -->
+<div class="section-head" id="email-tracking">
+  <h2>Tracking Records</h2>
+  <p>Individual email records. Click a row to view or update status.</p>
+</div>
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-title-left"><span class="dot"></span><h3>Records</h3></div>
+  </div>
+  <div class="tab-content active">
+    <div class="em-toolbar">
+      <div class="search-wrap">
+        <i class="nav-icon search-icon" data-lucide="search"></i>
+        <input class="search-input" id="trackSearch" placeholder="Search club, contact, email, status…">
+      </div>
+      <select class="glass-select" id="filterStatus">
+        <option value="">All Statuses</option>
+        <option value="Sent">Sent</option>
+        <option value="Responded">Responded</option>
+        <option value="Updated">Updated</option>
+        <option value="No Response">No Response</option>
+      </select>
+      <select class="glass-select" id="filterBatch"><option value="">All Batches</option></select>
+      <select class="glass-select" id="filterReminder">
+        <option value="">All Reminders</option>
+        <option value="Yes">Reminder Sent</option>
+      </select>
+      <button class="btn btn-ghost" id="refreshTrackBtn" style="padding:5px 12px;font-size:11px;">Refresh</button>
+    </div>
+    <div class="em-table-wrap">
+      <table class="em-table">
+        <thead><tr><th>Contact</th><th>Email</th><th>Status</th><th>Date Sent</th><th>Date Updated</th><th>Response</th><th>Days</th><th>Opens</th><th>Reminder</th><th>Comments</th></tr></thead>
+        <tbody id="trackBody"><tr class="spinner-row"><td colspan="10"><span class="spinner"></span> Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="trackEmpty" style="display:none;">No tracking records found.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     Draft EMAILs
+     ══════════════════════════════════════════════════════ -->
+
+<div class="section-head" id="drafts">
+  <h2>Drafts</h2>
+  <p>Load a saved draft into Compose, or delete it.</p>
+</div>
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-title-left"><span class="dot"></span><h3>Saved Drafts</h3></div>
+    <button class="btn btn-ghost" id="refreshDraftsBtn" style="padding:5px 12px;font-size:11px;">Refresh</button>
+  </div>
+  <div class="tab-content active" style="background:none;border:none;padding:16px;">
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead><tr><th>Saved</th><th>Subject</th><th>Template</th><th>Recipients</th><th>Scheduled</th><th>Status</th><th></th></tr></thead>
+        <tbody id="draftsBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="draftsEmpty" style="display:none;">No saved drafts.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     COMPOSE EMAIL MODAL (opened from the header "Compose Email" button or a draft's Load)
+     ══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="composeModal">
+  <div class="modal compose-modal">
+    <div class="modal-header">
+      <div>
+        <h3><i data-lucide="mail-plus"></i> <span id="composeTitle">Compose Email</span></h3>
+        <div id="resendBanner" style="display:none;margin-top:6px;font-size:12px;color:var(--foam-dim);gap:14px;align-items:center;flex-wrap:wrap;">
+          <span>Resend of <b id="resendOfLabel" style="color:var(--foam);"></b></span>
+          <label class="check-row" id="resendAllWrap"><input type="checkbox" id="resendAll"> All original recipients (<span id="resendAllN">0</span>)</label>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-ghost icon-btn" id="resetComposeBtn" style="padding:5px 12px;font-size:11px;"><i data-lucide="rotate-ccw"></i> Reset</button>
+        <button class="modal-close" id="composeClose" title="Close"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+
+    <div class="compose-grid">
+      <!-- ── Left Column: Message & Attachments ── -->
+      <div class="compose-col">
+        <div class="compose-card">
+          <h2 class="compose-card-title"><span class="step-badge">1</span> Message</h2>
+
+          <div class="form-group">
+            <label class="compose-lbl">Template</label>
+            <div style="display:flex; gap:10px;">
+              <select class="glass-select" id="composeTemplate" style="flex:1;">
+                <option value="">— Select Template —</option>
+              </select>
+              <button class="btn btn-ghost" onclick="document.getElementById('newTemplateBtn').click()" style="padding:4px 12px;font-size:11px;">+ New</button>
+            </div>
+            <div style="font-size:11px;color:var(--foam-dim);margin-top:2px;">Applies default subject, body, and specific recipients.</div>
+          </div>
+
+          <div class="form-row form-row--label">
+            <div class="form-group">
+              <label class="compose-lbl">Subject Prefix</label>
+              <select id="subjectPrefix" class="glass-select">
+                <option value="">None</option>
+                <option value="Important:">Important:</option>
+                <option value="Urgent:">Urgent:</option>
+                <option value="For Your Attention:">For Your Attention:</option>
+                <option value="Action Required:">Action Required:</option>
+                <option value="FYI:">FYI:</option>
+                <option value="Reminder:">Reminder:</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="compose-lbl">Subject *</label>
+              <input type="text" id="emailSubject" placeholder="Email subject…">
+            </div>
+          </div>
+
+          <label class="check-row"><input type="checkbox" id="replyExpected" checked> Reply expected <span style="color:var(--foam-dim);">(untick for notices, so they don't count as unanswered)</span></label>
+
+          <div class="form-group" style="margin-top:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:4px;">
+              <label class="compose-lbl" style="margin:0;">Message body</label>
+              <div class="emoji-panel-wrap">
+                <button class="btn btn-ghost" id="emojiToggleBtn" style="padding:3px 8px;font-size:13px;" title="Insert emoji">😊</button>
+                <div class="emoji-panel" id="emojiPanel">
+                  <div class="emoji-cat-tabs" id="emojiCatTabs"></div>
+                  <div class="emoji-grid" id="emojiGrid"></div>
+                </div>
+              </div>
+            </div>
+            <div id="varPalette" style="margin-bottom:8px;display:flex;flex-direction:column;gap:6px;">
+              <span style="font-size:9.5px;color:var(--foam-dim);letter-spacing:.06em;text-transform:uppercase;">Variables:</span>
+              <div id="varPaletteChips" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; width: 100%;"></div>
+            </div>
+            <div id="bodyEditor"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" style="flex:1;">
+              <label class="compose-lbl">Signature</label>
+              <div style="display:flex; gap:10px;">
+                <select id="sigSelect" class="glass-select" style="flex:1;">
+                  <option value="">— No Signature —</option>
+                </select>
+                <button class="btn btn-ghost" onclick="document.getElementById('newSigBtn').click()" style="padding:4px 12px;font-size:11px;">+ New</button>
+              </div>
+            </div>
+          </div>
+          <div id="sigPreviewWrap" style="display:none; margin-top:-6px;">
+            <div style="font-size:10px;color:var(--foam-dim);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px;">Signature Preview</div>
+            <div id="sigPreviewContent" style="background:rgba(255,255,255,0.04);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:10px;font-size:12px;color:var(--foam);"></div>
+          </div>
+
+        </div>
+
+        <div class="compose-card" id="attachCard">
+          <h2 class="compose-card-title"><span class="step-badge">2</span> Attachments</h2>
+          <div class="attach-drop" id="attachDrop">
+            <div class="attach-row">
+              <button class="btn btn-ghost icon-btn" id="attachFileBtn" style="font-size:12px;"><i data-lucide="paperclip"></i> Upload files</button>
+              <button class="btn btn-ghost icon-btn" id="attachNotesBtn" style="font-size:12px;"><i data-lucide="notebook-pen"></i> Notes</button>
+              <span style="font-size:11px;color:var(--foam-dim);">or drop files here</span>
+              <input type="file" id="attachFilePicker" multiple hidden>
+            </div>
+            <div class="attach-row form-group" style="flex-direction:row;">
+              <input type="text" id="attachDriveLink" placeholder="Paste a Google Drive link or file ID">
+              <button class="btn btn-ghost icon-btn" id="attachDriveBtn" style="font-size:12px;"><i data-lucide="hard-drive"></i> Add</button>
+            </div>
+          </div>
+          <div class="notes-picker" id="notesPicker" style="display:none;">
+            <div class="search-wrap" style="margin:0;">
+              <i class="nav-icon search-icon" data-lucide="search" style="width:14px;height:14px;"></i>
+              <input class="search-input" id="notesSearch" placeholder="Search notes by topic, sub topic or date…" style="padding:5px 10px 5px 30px;font-size:12px;">
+            </div>
+            <div class="member-list-scroll" id="notesList"><div class="list-empty"><span class="spinner"></span> Loading notes…</div></div>
+            <div style="font-size:11px;color:var(--foam-dim);">Each ticked note is sent as a PDF with its actions.</div>
+          </div>
+          <ul class="attach-list" id="attachList"></ul>
+          <div class="attach-meter" id="attachMeter"><div id="attachMeterBar"></div></div>
+          <div class="attach-meter-label"><span id="attachMeterText">No attachments</span><span>Limit 20 MB total</span></div>
+        </div>
+      </div>
+
+      <!-- ── Right Column: Recipients & Send ── -->
+      <div class="compose-col compose-col-right">
+        <div class="compose-card" style="padding:16px 20px;">
+          <h2 class="compose-card-title"><span class="step-badge">3</span> Recipients</h2>
+
+          <div class="compose-tabs">
+            <button class="compose-tab active" data-tab="tab-members">Members List</button>
+            <button class="compose-tab" data-tab="tab-extra">Custom To / CC / BCC</button>
+          </div>
+
+          <!-- Tab: Members List & Filters -->
+          <div id="tab-members" class="compose-tab-pane active">
+            <div class="filter-grid">
+              <select id="fltType" class="glass-select" title="Membership Type"><option value="">All Types</option></select>
+              <select id="fltStatus" class="glass-select" title="Active Status">
+                <option value="">All Statuses</option><option value="active">Active Only</option><option value="inactive">Inactive Only</option>
+              </select>
+              <select id="fltFin" class="glass-select" title="Financial Status">
+                <option value="">All Financial</option><option value="paid">Paid Up</option><option value="unpaid">Unpaid</option>
+              </select>
+              <select id="fltClass" class="glass-select" title="Class of Boat"><option value="">All Classes</option></select>
+              <select id="fltMissing" class="glass-select" style="grid-column:1/-1;" title="Missing Data">
+                <option value="">No Data Filter</option><option value="no-email">No Email Address</option><option value="no-phone">No Phone Number</option>
+              </select>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <div class="search-wrap" style="flex:1; margin:0;">
+                <i class="nav-icon search-icon" data-lucide="search" style="width:14px;height:14px;"></i>
+                <input class="search-input" id="fltSearch" placeholder="Search filtered members…" style="padding:5px 10px 5px 30px; font-size:12px;">
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost" id="btnSelectAll" style="padding:4px 8px; font-size:10px;">Select All</button>
+                <button class="btn btn-ghost" id="btnDeselectAll" style="padding:4px 8px; font-size:10px;">Clear</button>
+              </div>
+            </div>
+
+            <div class="member-list-scroll" id="memberCheckList">
+              <div class="list-empty"><span class="spinner"></span> Loading members…</div>
+            </div>
+          </div>
+
+          <!-- Tab: Extra Custom Recipients -->
+          <div id="tab-extra" class="compose-tab-pane">
+            <div class="form-group">
+              <label class="compose-lbl">To <span style="text-transform:none;opacity:0.6;font-size:9.5px;margin-left:4px;">(Extra individual recipients)</span></label>
+              <div class="chip-input-wrap" id="toWrap">
+                <div id="toChips"></div>
+                <input class="chip-input" id="toInput" placeholder="name or email…" autocomplete="off">
+                <div class="autocomplete-list" id="toAC" style="display:none;"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="compose-lbl">CC <span style="text-transform:none;opacity:0.6;font-size:9.5px;margin-left:4px;">(Copied on every email)</span></label>
+              <div class="chip-input-wrap" id="ccWrap">
+                <div id="ccChips"></div>
+                <input class="chip-input" id="ccInput" placeholder="name or email…" autocomplete="off">
+                <div class="autocomplete-list" id="ccAC" style="display:none;"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="compose-lbl">BCC <span style="text-transform:none;opacity:0.6;font-size:9.5px;margin-left:4px;">(Hidden copy)</span></label>
+              <div class="chip-input-wrap" id="bccWrap">
+                <div id="bccChips"></div>
+                <input class="chip-input" id="bccInput" placeholder="name or email…" autocomplete="off">
+                <div class="autocomplete-list" id="bccAC" style="display:none;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Total Count Pill -->
+          <div class="count-pill">
+            <div>
+              <div style="font-size:13px; font-weight:600; color:var(--foam);">Will receive this email</div>
+              <div style="font-size:11px; color:var(--foam-dim);" id="groupCountMsg">0 recipients</div>
+            </div>
+            <div style="font-size:24px; font-weight:700; color:var(--glow); line-height:1;" id="countN">0</div>
+          </div>
+        </div>
+
+        <div class="compose-card">
+          <h2 class="compose-card-title"><span class="step-badge">4</span> Send</h2>
+          <button class="btn btn-ghost icon-btn" id="togglePreviewBtn" style="justify-content:center; width:100%; border-color:var(--glass-border);"><i data-lucide="eye"></i> Update & Review Preview</button>
+          <div id="emailPreview" class="email-preview" style="display:none; margin-top:4px;"></div>
+
+          <div class="form-group">
+            <label class="compose-lbl">Send a test to</label>
+            <div class="attach-row">
+              <input type="email" id="testEmail" placeholder="you@example.com">
+              <button class="btn btn-ghost icon-btn" id="testSendBtn" style="font-size:12px;"><i data-lucide="flask-conical"></i> Send test</button>
+            </div>
+            <div style="font-size:11px;color:var(--foam-dim);margin-top:4px;">Uses the first selected member for variables. Not tracked.</div>
+          </div>
+
+          <div class="form-row" >
+            <div class="form-group">
+              <label class="compose-lbl">Schedule Send</label>
+              <select id="scheduleType" class="glass-select">
+                <option value="now">Send Now</option>
+                <option value="scheduled">Schedule for…</option>
+              </select>
+            </div>
+            <div class="form-group" id="scheduleDateRow" style="display:none;">
+              <label class="compose-lbl">Send Date / Time</label>
+              <input type="datetime-local" id="scheduleDateTime" style="color-scheme:dark;">
+            </div>
+          </div>
+
+
+          <div style="display:flex; gap:10px; margin-top:8px;">
+            <button class="btn btn-ghost icon-btn" id="saveDraftBtn" style="flex:1;justify-content:center;">
+              <i data-lucide="file-text"></i> Save Draft
+            </button>
+            <button class="btn btn-primary icon-btn" id="sendEmailBtn" style="flex:1.5;justify-content:center;">
+              <i data-lucide="send"></i> Send Campaign
+            </button>
+          </div>
+          <span class="status-msg" id="sendStatus" style="text-align:center; margin-top:4px;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm dialog (send / schedule / discard) -->
+<div class="modal-overlay" id="confirmModal" style="z-index:1100;">
+  <div class="modal confirm-modal">
+    <div class="modal-header"><h3 id="confirmTitle">Confirm</h3></div>
+    <div id="confirmBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="confirmNo">Cancel</button>
+      <button class="btn btn-primary icon-btn" id="confirmYes">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Dashboard modal -->
+<div class="modal-overlay" id="analyticsModal">
+  <div class="modal analytics-frame"><iframe id="analyticsFrame" title="Analytics Dashboard"></iframe></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION 4 — TEMPLATE MANAGEMENT
+     ══════════════════════════════════════════════════════ -->
+<div class="section-head" id="template-management">
+  <h2>Template Management</h2>
+  <p>Manage email templates and signatures used in composition above.</p>
+</div>
+<div class="tmpl-mgmt-grid">
+
+  <div class="list-panel">
+    <div class="list-panel-header">
+      <h4>Email Templates</h4>
+      <button class="btn btn-primary" id="newTemplateBtn" style="padding:4px 12px;font-size:11px;">+ Add Template</button>
+    </div>
+    <div class="list-scroll" id="tmplList">
+      <div class="list-empty"><span class="spinner"></span></div>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    <div class="list-panel-header">
+      <h4>Signatures</h4>
+      <button class="btn btn-primary" id="newSigBtn" style="padding:4px 12px;font-size:11px;">+ Add Signature</button>
+    </div>
+    <div class="list-scroll" id="sigList">
+      <div class="list-empty"><span class="spinner"></span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- AUDIT LOG -->
+<div id="auditLog-placeholder"></div>
+
+<footer>
+  <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+</footer>
+</main>
+
+<!-- ══════════════════════════════════════════════════════
+     RECORD DETAIL MODAL
+     ══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="recordModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="recordModalTitle">Email Record</h3>
+      <button class="modal-close" id="recordModalClose">✕</button>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><span class="detail-label">Contact Name</span><span class="detail-value" id="rContact"></span></div>
+      <div class="detail-item"><span class="detail-label">Recipient Email</span><span class="detail-value" id="rEmail"></span></div>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><span class="detail-label">Date Sent</span><span class="detail-value" id="rSent"></span></div>
+      <div class="detail-item"><span class="detail-label">Batch Key</span><span class="detail-value" id="rBatch" style="font-size:10px;word-break:break-all;"></span></div>
+    </div>
+    <div class="detail-grid triple">
+      <div class="detail-item"><span class="detail-label">Date Opened</span><span class="detail-value" id="rOpened"></span></div>
+      <div class="detail-item"><span class="detail-label">Open Count</span><span class="detail-value" id="rOpenCount"></span></div>
+      <div class="detail-item"><span class="detail-label">Response Days</span><span class="detail-value" id="rDays"></span></div>
+    </div>
+    <hr style="border-color:var(--glass-border);">
+    <div class="detail-grid triple">
+      <div class="detail-item">
+        <label class="detail-label" for="rStatus">Email Status *</label>
+        <select id="rStatus" class="detail-value editable" style="cursor:pointer;">
+          <option value="Sent">Sent</option><option value="Responded">Responded</option>
+          <option value="Updated">Updated</option><option value="No Response">No Response</option>
+          <option value="Bounced">Bounced</option>
+        </select>
+      </div>
+      <div class="detail-item">
+        <label class="detail-label" for="rReminder">Reminder Sent</label>
+        <select id="rReminder" class="detail-value editable" style="cursor:pointer;">
+          <option value="">No</option><option value="Yes">Yes</option>
+        </select>
+      </div>
+      <div class="detail-item">
+        <label class="detail-label" for="rResponse">Email Response</label>
+        <select id="rResponse" class="detail-value editable" style="cursor:pointer;">
+          <option value="">—</option><option value="Yes">Yes</option>
+          <option value="No">No</option><option value="Partial">Partial</option>
+        </select>
+      </div>
+    </div>
+    <div class="detail-item full">
+      <label class="detail-label" for="rComments">Comments</label>
+      <textarea id="rComments" class="detail-value editable" rows="3" style="resize:vertical;font-family:var(--font-body);font-size:13px;"></textarea>
+    </div>
+    <div class="modal-footer">
+      <span class="modal-status" id="recordModalStatus"></span>
+      <button class="btn btn-ghost" id="recordModalCancel">Cancel</button>
+      <button class="btn btn-primary" id="recordModalSave">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     TEMPLATE MODAL
+     ══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="tmplModal">
+  <div class="modal large-modal">
+    <div class="modal-header">
+      <h3 id="tmplModalTitle">New Template</h3>
+      <button class="modal-close" id="tmplModalClose">✕</button>
+    </div>
+    <div class="form-row full">
+      <div class="form-group"><label>Template Name *</label><input type="text" id="tName" placeholder="e.g. Membership Renewal Notice"></div>
+    </div>
+    <div class="form-row triple">
+      <div class="form-group">
+        <label>Recipient Type</label>
+        <select id="tRecipientType">
+          <option value="single">Single</option><option value="group">Group</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Visibility</label>
+        <select id="tVisibility">
+          <option value="open">Open</option><option value="confidential">Confidential</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Topic</label>
+        <select id="tTopic">
+          <option value="general">General</option>
+          <option value="membership renewal">Membership Renewal</option>
+          <option value="update request">Update Request</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Subject Prefix</label>
+        <select id="tSubjectPrefix">
+          <option value="">None</option><option value="Important:">Important:</option>
+          <option value="Urgent:">Urgent:</option><option value="For Your Attention:">For Your Attention:</option>
+          <option value="Action Required:">Action Required:</option>
+          <option value="FYI:">FYI:</option><option value="Reminder:">Reminder:</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Default Subject</label>
+        <input type="text" id="tDefaultSubject" placeholder="Default email subject…">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Default CC</label><input type="text" id="tDefaultCC" placeholder="cc@example.com"></div>
+      <div class="form-group"><label>Default BCC</label><input type="text" id="tDefaultBCC" placeholder="bcc@example.com"></div>
+    </div>
+    <div class="form-group" id="tGroupKeyRow" style="display:none;">
+      <label>Default Group (Legacy mapped on template selection)</label>
+      <select id="tGroupKey">
+        <option value="">— None —</option>
+        <option value="all_active">All Active Members</option>
+        <option value="full">Full Members</option>
+        <option value="affiliate">Affiliate Members</option>
+        <option value="financial">Financial Members</option>
+        <option value="committee">Committee Members</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Scheduled Send Default</label>
+        <select id="tScheduledSend">
+          <option value="now">Send Now (default)</option><option value="scheduled">Scheduled</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Signature</label>
+        <select id="tSignature"><option value="">— No Signature —</option></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Template Body</label>
+      <div id="tmplBodyEditor"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="modal-status" id="tmplModalStatus"></span>
+      <button class="btn btn-ghost" id="tmplDeleteBtn" style="color:#ff6b6b;display:none;">Delete</button>
+      <button class="btn btn-ghost" id="tmplModalCancel">Cancel</button>
+      <button class="btn btn-primary" id="tmplSaveBtn">Save Template</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SIGNATURE MODAL (Form-based)
+     ══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="sigModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3 id="sigModalTitle">New Signature</h3>
+      <button class="modal-close" id="sigModalClose">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Signature Name (Role) *</label><input type="text" id="sName" placeholder="e.g. Secretary Formal"></div>
+      <div class="form-group">
+        <label>Visibility</label>
+        <select id="sVisibility"><option value="open">Open</option><option value="confidential">Confidential</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input type="text" id="sFull" placeholder="e.g. Jane Smith"></div>
+      <div class="form-group"><label>Position / Title</label><input type="text" id="sPos" placeholder="e.g. President, SMMC"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Phone</label><input type="text" id="sPhone" placeholder="e.g. 0400 000 000"></div>
+      <div class="form-group"><label>Email</label><input type="text" id="sEmail" placeholder="name@example.com"></div>
+    </div>
+    <div class="form-row full">
+      <div class="form-group"><label>Website</label><input type="text" id="sSite" placeholder="www.smmc.example"></div>
+      <div class="form-group"><label>Additional Line (optional)</label><input type="text" id="sExtra" placeholder="e.g. Race Office hours, tagline"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="modal-status" id="sigModalStatus"></span>
+      <button class="btn btn-ghost" id="sigDeleteBtn" style="color:#ff6b6b;display:none;">Delete</button>
+      <button class="btn btn-ghost" id="sigModalCancel">Cancel</button>
+      <button class="btn btn-primary" id="sigSaveBtn">Save Signature</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script src="auditLog.js"></script>
+
+<script>
+/* ================================================================
+   CONFIG
+   ================================================================ */
+const TRACKING_DOMAIN = DOMAIN.tracking;
+const TEMPLATE_SS_ID  = "1M0_jDbN35e6eX96SNylY-J887Ks48Y9dNudOYMgKkjE";
+
+async function tFetch(sheet) {
+  if (!TEMPLATE_GW_URL) return [];
+  // Send a proper object instead of a malformed string literal
+  const d = await gw({ action: "fetch", sheet: sheet }, TEMPLATE_GW_URL);
+  return d.values || [];
+}
+
+async function eFetch(sheet) {          // email data: Tracking, Dashboard, Drafts, Sent
+  const d = await gw({ action: "fetchEmail", sheet: sheet }, EMAIL_GATEWAY_URL);
+  return d.values || [];
+}
+
+async function tPost(payload) {
+  if (!TEMPLATE_GW_URL) throw new Error("TEMPLATE_GW_URL not configured.");
+  return (await gw(payload, TEMPLATE_GW_URL));
+}
+
+function uid() { return "T"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase(); }
+function fmtDate(v) { if(!v) return "—"; const d=new Date(v); return isNaN(d)?v:d.toLocaleDateString(undefined,{day:"2-digit",month:"short",year:"numeric"}); }
+function pct(n,d) { return d?Math.round((n/d)*100)+"%":"—"; }
+function colorClass(p) { return p>=75?"good":p>=40?"warn":"bad"; }
+function statusBadge(s) {
+  const m={Responded:"badge-full",Updated:"badge-affiliate",Sent:"badge-default","No Response":"badge-expired",Bounced:"badge-renewal"};
+  return `<span class="badge ${m[s]||"badge-default"}">${escapeHtml(s||"—")}</span>`;
+}
+
+/* ================================================================
+   DATA CACHE & QUILL
+   ================================================================ */
+let dashRows = [], trackRows = [], templates = [], signatures = [], members = [];
+let editingKey = null, editTmplId = null, editSigId = null, selectedTmplId = null;
+
+const QUILL_TOOLBAR = [
+  [{font:[]},{size:["small",false,"large","huge"]}],
+  ["bold","italic","underline","strike"],
+  [{color:[]},{background:[]}],
+  [{list:"ordered"},{list:"bullet"}],[{indent:"-1"},{indent:"+1"}],
+  ["link","image","blockquote"],[{align:[]}],["clean"]
+];
+
+let quillBody, quillTmpl;
+function initQuills() {
+  quillBody = new Quill("#bodyEditor",{theme:"snow",placeholder:"Write your email message here…",modules:{toolbar:QUILL_TOOLBAR}});
+  quillTmpl = new Quill("#tmplBodyEditor",{theme:"snow",placeholder:"Template default body (optional)…",modules:{toolbar:QUILL_TOOLBAR}});
+}
+
+/* ================================================================
+   EMOJI PANEL
+   ================================================================ */
+const EMOJI_CATS=[
+  {label:"😀",name:"Faces",emojis:["😀","😃","😄","😁","😆","😅","🤣","😂","🙂","😊","😇","🥰","😍","😘","🤔","🤗","😎","🥳","😴","😷","🤒","😢","😭","😱","😡","🤬","🙄","😬","😤"]},
+  {label:"👍",name:"Hands",emojis:["👍","👎","👌","✌️","🤞","👋","✋","👊","✊","🫶","❤️","🧡","💛","💚","💙","💜","🖤","💔","💕","💯","⭐","✅","❎","🔴","🟢","🔵"]},
+  {label:"✉️",name:"Office",emojis:["✉️","📧","📨","📩","📤","📥","📦","📫","📮","📝","📋","📊","📈","📉","📌","📍","📎","🗂️","📁","📂","🔒","🔓","🔑","💻","📱","⌨️","🖥️","🖨️"]},
+  {label:"⭐",name:"Symbols",emojis:["⭐","🌟","✨","💫","⚡","🔥","🌈","☀️","❄️","🎉","🎊","🏆","🥇","🎯","💡","🔔","📣","📢","⚠️","🚨","✔️","❌","❓","❗","💬","💭","🗨️"]}
+];
+function initEmoji() {
+  const tabs=document.getElementById("emojiCatTabs"),grid=document.getElementById("emojiGrid");
+  let activeCat=0;
+  function renderCat(i){
+    activeCat=i;
+    tabs.querySelectorAll(".emoji-cat-tab").forEach((t,j)=>t.classList.toggle("active",j===i));
+    grid.innerHTML=EMOJI_CATS[i].emojis.map(e=>`<button class="emoji-btn" data-e="${e}">${e}</button>`).join("");
+    grid.querySelectorAll(".emoji-btn").forEach(btn=>btn.addEventListener("click",()=>{
+      const range=quillBody.getSelection(true);
+      quillBody.insertText(range?range.index:quillBody.getLength()-1,btn.dataset.e);
+      document.getElementById("emojiPanel").classList.remove("open");
+    }));
+  }
+  EMOJI_CATS.forEach((c,i)=>{
+    const b=document.createElement("button");
+    b.className="emoji-cat-tab"+(i===0?" active":"");b.textContent=c.label;b.title=c.name;
+    b.addEventListener("click",()=>renderCat(i));tabs.appendChild(b);
+  });
+  renderCat(0);
+  document.getElementById("emojiToggleBtn").addEventListener("click",e=>{e.stopPropagation();document.getElementById("emojiPanel").classList.toggle("open");});
+  document.addEventListener("click",()=>document.getElementById("emojiPanel").classList.remove("open"));
+}
+
+/* ================================================================
+   MEMBER AC & CHIPS
+   ================================================================ */
+async function loadMembers(){
+  const [mem, boats] = await Promise.all([
+    fetchSheet(DOMAIN.members,"Members"),
+    fetchSheet(DOMAIN.members,"ClassMembers").catch(()=>[])
+  ]);
+  const byName = {};
+  boats.filter(b => b.Active === undefined || isTrue(b.Active)).forEach(b => {
+    if (b.Member && b.Class) (byName[_norm(b.Member)] = byName[_norm(b.Member)] || new Set()).add(String(b.Class).trim());
+  });
+  members = mem;
+  members.forEach(m => m._classes = [...(byName[_norm(getMemberName(m))] || [])]);
+  console.log("Member fields:", Object.keys(members[0] || {}));   // remove once confi
+  populateMemberFilters();
+  renderMembersList();
+}
+function memberSuggestions(q){
+  if(!q||q.length<2)return[];
+  const lq=q.toLowerCase();
+  return members.filter(m=>{
+    const name=getMemberName(m).toLowerCase();
+    const email=getMemberEmail(m).toLowerCase();
+    return name.includes(lq)||email.includes(lq);
+  }).slice(0,8).map(m=>({name:getMemberName(m),email:getMemberEmail(m)}));
+}
+
+function setupChipInput(inputId,chipsId,acId, onChangeCallback){
+  const input=document.getElementById(inputId),chips=document.getElementById(chipsId),ac=document.getElementById(acId);
+  const values=[];
+  function renderChips(){
+    chips.innerHTML=values.map((v,i)=>`<span class="chip">${escapeHtml(v.name||v.email)}<button class="chip-remove" data-i="${i}">×</button></span>`).join("");
+    chips.querySelectorAll(".chip-remove").forEach(b=>b.addEventListener("click",()=>{
+      values.splice(+b.dataset.i,1);
+      renderChips();
+    }));
+    if(typeof onChangeCallback === 'function') onChangeCallback();
+  }
+  function addValue(v){
+    if(!v.email)return;
+    if(!values.find(x=>x.email===v.email)) values.push(v);
+    renderChips(); input.value=""; ac.style.display="none";
+  }
+  function showAC(items){
+    if(!items.length){ac.style.display="none";return;}
+    ac.style.display="block";
+    ac.innerHTML=items.map(m=>`<div class="autocomplete-item" data-email="${escapeHtml(m.email)}" data-name="${escapeHtml(m.name)}"><span class="ac-name">${escapeHtml(m.name)}</span><span class="ac-email">${escapeHtml(m.email)}</span></div>`).join("");
+    ac.querySelectorAll(".autocomplete-item").forEach(el=>el.addEventListener("mousedown",e=>{e.preventDefault();addValue({name:el.dataset.name,email:el.dataset.email});}));
+  }
+  input.addEventListener("input",()=>showAC(memberSuggestions(input.value.trim())));
+  input.addEventListener("keydown",e=>{
+    if((e.key==="Enter"||e.key===",")&&input.value.trim()){e.preventDefault();addValue({email:input.value.trim().replace(/,$/,""),name:""});}
+    if(e.key==="Backspace"&&!input.value&&values.length){values.pop();renderChips();}
+  });
+  input.addEventListener("paste",e=>{
+    const text=(e.clipboardData||window.clipboardData).getData("text");
+    if(!/[;,\s]/.test(text.trim()))return;   // single address: default behaviour
+    e.preventDefault();
+    (text.match(/[^\s;,<>"]+@[^\s;,<>"]+/g)||[]).forEach(email=>addValue({email,name:""}));
+  });
+  input.addEventListener("blur",()=>setTimeout(()=>{ac.style.display="none";},200));
+  document.getElementById(inputId.replace("Input","Wrap")).addEventListener("click",()=>input.focus());
+  return{values,addValue,renderChips,clear(){values.length=0;renderChips();input.value="";}};
+}
+let recipientsTo,recipientsCC,recipientsBCC;
+
+/* ================================================================
+   MEMBER LIST DIRECTORY & FILTERS (TAB 1)
+   ================================================================ */
+let selectedMemberEmails = new Set();
+
+const _norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+const isTrue = v => v === true || /^(true|yes|y|1|active|current|paid)$/i.test(String(v).trim());
+function mf(m, ...names) {               // case/space-insensitive field lookup
+  for (const n of names) {
+    const k = Object.keys(m).find(k => _norm(k) === _norm(n));
+    if (k && String(m[k] ?? "").trim() !== "") return String(m[k]).trim();
+  }
+  return "";
+}
+function getMemberEmail(m) { return mf(m, "Email", "Email Address"); }
+function getMemberName(m)  { return mf(m, "MemberName", "Member Name", "Name") || (mf(m, "FirstName", "First Name") + " " + mf(m, "LastName", "Last Name")).trim(); }
+function getMemberType(m)  { return mf(m, "Membership", "Membershiptype", "Membership Type", "MemberType"); }
+function isActive(m)       { const a = mf(m, "Active", "Status"); return a ? isTrue(a) : getMemberType(m).toLowerCase() !== "expired"; }
+function isPaid(m)         { return isTrue(mf(m, "Paid up", "Paid", "Financial")); }
+
+function populateMemberFilters() {
+  const types = new Set(), classes = new Set();
+  members.forEach(m => {
+    if(getMemberType(m)) types.add(getMemberType(m));
+        (m._classes||[]).forEach(c => classes.add(c));
+  });
+  const tSel = document.getElementById("fltType");
+  tSel.innerHTML = `<option value="">All Types</option>` + Array.from(types).sort().map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  const cSel = document.getElementById("fltClass");
+  cSel.innerHTML = `<option value="">All Classes</option>` + Array.from(classes).sort().map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+}
+
+function getFilteredMembers() {
+  const s = document.getElementById("fltSearch").value.toLowerCase();
+  const t = document.getElementById("fltType").value;
+  const st = document.getElementById("fltStatus").value;
+  const fin = document.getElementById("fltFin").value;
+  const cls = document.getElementById("fltClass").value;
+  const miss = document.getElementById("fltMissing").value;
+
+  return members.filter(m => {
+    const email = getMemberEmail(m);
+    const name = getMemberName(m).toLowerCase();
+    
+    if(s && !name.includes(s) && !email.toLowerCase().includes(s)) return false;
+    if(t && getMemberType(m) !== t) return false;
+    if(st) {
+       if(st==="active" && !isActive(m)) return false;
+       if(st==="inactive" && isActive(m)) return false;
+    }
+    if(fin) {
+       if(fin==="paid" && !isPaid(m)) return false;
+       if(fin==="unpaid" && isPaid(m)) return false;
+    }
+    if(cls && !(m._classes||[]).includes(cls)) return false;
+    if(miss) {
+       if(miss==="no-email" && email) return false;
+       if(miss==="no-phone" && !mf(m,"Phone","Mobile")) return false;
+    }
+    return true;
+  });
+}
+
+function renderMembersList() {
+  const listEl = document.getElementById("memberCheckList");
+  const filtered = getFilteredMembers();
+  
+  if(!filtered.length) {
+    listEl.innerHTML = `<div class="list-empty">No members match the current filters.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(m => {
+    const email = getMemberEmail(m);
+    const name = getMemberName(m) || "Unknown Name";
+    const type = getMemberType(m) || "No Type";
+    const cls = (m._classes||[]).join(", ");
+    const noEmail = !email;
+    const checked = !noEmail && selectedMemberEmails.has(email.toLowerCase()) ? "checked" : "";
+    
+    return `
+      <label class="member-row ${noEmail ? 'disabled' : ''}">
+        <input type="checkbox" value="${escapeHtml(email.toLowerCase())}" ${checked} ${noEmail ? 'disabled' : ''} onchange="toggleMember(this)">
+        <div style="flex:1; min-width:0;">
+          <div class="mr-name">${escapeHtml(name)}</div>
+          <div class="mr-meta">${escapeHtml(email||'No email')} · ${escapeHtml(type)}${cls ? ' · '+escapeHtml(cls) : ''}</div>
+        </div>
+        ${noEmail ? '<span class="mr-warn">Missing Email</span>' : ''}
+      </label>
+    `;
+  }).join("");
+  updateRecipientCount();
+}
+
+function toggleMember(checkbox) {
+  if(checkbox.checked) {
+    selectedMemberEmails.add(checkbox.value);
+  } else {
+    selectedMemberEmails.delete(checkbox.value);
+  }
+  updateRecipientCount();
+}
+
+document.getElementById("btnSelectAll").addEventListener("click", () => {
+  const fm = getFilteredMembers();
+  fm.forEach(m => {
+    const e = getMemberEmail(m);
+    if(e) selectedMemberEmails.add(e.toLowerCase());
+  });
+  renderMembersList();
+});
+
+document.getElementById("btnDeselectAll").addEventListener("click", () => {
+  const fm = getFilteredMembers();
+  fm.forEach(m => {
+    const e = getMemberEmail(m);
+    if(e) selectedMemberEmails.delete(e.toLowerCase());
+  });
+  renderMembersList();
+});
+
+["fltSearch","fltType","fltStatus","fltFin","fltClass","fltMissing"].forEach(id => {
+  document.getElementById(id).addEventListener("input", renderMembersList);
+});
+
+// Setup Compose Tabs
+document.querySelectorAll(".compose-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".compose-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".compose-tab-pane").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.tab).classList.add("active");
+  });
+});
+
+/* ================================================================
+   TRACKING DATA
+   ================================================================ */
+async function loadDashboard(){
+  dashRows  = await eFetch("Dashboard");
+  renderDashboard(); 
+}
+
+async function loadTracking(){
+  trackRows = await eFetch("Tracking"); 
+
+  populateBatchFilter();
+  renderStats();
+  renderTracking();
+}
+
+function renderStats(){
+  const t=trackRows,total=t.length;
+  const responded=t.filter(r=>["Responded","Updated"].includes(r["Email Status"])).length;
+  const opened=t.filter(r=>Number(r["Open Count"])>0).length;
+  const pending=t.filter(r=>r["Email Status"]==="Sent").length;
+  const reminders=t.filter(r=>r["Reminder Sent"]==="Yes").length;
+  const days=t.map(r=>Number(r["Response Days"])).filter(d=>!isNaN(d)&&d>0);
+  const avg=days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):"—";
+  const rp=total?Math.round((responded/total)*100):0,op=total?Math.round((opened/total)*100):0;
+  document.getElementById("stat-sent").textContent=total;
+  document.getElementById("stat-responded").textContent=responded;
+  document.getElementById("stat-responded").className="stat-val "+colorClass(rp);
+  document.getElementById("stat-responded-pct").textContent=pct(responded,total);
+  document.getElementById("stat-opened").textContent=opened;
+  document.getElementById("stat-opened").className="stat-val "+colorClass(op);
+  document.getElementById("stat-opened-pct").textContent=pct(opened,total);
+  document.getElementById("stat-pending").textContent=pending;
+  document.getElementById("stat-pending").className="stat-val "+(pending>0?"warn":"good");
+  document.getElementById("stat-reminders").textContent=reminders;
+  document.getElementById("stat-avg-days").textContent=avg;
+}
+
+function renderDashboard(){
+  const rows=dashRows;
+  document.getElementById("dashEmpty").style.display=rows.length?"none":"block";
+  document.getElementById("dashBody").innerHTML=rows.map(r=>{
+    const sent = Number(r["Requests sent"] || 0);
+    const responded = Number(r["Responded"] || 0);
+
+    let openedNum = Number(r["Emails Opened"]);
+    if (isNaN(openedNum) || (typeof r["Emails Opened"] === "string" && (r["Emails Opened"].includes("-") || r["Emails Opened"].includes("/")))) {
+      openedNum = trackRows.filter(tr => (tr["Batch Key"] || "") === (r["Key"] || "") && Number(tr["Open Count"]) > 0).length;
+    }
+
+    const rp = sent > 0 ? Math.round((responded / sent) * 100) : 0;
+    const op = sent > 0 ? Math.round((openedNum / sent) * 100) : 0;
+
+    return`<tr class="clickable" data-record-key="${escapeHtml(r['Key']||'')}">
+      <td style="font-size:11px;color:var(--foam-dim);">${escapeHtml(r["Key"]||"—")}</td>
+      <td style="font-weight:500;">${escapeHtml(r["Communication Title"]||"—")}</td>
+      <td>${fmtDate(r["Date sent"])}</td>
+      <td style="text-align:center;">${escapeHtml(String(sent))}</td>
+      <td style="text-align:center;">${escapeHtml(String(responded))}</td>
+      <td style="text-align:center;">${rp}%</td>
+      <td style="text-align:center;">${escapeHtml(String(openedNum))}</td>
+      <td style="text-align:center;">${op}%</td>
+      <td style="text-align:center;">${escapeHtml(String(r["Avg Response Days"]||"—"))}</td>
+    </tr>`;
+  }).join("")||`<tr class="spinner-row"><td colspan="9">No batches found.</td></tr>`;
+
+  // Filter Tracking Records by Batch Key on click and scroll into view
+  document.getElementById("dashBody").querySelectorAll("tr[data-record-key]").forEach(tr=>{
+    tr.addEventListener("click",()=>{
+      const batchKey = tr.dataset.recordKey;
+      if(!batchKey) return;
+      const filterBatchSel = document.getElementById("filterBatch");
+      filterBatchSel.value = batchKey;
+      renderTracking();
+      document.getElementById("email-tracking").scrollIntoView({behavior:"smooth"});
+    });
+  });
+}
+
+function populateBatchFilter(){
+  const keys=[...new Set(trackRows.map(r=>r["Batch Key"]).filter(Boolean))];
+  const lbl=k=>(dashRows.find(d=>d["Key"]===k)||{})["Communication Title"]||k;
+  const sel=document.getElementById("filterBatch"),cur=sel.value;
+  sel.innerHTML=`<option value="">All Batches</option>`+keys.map(k=>`<option value="${escapeHtml(k)}"${k===cur?" selected":""}>${escapeHtml(lbl(k))}</option>`).join("");
+}
+
+function fmtDateMMM(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return v;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[d.getMonth()]} ${String(d.getDate()).padStart(2, '0')}, ${d.getFullYear()}`;
+}
+
+
+function renderTracking(){
+  const q=document.getElementById("trackSearch").value.trim().toLowerCase();
+  const status=document.getElementById("filterStatus").value;
+  const batch=document.getElementById("filterBatch").value;
+  const reminder=document.getElementById("filterReminder").value;
+  let rows=trackRows;
+  if(status) rows=rows.filter(r=>(r["Email Status"]||"")===status);
+  if(batch)  rows=rows.filter(r=>(r["Batch Key"]||"")===batch);
+  if(reminder)rows=rows.filter(r=>(r["Reminder Sent"]||"")===reminder);
+  if(q) rows=rows.filter(r=>["Contact Name","Recipient Email","Email Status","Comments","Email Response"].some(k=>String(r[k]||"").toLowerCase().includes(q)));
+  document.getElementById("trackEmpty").style.display=rows.length?"none":"block";
+  document.getElementById("trackBody").innerHTML=rows.map(r=> {
+    const daysVal = r["Response Days"];
+    const formattedDays = (daysVal !== undefined && daysVal !== null && daysVal !== "" && !isNaN(Number(daysVal))) ? Math.round(Number(daysVal)) : "—";
+    const formattedResponse = fmtDateMMM(r["Email Response"]);
+
+    return `
+    <tr class="clickable" data-record-key="${escapeHtml(r['Key']||'')}">
+      <td>${escapeHtml(r["Contact Name"]||"—")}</td>
+      <td style="font-size:11px;">${escapeHtml(r["Recipient Email"]||"—")}</td>
+      <td>${statusBadge(r["Email Status"])}</td>
+      <td style="white-space:nowrap;">${fmtDate(r["Date Sent"])}</td>
+      <td style="white-space:nowrap;">${fmtDate(r["Date Updated"])}</td>
+      <td>${escapeHtml(formattedResponse)}</td>
+      <td style="text-align:center;">${escapeHtml(String(formattedDays))}</td>
+      <td style="text-align:center;">${escapeHtml(String(r["Open Count"]||0))}</td>
+      <td style="text-align:center;">${r["Reminder Sent"]==="Yes"?`<span class="badge badge-renewal">Yes</span>`:`<span style="color:var(--foam-dim);font-size:11px;">—</span>`}</td>
+      <td style="max-width:140px;font-size:11px;color:var(--foam-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(r['Comments']||'')}">${escapeHtml(r["Comments"]||"—")}</td>
+    </tr>`;
+  }).join("")||`<tr class="spinner-row"><td colspan="10">No records match filters.</td></tr>`;
+
+  // Attach click listener with row spinner and sent details loading
+  document.getElementById("trackBody").querySelectorAll("tr[data-record-key]").forEach(tr=>{
+    tr.addEventListener("click", async () => {
+      const key = tr.dataset.recordKey;
+      const r = trackRows.find(row => (row["Key"] || "") === key);
+      if (!r) return;
+
+      const statusCell = tr.cells[2];
+      const originalStatusHTML = statusCell.innerHTML;
+      statusCell.innerHTML = `<span class="spinner" style="width:14px;height:14px;border-width:2px;display:inline-block;"></span>`;
+      try { await openResend(r); }
+      catch (e) { showToast("Error loading the original email: " + e.message, "error"); }
+      finally { statusCell.innerHTML = originalStatusHTML; }
+    });
+  });
+}
+
+/* ── Record modal ── */
+function openRecordModal(key, isBatch) {
+  if (isBatch) {
+    const dashRow=dashRows.find(r=>(r["Key"]||"")===key||(r["Key"]||"")===decodeURIComponent(key));
+    if(!dashRow) return;
+    editingKey=null;
+    document.getElementById("recordModalTitle").textContent=`Batch: ${dashRow["Communication Title"]||key}`;
+    document.getElementById("rContact").textContent=(dashRow["Requests sent"]||"0")+" contacts";
+    document.getElementById("rEmail").textContent=(dashRow["% Response"]||"0")+"%";
+    document.getElementById("rSent").textContent=dashRow["Requests sent"]||"—";
+    document.getElementById("rBatch").textContent=key;
+    document.getElementById("rOpened").textContent=dashRow["Emails Opened"]||"—";
+    document.getElementById("rOpenCount").textContent=dashRow["% Opened"]||"—";
+    document.getElementById("rDays").textContent=dashRow["Avg Response Days"]||"—";
+    document.getElementById("rStatus").value="";document.getElementById("rReminder").value="";
+    document.getElementById("rResponse").value="";document.getElementById("rComments").value="";
+  } else {
+    const decoded=decodeURIComponent(key);
+    const r=trackRows.find(row=>(row["Key"]||"")===decoded||(row["Key"]||"")===key);
+    if(!r) return;
+    editingKey=r["Key"];
+    document.getElementById("recordModalTitle").textContent=r["Contact Name"]||"Record";
+    document.getElementById("rContact").textContent=r["Contact Name"]||"—";
+    document.getElementById("rEmail").textContent=r["Recipient Email"]||"—";
+    document.getElementById("rSent").textContent=fmtDate(r["Date Sent"]);
+    document.getElementById("rBatch").textContent=r["Batch Key"]||"—";
+    document.getElementById("rOpened").textContent=fmtDate(r["Date Opened"]);
+    document.getElementById("rOpenCount").textContent=r["Open Count"]||"0";
+    document.getElementById("rDays").textContent=r["Response Days"]||"—";
+    document.getElementById("rStatus").value=r["Email Status"]||"Sent";
+    document.getElementById("rReminder").value=r["Reminder Sent"]||"";
+    document.getElementById("rResponse").value=r["Email Response"]||"";
+    document.getElementById("rComments").value=r["Comments"]||"";
+  }
+  const msg=document.getElementById("recordModalStatus");msg.textContent="";msg.className="modal-status";
+  document.getElementById("recordModal").classList.add("open");
+}
+function closeRecordModal(){document.getElementById("recordModal").classList.remove("open");editingKey=null;}
+async function saveRecord(){
+  if(!editingKey){closeRecordModal();return;}
+  const btn=document.getElementById("recordModalSave");
+  btn.disabled=true;btn.innerHTML=`<span class="spinner"></span> Saving…`;
+  try{
+    const updates={"Email Status":document.getElementById("rStatus").value,"Reminder Sent":document.getElementById("rReminder").value,"Email Response":document.getElementById("rResponse").value,"Comments":document.getElementById("rComments").value.trim(),"Date Updated":new Date().toISOString()};
+    await updateSheet(TRACKING_DOMAIN,"Tracking",editingKey,updates);
+    const idx=trackRows.findIndex(r=>r["Key"]===editingKey);
+    if(idx>-1)Object.assign(trackRows[idx],updates);
+    renderTracking();renderStats();AuditLog.load();
+    const msg=document.getElementById("recordModalStatus");msg.textContent="Saved.";msg.className="modal-status visible success";
+    setTimeout(closeRecordModal,700);
+  }catch(e){const msg=document.getElementById("recordModalStatus");msg.textContent="Error: "+e.message;msg.className="modal-status visible error";}
+  finally{btn.disabled=false;btn.textContent="Save Changes";}
+}
+
+/* ================================================================
+   TEMPLATE MANAGEMENT
+   ================================================================ */
+async function loadTemplates(){
+  try{
+    templates=await tFetch("EmailTemplates");
+    renderTmplList();renderTemplatePicker();populateSigSelects();
+  }catch(e){document.getElementById("tmplList").innerHTML=`<div class="list-empty" style="color:var(--signal);">Error: ${escapeHtml(e.message)}</div>`;}
+}
+
+function renderTmplList(){
+  const el=document.getElementById("tmplList");
+  if(!templates.length){el.innerHTML=`<div class="list-empty">No templates yet. Click + Add Template to create one.</div>`;return;}
+  el.innerHTML=templates.map(t=>{
+    const sigName=signatures.find(s=>s["SignatureID"]===t["Signature"])?.["Name"]||"";
+    return`<div class="list-item" data-tmpl-id="${escapeHtml(t['TemplateID']||'')}">
+      <div style="flex:1;min-width:0;">
+        <div class="list-item-name">${escapeHtml(t["Name"]||"—")}</div>
+        <div class="list-item-meta">${escapeHtml(t["Topic"]||"")} · ${escapeHtml(t["RecipientType"]||"")}${sigName?" · "+escapeHtml(sigName):""}</div>
+      </div>
+      <span class="badge ${t["Visibility"]==="confidential"?"badge-expired":"badge-full"}" style="font-size:10px;flex-shrink:0;">${escapeHtml(t["Visibility"]||"open")}</span>
+    </div>`;
+  }).join("");
+  el.querySelectorAll(".list-item[data-tmpl-id]").forEach(item=>{
+    item.addEventListener("click",()=>openTmplModal(item.dataset.tmplId));
+  });
+}
+
+function openTmplModal(id){
+  editTmplId=id||null;
+  const r=id?templates.find(t=>t["TemplateID"]===id):null;
+  document.getElementById("tmplModalTitle").textContent=r?"Edit Template":"New Template";
+  document.getElementById("tName").value=r?.["Name"]||"";
+  document.getElementById("tRecipientType").value=r?.["RecipientType"]||"single";
+  document.getElementById("tVisibility").value=r?.["Visibility"]||"open";
+  document.getElementById("tTopic").value=r?.["Topic"]||"general";
+  document.getElementById("tSubjectPrefix").value=r?.["SubjectPrefix"]||"";
+  document.getElementById("tDefaultSubject").value=r?.["DefaultSubject"]||"";
+  document.getElementById("tDefaultCC").value=r?.["DefaultCC"]||"";
+  document.getElementById("tDefaultBCC").value=r?.["DefaultBCC"]||"";
+  document.getElementById("tGroupKey").value=r?.["GroupKey"]||"";
+  document.getElementById("tScheduledSend").value=r?.["ScheduledSend"]||"now";
+  document.getElementById("tSignature").value=r?.["Signature"]||"";
+  toggleGroupKeyRow();
+  quillTmpl.root.innerHTML=r?.["Body"]||"";
+  document.getElementById("tmplDeleteBtn").style.display=r?"inline-flex":"none";
+  const s=document.getElementById("tmplModalStatus");s.textContent="";s.className="modal-status";
+  document.getElementById("tmplModal").classList.add("open");
+}
+function closeTmplModal(){document.getElementById("tmplModal").classList.remove("open");editTmplId=null;}
+function toggleGroupKeyRow(){document.getElementById("tGroupKeyRow").style.display=document.getElementById("tRecipientType").value==="group"?"":"none";}
+document.getElementById("tRecipientType").addEventListener("change",toggleGroupKeyRow);
+
+async function saveTmpl(){
+  const name=document.getElementById("tName").value.trim();
+  if(!name){showModalStatus("tmplModalStatus","Template name is required.","error");return;}
+  const btn=document.getElementById("tmplSaveBtn");btn.disabled=true;btn.innerHTML=`<span class="spinner"></span> Saving…`;
+  try{
+    const now=new Date().toISOString();
+    const existing=editTmplId?templates.find(t=>t["TemplateID"]===editTmplId):null;
+    const data={TemplateID:editTmplId||uid(),Name:name,RecipientType:document.getElementById("tRecipientType").value,Visibility:document.getElementById("tVisibility").value,Topic:document.getElementById("tTopic").value,SubjectPrefix:document.getElementById("tSubjectPrefix").value,DefaultSubject:document.getElementById("tDefaultSubject").value.trim(),DefaultCC:document.getElementById("tDefaultCC").value.trim(),DefaultBCC:document.getElementById("tDefaultBCC").value.trim(),GroupKey:document.getElementById("tGroupKey").value,ScheduledSend:document.getElementById("tScheduledSend").value,Signature:document.getElementById("tSignature").value,Body:quillTmpl.root.innerHTML,UpdatedAt:now,CreatedAt:existing?.["CreatedAt"]||now};
+    await tPost({action:editTmplId?"update":"append",sheet:"EmailTemplates",key:"TemplateID",data});
+    showModalStatus("tmplModalStatus","Saved.","success");
+    inBackground(loadTemplates());
+    setTimeout(closeTmplModal,600);
+  }catch(e){showModalStatus("tmplModalStatus","Error: "+e.message,"error");}
+  finally{btn.disabled=false;btn.textContent="Save Template";}
+}
+async function deleteTmpl(){
+  if(!editTmplId||!confirm("Delete this template?"))return;
+  try{await tPost({action:"delete",sheet:"EmailTemplates",key:"TemplateID",id:editTmplId});inBackground(loadTemplates());closeTmplModal();}
+  catch(e){showModalStatus("tmplModalStatus","Error: "+e.message,"error");}
+}
+
+/* ================================================================
+   SIGNATURE MANAGEMENT
+   ================================================================ */
+async function loadSignatures(){
+  try{
+    signatures=await tFetch("Signatures");
+    renderSigList();populateSigSelects();
+  }catch(e){document.getElementById("sigList").innerHTML=`<div class="list-empty" style="color:var(--signal);">Error: ${escapeHtml(e.message)}</div>`;}
+}
+
+function renderSigList(){
+  const el=document.getElementById("sigList");
+  if(!signatures.length){el.innerHTML=`<div class="list-empty">No signatures yet. Click + Add Signature to create one.</div>`;return;}
+  el.innerHTML=signatures.map(s=>{
+    const preview=s["Body"]?s["Body"].replace(/<[^>]*>/g,"").slice(0,50)+"…":"";
+    return`<div class="list-item" data-sig-id="${escapeHtml(s['SignatureID']||'')}">
+      <div style="flex:1;min-width:0;">
+        <div class="list-item-name">${escapeHtml(s["Name"]||"—")}</div>
+        <div class="list-item-meta">${escapeHtml(preview)}</div>
+      </div>
+      <span class="badge ${s["Visibility"]==="confidential"?"badge-expired":"badge-full"}" style="font-size:10px;flex-shrink:0;">${escapeHtml(s["Visibility"]||"open")}</span>
+    </div>`;
+  }).join("");
+  el.querySelectorAll(".list-item[data-sig-id]").forEach(item=>{
+    item.addEventListener("click",()=>openSigModal(item.dataset.sigId));
+  });
+}
+
+function openSigModal(id){
+  editSigId=id||null;
+  const r=id?signatures.find(s=>s["SignatureID"]===id):null;
+  
+  let sigData = {};
+  if(r && r.Body) {
+    const m = r.Body.match(/<!-- SIG_DATA: (.*?) -->/);
+    if(m) {
+      try { sigData = JSON.parse(m[1]); } catch(e){}
+    }
+  }
+  
+  document.getElementById("sigModalTitle").textContent=r?"Edit Signature":"New Signature";
+  document.getElementById("sName").value = r?.["Name"] || "";
+  document.getElementById("sVisibility").value = r?.["Visibility"] || "open";
+  
+  document.getElementById("sFull").value = sigData.fullName || "";
+  document.getElementById("sPos").value = sigData.position || "";
+  document.getElementById("sPhone").value = sigData.phone || "";
+  document.getElementById("sEmail").value = sigData.email || "";
+  document.getElementById("sSite").value = sigData.website || "";
+  document.getElementById("sExtra").value = sigData.extra || "";
+
+  document.getElementById("sigDeleteBtn").style.display=r?"inline-flex":"none";
+  const s=document.getElementById("sigModalStatus");s.textContent="";s.className="modal-status";
+  document.getElementById("sigModal").classList.add("open");
+}
+
+function closeSigModal(){document.getElementById("sigModal").classList.remove("open");editSigId=null;}
+
+async function saveSig(){
+  const name=document.getElementById("sName").value.trim();
+  if(!name){showModalStatus("sigModalStatus","Signature name is required.","error");return;}
+  const btn=document.getElementById("sigSaveBtn");btn.disabled=true;btn.innerHTML=`<span class="spinner"></span> Saving…`;
+  try{
+    const now=new Date().toISOString();
+    const existing=editSigId?signatures.find(s=>s["SignatureID"]===editSigId):null;
+    
+    const sigData = {
+      fullName: document.getElementById("sFull").value.trim(),
+      position: document.getElementById("sPos").value.trim(),
+      phone: document.getElementById("sPhone").value.trim(),
+      email: document.getElementById("sEmail").value.trim(),
+      website: document.getElementById("sSite").value.trim(),
+      extra: document.getElementById("sExtra").value.trim()
+    };
+    
+    let html = `<!-- SIG_DATA: ${JSON.stringify(sigData)} -->`;
+    html += `<div style="font-family:Arial,sans-serif;font-size:13px;color:#111;margin-top:10px;">`;
+    if(sigData.fullName) html += `<strong>${escapeHtml(sigData.fullName)}</strong><br>`;
+    if(sigData.position || name) html += `${escapeHtml(sigData.position || name)}<br>`;
+    
+    let contact = [];
+    if(sigData.phone) contact.push(escapeHtml(sigData.phone));
+    if(sigData.email) contact.push(`<a href="mailto:${escapeHtml(sigData.email)}" style="color:#009FE3;">${escapeHtml(sigData.email)}</a>`);
+    if(contact.length) html += contact.join(' | ') + `<br>`;
+    
+    if(sigData.website) html += `<a href="${escapeHtml(sigData.website)}" style="color:#009FE3;">${escapeHtml(sigData.website)}</a><br>`;
+    if(sigData.extra) html += `<span style="font-size:11px;color:#555;">${escapeHtml(sigData.extra)}</span>`;
+    html += `</div>`;
+
+    const data={SignatureID:editSigId||uid(),Name:name,Visibility:document.getElementById("sVisibility").value,Body:html,UpdatedAt:now,CreatedAt:existing?.["CreatedAt"]||now};
+    await tPost({action:editSigId?"update":"append",sheet:"Signatures",key:"SignatureID",data});
+    
+    showModalStatus("sigModalStatus","Saved.","success");
+    inBackground(loadSignatures());
+    setTimeout(closeSigModal,600);
+  }catch(e){showModalStatus("sigModalStatus","Error: "+e.message,"error");}
+  finally{btn.disabled=false;btn.textContent="Save Signature";}
+}
+async function deleteSig(){
+  if(!editSigId||!confirm("Delete this signature?"))return;
+  try{await tPost({action:"delete",sheet:"Signatures",key:"SignatureID",id:editSigId});inBackground(loadSignatures());closeSigModal();}
+  catch(e){showModalStatus("sigModalStatus","Error: "+e.message,"error");}
+}
+
+function populateSigSelects(){
+  const opts=`<option value="">— No Signature —</option>`+signatures.map(s=>`<option value="${escapeHtml(s["SignatureID"]||"")}">${escapeHtml(s["Name"]||"")}</option>`).join("");
+  ["tSignature","sigSelect"].forEach(id=>{const el=document.getElementById(id);if(el){const v=el.value;el.innerHTML=opts;el.value=v;}});
+}
+
+function showModalStatus(id,msg,type){const el=document.getElementById(id);el.textContent=msg;el.className=`modal-status visible ${type}`;}
+
+/* ================================================================
+   COMPOSE FUNCTIONALITY & RECIPIENT COUNTING
+   ================================================================ */
+
+/* ── Variable substitution palette ────────────────────── */
+const VAR_TOPICS = {
+  "Members": [
+    {key:"member-name", label:"Member Name"},
+    {key:"first-name", label:"First Name"},
+    {key:"last-name", label:"Last Name"},
+    {key:"email", label:"Email"},
+    {key:"phone", label:"Phone"},
+    {key:"membership-type", label:"Membership Type"},
+    {key:"subscription-fees", label:"Subscription Fees"},
+    {key:"expiry-date", label:"Expiry Date"}
+  ],
+  "Boats": [
+    {key:"boat-name", label:"Boat Name"},
+    {key:"class-name", label:"Class Name"},
+    {key:"sail-number", label:"Sail Number"},
+    {key:"registration", label:"Registration"}
+  ],
+  "Applications": [
+    {key:"app-date", label:"Application Date"},
+    {key:"proposer", label:"Proposer"},
+    {key:"seconder", label:"Seconder"},
+    {key:"app-status", label:"Status"}
+  ]
+};
+
+function loadVarFields(){
+  renderVarPalette();
+}
+
+function renderVarPalette(){
+  const el=document.getElementById("varPaletteChips");
+  if(!el)return;
+  
+  el.innerHTML = Object.keys(VAR_TOPICS).map(topic => `
+    <select class="glass-select var-select" style="width: 100%; padding:4px 18px 4px 8px; font-size:11px;">
+      <option value="">${topic}…</option>
+      ${VAR_TOPICS[topic].map(f => `<option value="\${${f.key}}">${escapeHtml(f.label)}</option>`).join("")}
+    </select>
+  `).join("");
+  
+  el.querySelectorAll(".var-select").forEach(sel => {
+    sel.addEventListener("change", (e) => {
+      const val = e.target.value;
+      if(!val) return;
+      const range = quillBody.getSelection(true);
+      const pos = range ? range.index : quillBody.getLength();
+      quillBody.insertText(pos, val);
+      quillBody.setSelection(pos + val.length);
+      e.target.value = ""; 
+    });
+  });
+}
+
+function renderTemplatePicker(){
+  const sel=document.getElementById("composeTemplate");
+  const cur=sel.value;
+  sel.innerHTML=`<option value="">— Select Template —</option>` + templates.map(r=>`<option value="${escapeHtml(r["TemplateID"])}">${escapeHtml(r["Name"])}</option>`).join("");
+  sel.value=cur;
+}
+
+async function applyTemplateToCompose(id){
+  const t=templates.find(r=>r["TemplateID"]===id);if(!t)return;
+  
+  if(t["DefaultCC"])t["DefaultCC"].split(",").map(e=>e.trim()).filter(Boolean).forEach(e=>recipientsCC.addValue({email:e,name:""}));
+  if(t["DefaultBCC"])t["DefaultBCC"].split(",").map(e=>e.trim()).filter(Boolean).forEach(e=>recipientsBCC.addValue({email:e,name:""}));
+  if(t["SubjectPrefix"])document.getElementById("subjectPrefix").value=t["SubjectPrefix"];
+  if(t["DefaultSubject"])document.getElementById("emailSubject").value=t["DefaultSubject"];
+  if(t["ScheduledSend"])document.getElementById("scheduleType").value=t["ScheduledSend"];
+  
+  if(t["Signature"]){document.getElementById("sigSelect").value=t["Signature"];updateSigPreview();}
+  else {document.getElementById("sigSelect").value="";updateSigPreview();}
+  
+  if(t["Body"])quillBody.root.innerHTML=t["Body"];
+  else quillBody.root.innerHTML="";
+
+  selectedMemberEmails.clear();
+  if(t["GroupKey"]) {
+     const fm={
+       all_active: isActive,
+       full: m => getMemberType(m).toLowerCase()==="full",
+       affiliate: m => getMemberType(m).toLowerCase()==="affiliate",
+       financial: isPaid,
+       committee: m => !!(m["Role"]||m["Committee Role"])
+     };
+     const filterFn = fm[t["GroupKey"]];
+     if(filterFn) {
+        members.filter(filterFn).forEach(m => {
+           const e = getMemberEmail(m);
+           if(e) selectedMemberEmails.add(e.toLowerCase());
+        });
+     }
+  }
+
+  renderMembersList();
+  updateRecipientCount();
+}
+
+function updateRecipientCount() {
+  const memberCount = selectedMemberEmails.size;
+  const extraCount = recipientsTo.values.length;
+  const total = memberCount + extraCount;
+  
+  document.getElementById("countN").textContent = total;
+  
+  const parts = [];
+  if(memberCount) parts.push(`${memberCount} from list`);
+  if(extraCount) parts.push(`${extraCount} added manually`);
+  
+  document.getElementById("groupCountMsg").textContent = parts.length ? parts.join(" · ") : "0 recipients";
+}
+
+function updateSigPreview(){
+  const sig=signatures.find(s=>s["SignatureID"]===document.getElementById("sigSelect").value);
+  const wrap=document.getElementById("sigPreviewWrap");
+  if(sig?.["Body"]){document.getElementById("sigPreviewContent").innerHTML=sig["Body"];wrap.style.display="";}
+  else{wrap.style.display="none";}
+}
+
+function buildPreview(){
+  const prefix=document.getElementById("subjectPrefix").value;
+  const subject=document.getElementById("emailSubject").value.trim();
+  const extraList=recipientsTo.values.map(v=>v.name?`${v.name} <${v.email}>`:v.email).join(", ");
+  const ccList=recipientsCC.values.map(v=>v.email).join(", ");
+  const bccList=recipientsBCC.values.map(v=>v.email).join(", ");
+  const sig=signatures.find(s=>s["SignatureID"]===document.getElementById("sigSelect").value);
+  const body=quillBody.root.innerHTML;
+  const sched=document.getElementById("scheduleType").value==="scheduled"?`<br><strong>Scheduled:</strong> ${document.getElementById("scheduleDateTime").value}`:"";
+  
+  let toDisplay = selectedMemberEmails.size ? `${selectedMemberEmails.size} list members` : "";
+  if(extraList) toDisplay += (toDisplay ? " + " : "") + extraList;
+  if(!toDisplay) toDisplay = "—";
+
+  document.getElementById("emailPreview").innerHTML=`
+    <div class="preview-meta">
+      <strong>To:</strong> ${escapeHtml(toDisplay)}<br>
+      ${ccList?`<strong>CC:</strong> ${escapeHtml(ccList)}<br>`:""}
+      ${bccList?`<strong>BCC:</strong> ${escapeHtml(bccList)}<br>`:""}${sched}
+    </div>
+    <div class="preview-subject">${escapeHtml((prefix+" "+subject).trim()||"(No Subject)")}</div>
+    <hr style="border:none;border-top:1px solid #ddd;margin:12px 0;">${body}
+    ${sig?.["Body"]?`<hr style="border:none;border-top:1px solid #ddd;margin:16px 0;">${sig["Body"]}`:""}`;
+}
+
+/* ── Variable substitution ─────────────────────────────── */
+function resolveVariables(html, member){
+  if(!member) return html;
+  return html.replace(/\${([^}]+)}/g, (match, key)=>{
+    const cleaned = key.trim();
+    if(member[cleaned] !== undefined) return member[cleaned]||"";
+    const spaced = cleaned.replace(/-/g," ").replace(/ \w/g,c=>c.toUpperCase());
+    if(member[spaced] !== undefined) return member[spaced]||"";
+    const aliases = {
+      "member-name":   getMemberName(member),
+      "first-name":    mf(member,"FirstName","First Name") || getMemberName(member).split(" ")[0],
+      "last-name":     mf(member,"LastName","Last Name"),
+      "email":         getMemberEmail(member),
+      "membership-type": getMemberType(member),
+      "subscription-fees": member["Subscription Fees"]||member["Fees"]||"",
+      "boat-name":     member["Boat Name"]||"",
+      "class-name":    member["Class"]||member["Class Name"]||"",
+      "sail-number":   member["Sail Number"]||"",
+      "registration":  member["Registration"]||"",
+      "app-date":      member["App Date"]||member["Application Date"]||"",
+      "proposer":      member["Proposer"]||"",
+      "seconder":      member["Seconder"]||"",
+      "app-status":    member["App Status"]||member["Status"]||"",
+      "expiry-date":   member["Expiry Date"]||member["Renewal Date"]||"",
+    };
+    return aliases[cleaned.toLowerCase()]||match; 
+  });
+}
+
+/* ── Sent sheet record ─────────────────────────────────── */
+async function recordSentEmail(batchKey, campaignKey, subject, bodyHtml, toList, ccList, schedTime, extra={}){
+  const sentRecord = {
+    "Sent ID":      batchKey,
+    "Key":          campaignKey,
+    "Subject":      subject,
+    "To":           toList,
+    "CC":           ccList,
+    "Scheduled":    schedTime||"",
+    "Sent At":      schedTime||new Date().toISOString(),
+    "Body":         bodyHtml,
+    "Template ID":  selectedTmplId||"",
+    "Recipient Count": toList.split(",").filter(Boolean).length,
+    // kept so a resend can rebuild the email: body above is without signature when Signature ID is set
+    "Signature ID":   extra.signatureId||"",
+    "BCC":            extra.bcc||"",
+    "Attachments":    JSON.stringify(extra.attachments||[]),
+    "Reply Expected": extra.replyExpected?"Yes":"No",
+    "Resend Of":      extra.resendOf||""
+  };
+  await appendSheet(TRACKING_DOMAIN,"Sent",sentRecord);
+  return batchKey;
+}
+
+/* ── Draft management ──────────────────────────────────── */
+let currentDraftId = null; 
+
+async function saveDraft(){
+  const btn=document.getElementById("saveDraftBtn");
+  btn.disabled=true;
+  try{
+    const t=templates.find(r=>r["TemplateID"]===selectedTmplId);
+    const prefix=document.getElementById("subjectPrefix").value;
+    const subject=(prefix+" "+document.getElementById("emailSubject").value).trim();
+    const toList = Array.from(selectedMemberEmails).concat(recipientsTo.values.map(v=>v.email)).join(",");
+    const ccList=recipientsCC.values.map(v=>v.email).join(",");
+    const bccList=recipientsBCC.values.map(v=>v.email).join(",");
+    const draftId=currentDraftId||uid();
+    const draftRecord={
+      "Draft ID":     draftId,
+      "Key":          t?.["Name"]||"",
+      "Subject":      subject,
+      "To":           toList,
+      "CC":           ccList,
+      "BCC":          bccList,
+      "Body":         JSON.stringify({ html: quillBody.root.innerHTML, attachments: await stashAttachments(),
+                                   replyExpected: document.getElementById("replyExpected").checked, resendOf }),
+      "Template ID":  selectedTmplId||"",
+      "Signature ID": document.getElementById("sigSelect").value,
+      "Scheduled":    document.getElementById("scheduleType").value==="scheduled"?document.getElementById("scheduleDateTime").value:"",
+      "Saved At":     new Date().toISOString(),
+      "Status":       "Draft"
+    };
+    if(currentDraftId){
+      await updateSheet(TRACKING_DOMAIN,"Drafts",currentDraftId,draftRecord);
+    } else {
+      await appendSheet(TRACKING_DOMAIN,"Drafts",draftRecord);
+      currentDraftId=draftId;
+    }
+    composeSaved = true;
+    showToast("Draft saved","success");
+    loadDrafts();
+  }catch(e){
+    showToast("Error saving draft: "+e.message,"error");
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+let drafts = [];
+const toLocalInput = v => {                     // Sheets may hand back a Date string
+  if (!v) return "";
+  const d = new Date(v); if (isNaN(d)) return String(v);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+async function loadDrafts() {
+  try { drafts = (await eFetch("Drafts")).filter(d => d["Draft ID"]).reverse(); }
+  catch (e) { drafts = []; showToast("Error loading drafts: " + e.message, "error"); }
+  renderDrafts();
+}
+
+function renderDrafts() {
+  document.getElementById("draftsBody").innerHTML = drafts.map(d => {
+    const n = String(d["To"] || "").split(",").filter(Boolean).length;
+    return `<tr>
+      <td style="white-space:nowrap;">${fmtTime(d["Saved At"])}</td>
+      <td>${escapeHtml(d["Subject"] || "(no subject)")}</td>
+      <td>${escapeHtml(d["Key"] || "—")}</td>
+      <td>${n}</td>
+      <td>${d["Scheduled"] ? fmtTime(d["Scheduled"]) : "—"}</td>
+      <td>${escapeHtml(String(d["Status"] || "Draft"))}</td>
+      <td style="white-space:nowrap;">
+        ${(d["Status"] || "Draft") === "Draft" ? `<button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="openDraft('${escapeHtml(d["Draft ID"])}')">Load</button>` : ""}
+        ${d["Status"] === "Scheduled"
+          ? `<button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="cancelScheduledDraft('${escapeHtml(d["Draft ID"])}')">Cancel</button>`
+          : `<button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="removeDraft('${escapeHtml(d["Draft ID"])}')">Delete</button>`}
+      </td></tr>`;
+  }).join("");
+  document.getElementById("draftsEmpty").style.display = drafts.length ? "none" : "block";
+}
+
+async function cancelScheduledDraft(id) {
+  if (!confirm("Cancel this scheduled email?")) return;
+  try {
+    await gw({ action: "cancelScheduledTrigger", draftId: id }, EMAIL_GATEWAY_URL);
+    showToast("Scheduled email cancelled", "success");
+    inBackground(loadDrafts()); loadTracking();
+  } catch (e) { showToast("Error cancelling: " + e.message, "error"); }
+} 
+
+function openDraft(id) {
+  const d = drafts.find(x => x["Draft ID"] === id); if (!d) return;
+  resetCompose();
+  currentDraftId = id;
+
+  // subject: split a known prefix back into the prefix dropdown
+  let subj = String(d["Subject"] || "");
+  const pSel = document.getElementById("subjectPrefix");
+  const hit = [...pSel.options].find(o => o.value && subj.startsWith(o.value + " "));
+  if (hit) { pSel.value = hit.value; subj = subj.slice(hit.value.length + 1); }
+  document.getElementById("emailSubject").value = subj;
+
+  // template / body / signature
+  selectedTmplId = d["Template ID"] || null;
+  document.getElementById("composeTemplate").value = selectedTmplId || "";
+  const body = parseDraftBody(d["Body"]);
+  quillBody.root.innerHTML = body.html;
+  document.getElementById("replyExpected").checked = body.replyExpected !== false;
+  attachments = (body.attachments?.items || []).map(f => ({ kind: "drive", id: f.id, name: f.name, size: f.size || 0 }));
+  renderAttachments();
+  if (body.resendOf) showResendBanner(body.resendOf, null);
+  document.getElementById("sigSelect").value = d["Signature ID"] || "";
+  updateSigPreview();
+
+  // schedule
+  const sched = toLocalInput(d["Scheduled"]);
+  document.getElementById("scheduleType").value = sched ? "scheduled" : "now";
+  document.getElementById("scheduleDateTime").value = sched;
+  document.getElementById("scheduleDateRow").style.display = sched ? "" : "none";
+
+  // recipients: known members -> checked in the list, others -> To chips
+  const known = new Set(members.map(m => getMemberEmail(m).toLowerCase()).filter(Boolean));
+  String(d["To"] || "").split(",").map(e => e.trim()).filter(Boolean).forEach(e => {
+    known.has(e.toLowerCase()) ? selectedMemberEmails.add(e.toLowerCase()) : recipientsTo.addValue({ email: e, name: "" });
+  });
+  String(d["CC"]  || "").split(",").map(e => e.trim()).filter(Boolean).forEach(e => recipientsCC.addValue({ email: e, name: "" }));
+  String(d["BCC"] || "").split(",").map(e => e.trim()).filter(Boolean).forEach(e => recipientsBCC.addValue({ email: e, name: "" }));
+  renderMembersList(); updateRecipientCount();
+
+  openCompose();
+  showToast("Draft loaded", "success");
+}
+
+async function removeDraft(id) {
+  const d = drafts.find(x => x["Draft ID"] === id);
+  if (!confirm(`Delete draft "${d?.["Subject"] || id}"?`)) return;
+  try {
+    await deleteRow(TRACKING_DOMAIN, "Drafts", id);
+    if (currentDraftId === id) currentDraftId = null;
+    showToast("Draft deleted", "success");
+    drafts = drafts.filter(x => x["Draft ID"] !== id);
+    inBackground(loadDrafts());
+  } catch (e) { showToast("Error deleting draft: " + e.message, "error"); }
+}
+
+/* ── Toast notification ────────────────────────────────── */
+function showToast(msg, type="success"){
+  let toast=document.getElementById("smmc-toast");
+  if(!toast){
+    toast=document.createElement("div");
+    toast.id="smmc-toast";
+    toast.style.cssText="position:fixed;bottom:28px;right:28px;z-index:9999;padding:12px 20px;border-radius:10px;font-size:13px;font-family:var(--font-body);font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,.4);transition:opacity .3s,transform .3s;pointer-events:none;";
+    document.body.appendChild(toast);
+  }
+  toast.textContent=msg;
+  toast.style.background=type==="success"?"rgba(94,234,212,0.18)":"rgba(255,106,61,0.2)";
+  toast.style.border=`1px solid ${type==="success"?"rgba(94,234,212,0.4)":"rgba(255,106,61,0.4)"}`;
+  toast.style.color=type==="success"?"var(--glow)":"var(--signal)";
+  toast.style.opacity="1";toast.style.transform="translateY(0)";
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>{toast.style.opacity="0";toast.style.transform="translateY(8px)";},3000);
+}
+
+/* ── Send email ────────────────────────────────────────── */
+async function sendEmail(){
+  const btn=document.getElementById("sendEmailBtn");
+  btn.disabled=true;btn.innerHTML=`<span class="spinner"></span> Sending…`;
+  const s=document.getElementById("sendStatus");
+  try{
+    const t=templates.find(r=>r["TemplateID"]===selectedTmplId);
+    const prefix=document.getElementById("subjectPrefix").value;
+    const subject=(prefix+" "+document.getElementById("emailSubject").value).trim();
+    if(!subject){s.textContent="Please provide a subject.";s.className="status-msg visible error";return;}
+
+    const sig=signatures.find(sig=>sig["SignatureID"]===document.getElementById("sigSelect").value);
+    
+    // Combine selected members + Custom extra 'To' emails
+    const toAddrs = recipientsTo.values.map(v=>v.email);
+    const listAddrs = Array.from(selectedMemberEmails);
+    const allTo = [...new Set([...toAddrs, ...listAddrs])].filter(Boolean);
+    
+    if(!allTo.length){s.textContent="At least one recipient is required.";s.className="status-msg visible error";return;}
+
+    const isScheduled=document.getElementById("scheduleType").value==="scheduled";
+    const schedTime=isScheduled?document.getElementById("scheduleDateTime").value:null;
+    if(isScheduled&&!schedTime){s.textContent="Choose a send date and time.";s.className="status-msg visible error";return;}
+    const replyExpected=document.getElementById("replyExpected").checked;
+    const ccN=recipientsCC.values.length, bccN=recipientsBCC.values.length;
+    const ok=await askConfirm(isScheduled?"Schedule this email?":"Send this email now?",`<dl>
+      <dt>Subject</dt><dd>${escapeHtml(subject)}</dd>
+      <dt>Recipients</dt><dd>${allTo.length}${ccN?` · Cc ${ccN}`:""}${bccN?` · Bcc ${bccN}`:""}</dd>
+      <dt>Attachments</dt><dd>${attachments.length?attachments.map(a=>escapeHtml(a.name)).join("<br>"):"None"}</dd>
+      <dt>Reply expected</dt><dd>${replyExpected?"Yes":"No"}</dd>
+      ${isScheduled?`<dt>Send at</dt><dd>${escapeHtml(new Date(schedTime).toLocaleString())}</dd>`:""}</dl>`,
+      isScheduled?"Schedule":"Send now");
+    if(!ok) return;
+    const att=await stashAttachments();     // uploads/Notes filed in Drive so Sent can keep their IDs for a resend
+    const batchKey=uid();
+    const campaignKey=t?.["Name"]||"MANUAL-"+Date.now();
+    const ccList=recipientsCC.values.map(v=>v.email).join(", ");
+    const bccList=recipientsBCC.values.map(v=>v.email).join(", ");
+    const rawBody=quillBody.root.innerHTML;
+    const sigHtml=sig?.["Body"]?`<br><hr style="border:none;border-top:1px solid #ddd;margin:16px 0;">${sig["Body"]}`:"";
+
+    const recipientPayloads=allTo.map(email=>{
+      const member=members.find(m=>getMemberEmail(m).toLowerCase()===email.toLowerCase());
+      return{email,name:member?getMemberName(member):email,role:member?getMemberType(member):"",key:batchKey+"-"+uid(),resolvedBody:resolveVariables(rawBody,member)+sigHtml};
+    });
+    const trackRow=(r,status,x={})=>({
+      "Batch Key":batchKey,"Club":"","Contact Name":r.name,"Contact Role":"","Email Status":status,"Key":r.key,
+      "Date Sent":x.dateSent||new Date().toISOString(),"Reminder Sent":"No","Comments":x.comments||"",
+      "Thread ID":x.threadId||"","Recipient Email":r.email,"Open Count":0,"Reply Expected":replyExpected?"Yes":"No",
+      // campaign details for the Analytics Dashboard, which reads Tracking only
+      "Subject":subject,"Template":t?.["Name"]||"","Attachments":attachments.map(a=>a.name).join("\n"),
+      "Sent By":JSON.parse(localStorage.getItem("SMMC_USER")||"{}").email||"","CC":ccList,"BCC":bccList,"Resend Of":resendOf||"",
+      "Contact Role":r.role||""});
+    
+    let okSent = 0
+    if(isScheduled){
+      await gw({action:"createScheduledTrigger",draftId:batchKey,scheduledAt:new Date(schedTime).toISOString(),
+        subject,to:allTo.join(", "),cc:ccList,bcc:bccList,body:rawBody+sigHtml,key:campaignKey,
+        templateId:selectedTmplId||"",recipients:recipientPayloads,attachments:att,replyExpected,resendOf:resendOf||""},EMAIL_GATEWAY_URL);
+      await batchWrite(recipientPayloads.map(r=>({op:"append",domain:TRACKING_DOMAIN,sheet:"Tracking",rowData:trackRow(r,"Scheduled",{dateSent:new Date(schedTime).toISOString()})})));
+      showToast(`Scheduled for ${new Date(schedTime).toLocaleString()}.`,"success");
+    } else {
+      const res=await gw({action:"sendNow",batchKey,subject,cc:ccList,bcc:bccList,recipients:recipientPayloads,attachments:{driveIds:att.driveIds}},EMAIL_GATEWAY_URL);
+      if(!Array.isArray(res.results)) throw new Error("Email gateway returned no results (stale deployment?)");
+      
+      const by=Object.fromEntries(res.results.map(x=>[x.email,x]));
+      const okN=res.results.filter(x=>x.ok).length;
+      okSent = okN;
+      if(!okN) throw new Error("No emails were sent: "+(res.results[0]?.error||"unknown error"));
+      await batchWrite(recipientPayloads.map(r=>{ const x=by[r.email]||{};      // one request for all recipients
+        return {op:"append",domain:TRACKING_DOMAIN,sheet:"Tracking",rowData:trackRow(r,x.ok?"Sent":"Failed",{threadId:x.threadId,comments:x.ok?"":x.error})}; }));
+      await recordSentEmail(batchKey,campaignKey,subject,sig?rawBody:rawBody+sigHtml,allTo.join(", "),ccList,null,
+        {signatureId:sig?.["SignatureID"]||"",bcc:bccList,attachments:att.items,replyExpected,resendOf});
+      if(okN<res.results.length) showToast(`${res.results.length-okN} email(s) failed, see Tracking`,"error");
+    }
+    const draftDone = currentDraftId ? deleteRow(TRACKING_DOMAIN,"Drafts",currentDraftId).catch(e=>console.warn("Draft cleanup failed:",e)) : null;
+    currentDraftId=null;
+
+    if(!isScheduled) showToast(`Sent to ${okSent} recipient(s)`,"success");
+    // Dashboard rebuild and reloads run in the background; the send has already succeeded.
+    inBackground(Promise.all([gw({action:"refreshDashboard",batchKey,title:subject},EMAIL_GATEWAY_URL), draftDone])
+      .then(()=>Promise.all([loadTracking(),loadDashboard(),loadDrafts()])));
+    AuditLog.load();
+    setTimeout(()=>{ resetCompose(); closeCompose(true); },900);
+    s.className="status-msg"; s.textContent="";
+
+  }catch(e){
+    s.textContent="Error: "+e.message;s.className="status-msg visible error";
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML=`<i data-lucide="send"></i> Send Campaign`;
+    if(window.lucide)lucide.createIcons();
+  }
+}
+
+function resetCompose(){
+  selectedTmplId=null;
+  currentDraftId=null;
+  selectedMemberEmails.clear();
+  recipientsTo?.clear();recipientsCC?.clear();recipientsBCC?.clear();
+  
+  ["fltSearch","fltType","fltStatus","fltFin","fltClass","fltMissing"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  renderMembersList();
+
+  document.getElementById("composeTemplate").value="";
+  document.getElementById("subjectPrefix").value="";
+  document.getElementById("emailSubject").value="";
+  document.getElementById("scheduleType").value="now";
+  document.getElementById("sigSelect").value="";
+  document.getElementById("scheduleDateRow").style.display="none";
+  document.getElementById("sigPreviewWrap").style.display="none";
+  document.getElementById("sendStatus").textContent="";
+  document.getElementById("replyExpected").checked=true;
+  attachments=[]; renderAttachments();
+  resendOf=null; resendRecipients=null;
+  document.getElementById("resendBanner").style.display="none";
+  document.getElementById("resendAll").checked=false;
+  document.getElementById("composeTitle").textContent="Compose Email";
+  document.getElementById("attachDriveLink").value="";
+  document.getElementById("notesPicker").style.display="none";
+  composeSaved=true;
+  quillBody.root.innerHTML="";
+  
+  const pv = document.getElementById("emailPreview");
+  pv.style.display="none";
+  document.getElementById("togglePreviewBtn").innerHTML=`<i data-lucide="eye"></i> Update & Review Preview`;
+  if(window.lucide)lucide.createIcons();
+  updateRecipientCount();
+}
+
+/* ================================================================
+   COMPOSE MODAL: open / close, confirm dialog, attachments, notes, test send
+   ================================================================ */
+let attachments = [];      // {kind:"file",name,size,mimeType,data} | {kind:"drive",id,name,size} | {kind:"note",noteId,name,html,size}
+let composeSaved = true;   // false once anything is edited; closing then asks to discard
+const MAX_ATTACH = 20 * 1024 * 1024;
+
+function openCompose() {
+  document.getElementById("composeModal").classList.add("open");
+  const me = JSON.parse(localStorage.getItem("SMMC_USER") || "{}").email || "";
+  const t = document.getElementById("testEmail"); if (!t.value) t.value = me;
+  if (window.lucide) lucide.createIcons();
+}
+async function closeCompose(force) {
+  if (!force && !composeSaved && composeHasContent()) {
+    if (!(await askConfirm("Discard changes?", "<p style=\"font-size:13px;color:var(--foam-dim);\">This email has not been sent or saved as a draft.</p>", "Discard"))) return;
+    resetCompose();
+  }
+  document.getElementById("composeModal").classList.remove("open");
+}
+function composeHasContent() {
+  return !!(document.getElementById("emailSubject").value.trim() || quillBody.getText().trim() || attachments.length ||
+            selectedMemberEmails.size || recipientsTo.values.length || recipientsCC.values.length || recipientsBCC.values.length);
+}
+
+function askConfirm(title, html, yesLabel) {
+  return new Promise(resolve => {
+    const m = document.getElementById("confirmModal");
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmBody").innerHTML = html;
+    document.getElementById("confirmYes").textContent = yesLabel || "OK";
+    const done = v => { m.classList.remove("open"); resolve(v); };
+    document.getElementById("confirmYes").onclick = () => done(true);
+    document.getElementById("confirmNo").onclick = () => done(false);
+    m.onclick = e => { if (e.target === m) done(false); };
+    m.classList.add("open");
+  });
+}
+
+function parseDraftBody(v) {
+  try { const o = JSON.parse(v); if (o && typeof o === "object" && "html" in o) return o; } catch (_) {}
+  return { html: v || "", attachments: null, replyExpected: true };
+}
+
+/* ── Attachments ───────────────────────────────────────── */
+const fmtSize = b => !b ? "" : b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
+function renderAttachments() {
+  const icon = { file: "file", drive: "hard-drive", note: "notebook-pen" };
+  document.getElementById("attachList").innerHTML = attachments.map((a, i) => `<li>
+      <i data-lucide="${icon[a.kind]}"></i><span class="a-name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>
+      <span class="a-size">${fmtSize(a.size)}</span>
+      <button title="Remove" onclick="removeAttachment(${i})"><i data-lucide="x"></i></button></li>`).join("");
+  const total = attachments.reduce((t, a) => t + (a.size || 0), 0);
+  document.getElementById("attachMeterBar").style.width = Math.min(100, total / MAX_ATTACH * 100) + "%";
+  document.getElementById("attachMeter").classList.toggle("over", total > MAX_ATTACH);
+  document.getElementById("attachMeterText").textContent = attachments.length
+    ? `${attachments.length} attachment${attachments.length > 1 ? "s" : ""} · ${fmtSize(total) || "size checked on send"}` : "No attachments";
+  document.querySelectorAll("#notesList input[data-note]").forEach(cb => cb.checked = attachments.some(a => a.noteId === cb.dataset.note));
+  if (window.lucide) lucide.createIcons();
+}
+function removeAttachment(i) { attachments.splice(i, 1); composeSaved = false; renderAttachments(); }
+
+function addLocalFiles(files) {
+  [...files].forEach(f => {
+    const total = attachments.reduce((t, a) => t + (a.size || 0), 0);
+    if (total + f.size > MAX_ATTACH) { showToast(`${f.name} would take attachments over 20 MB`, "error"); return; }
+    const r = new FileReader();
+    r.onload = () => {
+      attachments.push({ kind: "file", name: f.name, size: f.size, mimeType: f.type || "application/octet-stream",
+                         data: String(r.result).split(",")[1] });
+      composeSaved = false; renderAttachments();
+    };
+    r.readAsDataURL(f);
+  });
+}
+async function addDriveFile() {
+  const inp = document.getElementById("attachDriveLink"), btn = document.getElementById("attachDriveBtn");
+  if (!inp.value.trim()) return;
+  btn.disabled = true;
+  try {
+    const { file } = await gw({ action: "resolveDriveFile", link: inp.value.trim() }, EMAIL_GATEWAY_URL);
+    if (attachments.some(a => a.id === file.id)) throw new Error("That file is already attached.");
+    attachments.push({ kind: "drive", id: file.id, name: file.name, size: file.size || 0 });
+    inp.value = ""; composeSaved = false; renderAttachments();
+  } catch (e) { showToast(e.message, "error"); }
+  finally { btn.disabled = false; }
+}
+
+/** What sendNow needs: uploads as base64, Drive files by ID, Notes as HTML (the gateway makes PDFs). */
+function attachSpec() {
+  return { files: attachments.filter(a => a.kind === "file").map(({ name, mimeType, data }) => ({ name, mimeType, data })),
+           driveIds: attachments.filter(a => a.kind === "drive").map(a => a.id),
+           notes: attachments.filter(a => a.kind === "note").map(a => ({ name: a.name, html: a.html })) };
+}
+/** Drafts and scheduled sends keep Drive IDs only: uploads and Notes are saved to Drive first. */
+async function stashAttachments() {
+  const spec = attachSpec();
+  if (spec.files.length || spec.notes.length) {
+    const r = await gw({ action: "stashAttachments", attachments: { files: spec.files, notes: spec.notes } }, EMAIL_GATEWAY_URL);
+    attachments = attachments.filter(a => a.kind === "drive").concat(r.files.map(f => ({ kind: "drive", id: f.id, name: f.name, size: f.size })));
+    renderAttachments();
+  }
+  const items = attachments.map(a => ({ id: a.id, name: a.name, size: a.size }));
+  return { driveIds: items.map(a => a.id), items };
+}
+
+/* ── Notes as attachments ──────────────────────────────── */
+let notesData = null;
+async function toggleNotesPicker() {
+  const p = document.getElementById("notesPicker");
+  const show = p.style.display === "none";
+  p.style.display = show ? "" : "none";
+  if (show && !notesData) {
+    try {
+      const [notes, actions] = await Promise.all([fetchSheet(DOMAIN.notes, "Notes"), fetchSheet(DOMAIN.notes, "Actions")]);
+      notesData = { notes: notes.filter(n => n.NoteID).sort((a, b) => new Date(b.Date) - new Date(a.Date)), actions };
+    } catch (e) {
+      document.getElementById("notesList").innerHTML = `<div class="list-empty">Couldn't load notes: ${escapeHtml(e.message)}</div>`;
+      return;
+    }
+  }
+  if (show) renderNotesList();
+}
+function renderNotesList() {
+  const q = document.getElementById("notesSearch").value.trim().toLowerCase();
+  const rows = notesData.notes.filter(n => !q || [n.Topic, n.SubTopic || n["Sub Topic"], fmtDate(n.Date), n.Note].join(" ").toLowerCase().includes(q));
+  document.getElementById("notesList").innerHTML = rows.length ? rows.slice(0, 100).map(n => `
+    <label class="note-item"><input type="checkbox" data-note="${escapeHtml(n.NoteID)}" ${attachments.some(a => a.noteId === n.NoteID) ? "checked" : ""}
+       onchange="toggleNote('${escapeHtml(n.NoteID)}', this.checked)">
+      <div><div style="color:var(--foam);font-weight:600;">${escapeHtml(n.Topic || "Untitled")}${(n.SubTopic || n["Sub Topic"]) ? " · " + escapeHtml(n.SubTopic || n["Sub Topic"]) : ""}</div>
+      <div class="n-meta">${fmtDate(n.Date)} · ${escapeHtml(String(n.Note || "").slice(0, 90))}</div></div></label>`).join("")
+    : `<div class="list-empty">No notes match.</div>`;
+}
+function toggleNote(id, on) {
+  if (!on) { attachments = attachments.filter(a => a.noteId !== id); composeSaved = false; return renderAttachments(); }
+  const n = notesData.notes.find(x => x.NoteID === id); if (!n) return;
+  const acts = notesData.actions.filter(a => a.NoteID === id);
+  const html = noteHtml(n, acts);
+  const name = `Note - ${n.Topic || "Untitled"} - ${fmtDate(n.Date)}`;
+  attachments.push({ kind: "note", noteId: id, name: name + ".pdf", html, size: 0 });
+  composeSaved = false; renderAttachments();
+}
+function noteHtml(n, acts) {
+  const e = v => escapeHtml(String(v == null ? "" : v));
+  const row = (k, v) => v ? `<tr><th style="text-align:left;padding:6px 10px;background:#eef6f4;width:120px;vertical-align:top;">${k}</th><td style="padding:6px 10px;white-space:pre-wrap;">${e(v)}</td></tr>` : "";
+  return `<html><body style="font-family:Arial,sans-serif;font-size:12px;color:#16303F;">
+    <h2 style="margin:0 0 4px;">${e(n.Topic || "Note")}</h2>
+    <div style="color:#5F7788;margin-bottom:12px;">${e(n.SubTopic || n["Sub Topic"])} ${e(fmtDate(n.Date))}</div>
+    <table style="border-collapse:collapse;width:100%;border:1px solid #d8e5ed;">
+      ${row("Note", n.Note)}${row("Attachments", n.Attachments)}${row("Copy in", n.CopyIn)}
+    </table>
+    ${acts.length ? `<h3 style="margin:18px 0 6px;">Actions</h3>
+    <table style="border-collapse:collapse;width:100%;border:1px solid #d8e5ed;">
+      <tr style="background:#eef6f4;"><th style="padding:6px;text-align:left;">Action</th><th style="padding:6px;text-align:left;">By</th><th style="padding:6px;text-align:left;">Due</th><th style="padding:6px;text-align:left;">Status</th></tr>
+      ${acts.map(a => `<tr><td style="padding:6px;border-top:1px solid #d8e5ed;">${e(a.Action)}</td><td style="padding:6px;border-top:1px solid #d8e5ed;">${e(a["By Member"])}</td>
+        <td style="padding:6px;border-top:1px solid #d8e5ed;">${e(fmtDate(a["By Date"]))}</td><td style="padding:6px;border-top:1px solid #d8e5ed;">${e(a.Status)}</td></tr>`).join("")}
+    </table>` : ""}
+  </body></html>`;
+}
+
+/* ── Resend (Tracking row → Compose in Resend mode) ────── */
+let resendOf = null;           // original Batch Key; written to Tracking and Sent as "Resend Of"
+let resendRecipients = null;   // { one: [email], all: [emails] }
+
+async function openResend(r) {
+  const batch = r["Batch Key"];
+  const sent = (await eFetch("Sent")).find(x => x["Sent ID"] === batch);
+  if (!sent) throw new Error("No Sent record for this batch, so the original message can't be loaded.");
+  resetCompose();
+
+  let subj = String(sent["Subject"] || "");
+  const pSel = document.getElementById("subjectPrefix");
+  const hit = [...pSel.options].find(o => o.value && subj.startsWith(o.value + " "));
+  if (hit) { pSel.value = hit.value; subj = subj.slice(hit.value.length + 1); }
+  document.getElementById("emailSubject").value = subj;
+
+  selectedTmplId = sent["Template ID"] || null;
+  document.getElementById("composeTemplate").value = selectedTmplId || "";
+  quillBody.root.innerHTML = sent["Body"] || "";                 // older rows include the signature in the body
+  document.getElementById("sigSelect").value = sent["Signature ID"] || "";
+  updateSigPreview();
+  const rx = sent["Reply Expected"] || r["Reply Expected"];
+  document.getElementById("replyExpected").checked = String(rx || "").toLowerCase() === "yes";
+  let items = []; try { items = JSON.parse(sent["Attachments"] || "[]"); } catch (_) {}
+  attachments = items.filter(f => f.id).map(f => ({ kind: "drive", id: f.id, name: f.name, size: f.size || 0 }));
+  renderAttachments();
+  String(sent["CC"]  || "").split(",").map(e => e.trim()).filter(Boolean).forEach(e => recipientsCC.addValue({ email: e, name: "" }));
+  String(sent["BCC"] || "").split(",").map(e => e.trim()).filter(Boolean).forEach(e => recipientsBCC.addValue({ email: e, name: "" }));
+
+  const all = [...new Set(trackRows.filter(t => t["Batch Key"] === batch).map(t => String(t["Recipient Email"] || "").trim()).filter(Boolean))];
+  resendRecipients = { one: [r["Recipient Email"]].filter(Boolean), all };
+  setComposeRecipients(resendRecipients.one);
+  showResendBanner(batch, all.length, sent["Subject"]);
+  if (items.length && attachments.length < items.length) showToast("Some original attachments could not be restored", "error");
+  openCompose();
+  composeSaved = true;
+}
+function showResendBanner(batch, allN, subject) {
+  resendOf = batch;
+  document.getElementById("composeTitle").textContent = "Resend Email";
+  document.getElementById("resendOfLabel").textContent = subject || batch;
+  document.getElementById("resendAllWrap").style.display = allN ? "" : "none";
+  document.getElementById("resendAllN").textContent = allN || 0;
+  document.getElementById("resendBanner").style.display = "flex";
+}
+function setComposeRecipients(emails) {
+  selectedMemberEmails.clear(); recipientsTo.clear();
+  const known = new Set(members.map(m => getMemberEmail(m).toLowerCase()).filter(Boolean));
+  emails.forEach(e => known.has(e.toLowerCase()) ? selectedMemberEmails.add(e.toLowerCase()) : recipientsTo.addValue({ email: e, name: "" }));
+  renderMembersList(); updateRecipientCount();
+}
+
+/* ── Test send ─────────────────────────────────────────── */
+async function sendTest() {
+  const to = document.getElementById("testEmail").value.trim();
+  const btn = document.getElementById("testSendBtn");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return showToast("Enter a valid test address", "error");
+  const prefix = document.getElementById("subjectPrefix").value;
+  const subject = (prefix + " " + document.getElementById("emailSubject").value).trim();
+  if (!subject) return showToast("Please provide a subject", "error");
+  const sig = signatures.find(x => x["SignatureID"] === document.getElementById("sigSelect").value);
+  const sigHtml = sig?.["Body"] ? `<br><hr style="border:none;border-top:1px solid #ddd;margin:16px 0;">${sig["Body"]}` : "";
+  const first = [...selectedMemberEmails][0];
+  const member = first && members.find(m => getMemberEmail(m).toLowerCase() === first);
+  btn.disabled = true;
+  try {
+    const res = await gw({ action: "sendNow", test: true, batchKey: "TEST", subject, attachments: attachSpec(),
+      recipients: [{ email: to, name: to, key: "TEST-" + uid(), resolvedBody: resolveVariables(quillBody.root.innerHTML, member) + sigHtml }] }, EMAIL_GATEWAY_URL);
+    const r = res.results?.[0];
+    if (!r?.ok) throw new Error(r?.error || "Test was not sent");
+    showToast("Test sent to " + to, "success");
+  } catch (e) { showToast("Test failed: " + e.message, "error"); }
+  finally { btn.disabled = false; }
+}
+
+/* ── Analytics Dashboard ───────────────────────────────── */
+function openAnalytics() {
+  document.getElementById("analyticsFrame").src = "dashboardModal.html";
+  document.getElementById("analyticsModal").classList.add("open");
+}
+function closeAnalytics() {
+  document.getElementById("analyticsModal").classList.remove("open");
+  document.getElementById("analyticsFrame").src = "about:blank";
+  inBackground(Promise.all([loadDashboard(), loadTracking()]));
+}
+
+/* ================================================================
+   EVENT WIRING
+   ================================================================ */
+// Tracking
+document.getElementById("refreshDashBtn").addEventListener("click",async()=>{
+  const btn=document.getElementById("refreshDashBtn");
+  btn.disabled=true;
+  btn.innerHTML=`<span class="spinner"></span>`;
+
+  await Promise.all([loadDashboard(),loadTracking()]);
+  
+  btn.disabled=false;
+  btn.textContent="Refresh";
+});
+document.getElementById("refreshTrackBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("refreshTrackBtn");
+  btn.disabled = true; 
+  btn.innerHTML = `<span class="spinner"></span>`;
+  
+  // Reset the batch filter to display all tracking records again
+  document.getElementById("filterBatch").value = "";
+  
+  await loadTracking();
+  
+  btn.disabled = false; 
+  btn.textContent = "Refresh";
+});
+document.getElementById("trackSearch").addEventListener("input",renderTracking);
+document.getElementById("filterStatus").addEventListener("change",renderTracking);
+document.getElementById("filterBatch").addEventListener("change",renderTracking);
+document.getElementById("filterReminder").addEventListener("change",renderTracking);
+
+// Record modal
+document.getElementById("recordModalClose").addEventListener("click",closeRecordModal);
+document.getElementById("recordModalCancel").addEventListener("click",closeRecordModal);
+document.getElementById("recordModalSave").addEventListener("click",saveRecord);
+document.getElementById("recordModal").addEventListener("click",e=>{if(e.target===e.currentTarget)closeRecordModal();});
+
+// Template & Signature modals
+document.getElementById("newTemplateBtn").addEventListener("click",()=>openTmplModal(null));
+document.getElementById("tmplModalClose").addEventListener("click",closeTmplModal);
+document.getElementById("tmplModalCancel").addEventListener("click",closeTmplModal);
+document.getElementById("tmplSaveBtn").addEventListener("click",saveTmpl);
+document.getElementById("tmplDeleteBtn").addEventListener("click",deleteTmpl);
+document.getElementById("tmplModal").addEventListener("click",e=>{if(e.target===e.currentTarget)closeTmplModal();});
+
+document.getElementById("newSigBtn").addEventListener("click",()=>openSigModal(null));
+document.getElementById("sigModalClose").addEventListener("click",closeSigModal);
+document.getElementById("sigModalCancel").addEventListener("click",closeSigModal);
+document.getElementById("sigSaveBtn").addEventListener("click",saveSig);
+document.getElementById("sigDeleteBtn").addEventListener("click",deleteSig);
+document.getElementById("sigModal").addEventListener("click",e=>{if(e.target===e.currentTarget)closeSigModal();});
+
+// Compose Controls
+document.getElementById("composeTemplate").addEventListener("change", (e)=>{
+  const id = e.target.value;
+  selectedTmplId = id;
+  if(id) applyTemplateToCompose(id);
+  else resetCompose();
+});
+document.getElementById("scheduleType").addEventListener("change",()=>{document.getElementById("scheduleDateRow").style.display=document.getElementById("scheduleType").value==="scheduled"?"":"none";});
+document.getElementById("sigSelect").addEventListener("change",updateSigPreview);
+
+document.getElementById("togglePreviewBtn").addEventListener("click", () => {
+  const pv = document.getElementById("emailPreview");
+  if(pv.style.display === "none") {
+    buildPreview();
+    pv.style.display = "block";
+    document.getElementById("togglePreviewBtn").innerHTML = `<i data-lucide="eye-off"></i> Hide Preview`;
+  } else {
+    pv.style.display = "none";
+    document.getElementById("togglePreviewBtn").innerHTML = `<i data-lucide="eye"></i> Update & Review Preview`;
+  }
+  if(window.lucide)lucide.createIcons();
+});
+document.getElementById("sendEmailBtn").addEventListener("click",sendEmail);
+document.getElementById("saveDraftBtn").addEventListener("click",saveDraft);
+document.getElementById("resetComposeBtn").addEventListener("click",resetCompose);
+document.getElementById("refreshDraftsBtn").addEventListener("click", loadDrafts);
+
+// Compose modal
+document.getElementById("openComposeBtn").addEventListener("click", openCompose);
+document.getElementById("composeClose").addEventListener("click", () => closeCompose(false));
+document.getElementById("composeModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeCompose(false); });
+document.getElementById("composeModal").addEventListener("input", () => { composeSaved = false; });
+document.getElementById("composeModal").addEventListener("change", () => { composeSaved = false; });
+document.getElementById("testSendBtn").addEventListener("click", sendTest);
+document.getElementById("resendAll").addEventListener("change", e => {
+  if (resendRecipients) setComposeRecipients(e.target.checked ? resendRecipients.all : resendRecipients.one);
+});
+document.getElementById("attachFileBtn").addEventListener("click", () => document.getElementById("attachFilePicker").click());
+document.getElementById("attachFilePicker").addEventListener("change", e => { addLocalFiles(e.target.files); e.target.value = ""; });
+document.getElementById("attachDriveBtn").addEventListener("click", addDriveFile);
+document.getElementById("attachDriveLink").addEventListener("keydown", e => { if (e.key === "Enter") addDriveFile(); });
+document.getElementById("attachNotesBtn").addEventListener("click", toggleNotesPicker);
+document.getElementById("notesSearch").addEventListener("input", renderNotesList);
+const drop = document.getElementById("attachCard");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); document.getElementById("attachDrop").classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); document.getElementById("attachDrop").classList.remove("over"); }));
+drop.addEventListener("drop", e => addLocalFiles(e.dataTransfer.files));
+
+// Analytics modal
+document.getElementById("openAnalyticsBtn").addEventListener("click", openAnalytics);
+document.getElementById("analyticsModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeAnalytics(); });
+
+// Initialization
+initQuills();
+initEmoji();
+recipientsTo  = setupChipInput("toInput","toChips","toAC", updateRecipientCount);
+recipientsCC  = setupChipInput("ccInput","ccChips","ccAC");
+recipientsBCC = setupChipInput("bccInput","bccChips","bccAC");
+
+Promise.all([loadDashboard(),loadTracking(),loadTemplates(),loadSignatures(),loadMembers(),loadDrafts()])
+.then(()=>{loadVarFields();if(window.lucide)lucide.createIcons();});
+
+</script>
+<script>
+    Promise.all([
+    fetch('nav.html').then(r=>r.text()),
+    fetch('auditLog.html').then(r=>r.text()),
+    ]).then(([navHtml,auditHtml])=>{
+    document.getElementById('nav-placeholder').innerHTML=navHtml;
+    document.getElementById('auditLog-placeholder').innerHTML=auditHtml;
+    AuditLog.init();Nav.init();
+    if(window.lucide)lucide.createIcons();
+    });
+</script>
+</body>
+</html>

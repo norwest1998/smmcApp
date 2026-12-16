@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="smmc-domain" content="notes">
+<title>Notes — Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+/* =========================================================
+    NOTES PAGE STYLES — matches admin.html conventions
+    ========================================================= */
+.notes-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin: 36px auto 20px; flex-wrap: wrap;
+}
+
+/* Stats board */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+.stat-card {
+    padding: 20px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.stat-card .stat-val {
+    font-family: var(--font-display);
+    font-size: 32px;
+    color: var(--foam);
+    line-height: 1;
+}
+.stat-card .stat-val.warn { color: #ffb347; }
+.stat-card .stat-val.accent { color: var(--signal); }
+.stat-card .stat-label {
+    font-family: var(--font-data);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--foam-dim);
+    text-transform: uppercase;
+}
+.stat-card .stat-sub { font-size: 11px; color: var(--foam-dim); }
+
+/* Toolbar */
+.notes-toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center; margin-bottom: 16px;
+}
+.notes-toolbar .search-wrap { flex: 1; min-width: 220px; margin-bottom: 0; }
+
+/* Glass select — matches theme, readable text */
+.glass-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255,255,255,0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a0b8c8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--foam);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 12px;
+    padding: 5px 30px 5px 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    min-width: 120px;
+}
+.glass-select:hover  { background-color: rgba(255,255,255,0.12); border-color: var(--foam-dim); }
+.glass-select:focus  { outline: none; border-color: var(--foam); }
+.glass-select option { background: #0f2535; color: var(--foam); }
+
+/* Table */
+.notes-table-wrap { max-height: 480px; overflow: auto; border-radius: 10px; border: 1px solid var(--glass-border); }
+table.notes-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.notes-table th {
+    position: sticky; top: 0; background: var(--ocean-mid);
+    text-align: left; padding: 8px 10px;
+    font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--foam-dim); border-bottom: 1px solid var(--glass-border);
+}
+
+.notes-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.notes-table th.sortable:hover { color: var(--foam); }
+.sort-ind { display: inline-block; width: 10px; margin-left: 4px; opacity: .35; font-size: 9px; }
+.notes-table th.sorted .sort-ind { opacity: 1; color: var(--foam); }
+.icon-btn { background: none; border: none; cursor: pointer; padding: 4px; color: var(--foam-dim);
+    display: inline-flex; align-items: center; border-radius: 6px; transition: color .15s, background .15s; flex-shrink: 0; }
+.icon-btn:hover { color: var(--foam); background: rgba(255,255,255,0.08); }
+.icon-btn.complete:hover { color: var(--glow); }
+.action-item.is-done .act-action { text-decoration: line-through; opacity: .6; }
+.action-state { font-size:10px; color:var(--foam-dim); padding:0 4px; border-radius:4px; background:rgba(255,255,255,0.06); }
+.type-cell { width: 34px; padding-right: 0 !important; }
+.type-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--foam-dim); }
+.type-icon.notice { color: var(--glow); }
+.type-icon.fault  { color: #ffb347; }
+.notes-table td {
+    padding: 8px 10px; border-bottom: 1px solid var(--glass-border);
+    color: var(--foam); vertical-align: top;
+}
+.notes-table tr:last-child td { border-bottom: none; }
+.notes-table tr.clickable { cursor: pointer; }
+.notes-table tr.clickable:hover td { background: rgba(255,255,255,0.04); }
+
+/* Action badges in table */
+.action-dot {
+    display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; margin-right: 4px;
+}
+.action-dot.due    { background: #ff6b6b; }
+.action-dot.soon   { background: #ffb347; }
+.action-dot.ok     { background: var(--glow); }
+
+/* Modal overlay */
+.modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65); z-index: 1000;
+    align-items: center; justify-content: center;
+    padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+    background: var(--ocean-mid);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    width: 100%; max-width: 800px;
+    max-height: 90vh; overflow-y: auto;
+    padding: 28px;
+    display: flex; flex-direction: column; gap: 20px;
+}
+.modal-header {
+    display: flex; align-items: center;
+    justify-content: space-between; gap: 12px;
+}
+.modal-header h3 { font-size: 18px; color: var(--foam); }
+.modal-close {
+    background: none; border: none; color: var(--foam-dim);
+    cursor: pointer; padding: 4px; line-height: 1;
+    font-size: 20px; transition: color 0.15s;
+}
+.modal-close:hover { color: var(--foam); }
+
+/* Form layout */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+.form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+.form-row.full   { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label {
+    font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--foam-dim);
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--foam);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 13px;
+    padding: 8px 12px;
+    width: 100%;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--foam);
+}
+.form-group select option { background: var(--ocean-mid); }
+.form-group textarea { resize: vertical; min-height: 90px; }
+
+/* Action list sub-section */
+.action-list-section {
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+}
+.action-list-section h4 {
+    font-size: 12px; color: var(--foam-dim);
+    font-family: var(--font-data); letter-spacing: 0.05em;
+    text-transform: uppercase; margin: 0;
+}
+.action-item {
+    display: grid;
+    grid-template-columns: 1fr 140px 1fr 28px;
+    gap: 8px; align-items: center;
+}
+.action-remove {
+    background: none; border: none; color: #ff6b6b;
+    cursor: pointer; padding: 4px; font-size: 16px; line-height: 1;
+}
+.action-remove:hover { opacity: 0.7; }
+
+/* Copy-in emails */
+.copyin-wrap { display: flex; gap: 8px; flex-wrap: wrap; }
+.copyin-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--glass-border);
+    border-radius: 6px; padding: 3px 8px; font-size: 12px; color: var(--foam);
+}
+.copyin-tag button {
+    background: none; border: none; color: var(--foam-dim);
+    cursor: pointer; padding: 0; font-size: 13px; line-height: 1;
+}
+.copyin-tag button:hover { color: #ff6b6b; }
+
+/* Attachments */
+.attach-list { display: flex; flex-direction: column; gap: 6px; }
+.attach-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--foam);
+}
+.attach-item a { color: var(--glow); text-decoration: none; }
+.attach-item a:hover { text-decoration: underline; }
+
+/* Topic mgmt */
+.topic-mgmt {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.topic-mgmt input { flex: 1; min-width: 140px; }
+
+/* Modal footer */
+.modal-footer {
+    display: flex; justify-content: flex-end;
+    gap: 10px; flex-wrap: wrap; padding-top: 4px;
+}
+
+/* Status message inside modal */
+.modal-status { font-size: 12px; display: none; }
+.modal-status.visible { display: block; }
+.modal-status.success { color: var(--glow); }
+.modal-status.error   { color: #ff6b6b; }
+
+/* View-only mode */
+.view-field {
+    font-size: 13px; color: var(--foam); line-height: 1.5;
+    padding: 8px 0; border-bottom: 1px solid var(--glass-border);
+}
+.view-field:last-child { border-bottom: none; }
+.view-label {
+    font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--foam-dim); margin-bottom: 3px;
+}
+/* Spinner CSS */
+.spinner {
+display: inline-block;
+width: 18px; height: 18px;
+border: 2px solid rgba(255,255,255,0.15);
+border-top-color: var(--foam);
+border-radius: 50%;
+animation: spin 0.7s linear infinite;
+vertical-align: middle;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.spinner-row td {
+    text-align: center;
+    color: var(--foam-dim);
+    font-size: 12px;
+    padding: 24px;
+}
+/* Google Drive picker */
+.attach-picker-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.attach-picker-row input { flex: 1; min-width: 200px; }
+.drive-browse-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.07); border: 1px solid var(--glass-border);
+    border-radius: 8px; color: var(--foam); font-size: 12px;
+    padding: 7px 12px; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s;
+}
+.drive-browse-btn:hover { background: rgba(255,255,255,0.13); }
+
+/* Drive search modal */
+.drive-modal {
+    background: var(--ocean-mid);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    width: 100%; max-width: 560px;
+    max-height: 80vh; overflow-y: auto;
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 14px;
+}
+.drive-result-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s;
+}
+.drive-result-item:hover { background: rgba(255,255,255,0.06); border-color: var(--glass-border); }
+.drive-result-item .dr-icon { font-size: 20px; flex-shrink: 0; }
+.drive-result-item .dr-name { font-size: 13px; color: var(--foam); flex: 1; word-break: break-word; }
+.drive-result-item .dr-meta { font-size: 10px; color: var(--foam-dim); }
+
+/* Action pills */
+.action-list-section {
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+}
+.action-list-section h4 {
+    font-size: 12px; color: var(--foam-dim);
+    font-family: var(--font-data); letter-spacing: 0.05em;
+    text-transform: uppercase; margin: 0;
+}
+.action-item {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 5px 10px 5px 14px;
+}
+.action-item input,
+.action-item select {
+    background: transparent; border: none; outline: none;
+    color: var(--foam);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 12.5px; padding: 2px 4px; min-width: 80px;
+}
+.action-item input::placeholder { color: var(--foam-dim); }
+.action-item select option { background: #0f2535; color: var(--foam); }
+.action-pill-sep { color: var(--glass-border); font-size: 14px; user-select: none; flex-shrink: 0; }
+.act-bydate   { width: 130px; flex-shrink: 0; color-scheme: dark; }
+.act-action   { flex: 1; min-width: 120px; }
+.act-bymember {
+    min-width: 140px;
+    background: rgba(255,255,255,0.08) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 6px !important;
+    padding: 2px 8px !important;
+    cursor: pointer;
+}
+.action-remove {
+    background: none; border: none; color: var(--foam-dim);
+    cursor: pointer; padding: 2px 6px; font-size: 15px; line-height: 1;
+    margin-left: auto; flex-shrink: 0; border-radius: 50%;
+    transition: color 0.15s;
+}
+.action-remove:hover { color: #ff6b6b; }
+
+/* ── Action Items section ── */
+.actions-toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center; margin-bottom: 16px;
+}
+.actions-toolbar .search-wrap { flex: 1; min-width: 220px; margin-bottom: 0; }
+
+.actions-table-wrap { max-height: 420px; overflow: auto; border-radius: 10px; border: 1px solid var(--glass-border); }
+table.actions-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.actions-table th {
+    position: sticky; top: 0; background: var(--ocean-mid);
+    text-align: left; padding: 8px 10px;
+    font-family: var(--font-data); font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--foam-dim); border-bottom: 1px solid var(--glass-border);
+}
+.actions-table td {
+    padding: 8px 10px; border-bottom: 1px solid var(--glass-border);
+    color: var(--foam); vertical-align: middle;
+}
+.actions-table tr:last-child td { border-bottom: none; }
+.actions-table tr.clickable { cursor: pointer; }
+.actions-table tr.clickable:hover td { background: rgba(255,255,255,0.04); }
+
+/* Action edit modal status badge colours */
+.amodal-status { font-size: 12px; display: none; }
+.amodal-status.visible { display: block; }
+.amodal-status.success { color: var(--glow); }
+.amodal-status.error   { color: #ff6b6b; }
+
+</style>
+</head>
+<body>
+<!-- Shared Navigation Header -->
+<div id="nav-placeholder"></div>
+<main class="container">
+
+    <div class="admin-header">
+        <div class="admin-title-group">
+            <h1>Notes Management Console</h1>
+        </div>
+        <a href="admin.html" class="btn btn-ghost" style="flex-shrink:0;">Back to Dashboard</a>
+    </div>
+
+    <!-- Stats board -->
+    <section class="stats-grid" id="statsGrid">
+        <div class="glass stat-card"><div class="stat-val" id="stat-total">—</div><div class="stat-label">Total Notes</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-topics">—</div><div class="stat-label">Topics</div></div>
+        <div class="glass stat-card"><div class="stat-val warn" id="stat-actions">—</div><div class="stat-label">Open Actions</div></div>
+        <div class="glass stat-card"><div class="stat-val accent" id="stat-overdue">—</div><div class="stat-label">Overdue Actions</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-this-month">—</div><div class="stat-label">This Month</div></div>
+        <div class="glass stat-card"><div class="stat-val" id="stat-attachments">—</div><div class="stat-label">Attachments</div></div>
+    </section>
+
+    <!-- Notes table -->
+    <div class="section-head">
+        <h2>All Notes</h2>
+        <p>Click a row to view or edit. Use the button to add a new note.</p>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Notes</h3></div>
+        </div>
+        <div class="tab-content active">
+            <div class="notes-toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search" size="8"></i>
+                    <input class="search-input" id="notesSearch" placeholder='Search action, sheet, record…'>
+                </div>
+                <select class="glass-select" id="filterType">
+                    <option value="">All Types</option>
+                    <option value="Note">Note</option>
+                    <option value="Notice">Notice</option>
+                    <option value="Fault Log">Fault Log</option>
+                </select>
+                <select class="glass-select" id="filterTopic">
+                    <option value="">All Topics</option>
+                </select>
+                <select class="glass-select" id="filterAction">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="complete">Complete</option>
+                </select>
+                <button class="btn btn-ghost" id="refreshBtn" style="padding:5px 12px;font-size:11px;">Refresh</button>
+                <button class="btn btn-primary" id="newNoteBtn" style="padding:5px 14px;font-size:12px;">+ New Note</button>
+            </div>
+            <div class="notes-table-wrap">
+                <table class="notes-table">
+                    <thead>
+                        <tr>
+                            <th style="width:34px;"></th>
+                            <th class="sortable" data-sort="date">Date<span class="sort-ind"></span></th>
+                            <th class="sortable" data-sort="topic">Topic<span class="sort-ind"></span></th>
+                            <th class="sortable" data-sort="subtopic">Sub Topic<span class="sort-ind"></span></th>
+                            <th>Note Preview</th>
+                            <th class="sortable" data-sort="actions">Actions<span class="sort-ind"></span></th>
+                            <th class="sortable" data-sort="attachments">Attachments<span class="sort-ind"></span></th>
+                            <th>Status</th>
+                            <th>Export</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notesBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="notesEmpty" style="display:none;">No notes found.</div>
+        </div>
+    </div>
+
+    <!-- ===================== NOTE MODAL ===================== -->
+    <div class="modal-overlay" id="noteModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">New Note</h3>
+                <button class="modal-close" id="modalClose" title="Close">✕</button>
+            </div>
+
+            <!-- Date + Topic + Sub Topic -->
+            <div class="form-row triple">
+                <div class="form-group">
+                    <label>Created</label>
+                    <input type="date" id="fDate" readonly tabindex="-1" style="opacity:.7;cursor:default;">
+                </div>
+                <div class="form-group">
+                    <label>Topic *</label>
+                    <div class="topic-mgmt">
+                        <select id="fTopic">
+                            <option value="">— Select Topic —</option>
+                        </select>
+                        <button class="btn btn-ghost" id="addTopicBtn" style="padding:5px 10px;font-size:11px;white-space:nowrap;" title="Add new topic">+ Topic</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Sub Topic</label>
+                    <input type="text" id="fSubTopic" placeholder="Optional">
+                </div>
+            </div>  
+            <div class="form-row triple">
+                <div class="form-group"><label>Type</label><select id="fType"><option>Note</option><option>Notice</option><option>Fault Log</option></select></div>
+                <div class="form-group"><label>Publish Date</label><input type="date" id="fPubDate"></div>
+                <div class="form-group"><label>Publish Days</label><input type="number" min="1" id="fPubDays" placeholder="blank = no expiry"></div>
+            </div>
+            <div class="form-row full">
+                <div class="form-group"><label>Links (Label|https://url, one per line)</label>
+                    <textarea id="fLinks" style="min-height:50px;"></textarea>
+                </div>
+            </div>
+
+            <!-- Note body -->
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Note *</label>
+                    <textarea id="fNote" placeholder="Enter note content…" style="min-height:120px;"></textarea>
+                </div>
+            </div>
+
+            <!-- Attachments -->
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Attachments — Google Drive</label>
+                    <div class="attach-picker-row">
+                        <input type="text" id="fAttachments" placeholder="Paste Drive link or use Browse…">
+                        <button type="button" class="drive-browse-btn" id="driveBrowseBtn">
+                            <i class="nav-icon" data-lucide="folder" size="8" color="var(--folder)"></i> Browse Drive
+                        </button>
+                    </div>
+                    <div class="attach-list" id="attachPreview"></div>
+                </div>
+            </div>
+
+            <!-- Action List -->
+            <div class="action-list-section">
+                <h4>Action List</h4>
+                <div id="actionItems"></div>
+                <button class="btn btn-ghost" id="addActionBtn" style="padding:5px 12px;font-size:11px;width:fit-content;">+ Add Action</button>
+            </div>
+
+            <!-- Copy-in members -->
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Copy In (email addresses)</label>
+                    <div style="display:flex;gap:8px;">
+                        <input type="email" id="fCopyInInput" placeholder="member@example.com" style="flex:1;">
+                        <button class="btn btn-ghost" id="addCopyInBtn" style="padding:5px 12px;font-size:11px;white-space:nowrap;">Add</button>
+                    </div>
+                    <div class="copyin-wrap" id="copyInTags"></div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer">
+                <span class="modal-status" id="modalStatus"></span>
+                <button class="btn btn-ghost" id="modalCancel">Cancel</button>
+                <button class="btn btn-ghost" id="modalDelete" style="color:#ff6b6b; display:none;">Delete</button>
+                <button class="btn btn-ghost" id="modalComplete" style="display:none;">Mark Complete</button>
+                <button class="btn btn-primary" id="modalSave">Save Note</button>
+                <button class="btn btn-ghost" id="exportSheetBtn" title="Save to Google Sheet" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="file-input" size="14"></i> Export</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== ADD TOPIC MODAL ===================== -->
+    <div class="modal-overlay" id="topicModal">
+        <div class="modal" style="max-width:420px;">
+            <div class="modal-header">
+                <h3>Manage Topics</h3>
+                <button class="modal-close" id="topicModalClose">✕</button>
+            </div>
+            <div class="form-group">
+                <label>New Topic Name</label>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="newTopicInput" placeholder="e.g. Finance, Events…" style="flex:1;">
+                    <button class="btn btn-primary" id="saveTopicBtn" style="padding:6px 14px;font-size:12px;">Add</button>
+                </div>
+            </div>
+            <div id="topicList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;"></div>
+            <div class="modal-footer">
+                <span class="modal-status" id="topicStatus"></span>
+                <button class="btn btn-ghost" id="topicModalCancel">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== DRIVE PICKER MODAL ===================== -->
+    <div class="modal-overlay" id="driveModal">
+        <div class="drive-modal">
+            <div class="modal-header">
+                <h3>Browse Google Drive</h3>
+                <button class="modal-close" id="driveModalClose">✕</button>
+            </div>
+            <div class="form-group">
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="driveSearchInput" placeholder="Search files…" style="flex:1;">
+                    <button class="btn btn-primary" id="driveSearchBtn" style="padding:6px 14px;font-size:12px;">Search</button>
+                </div>
+            </div>
+            <div id="driveResults" style="display:flex;flex-direction:column;gap:4px;min-height:80px;"></div>
+            <div class="modal-footer">
+                <span class="modal-status" id="driveStatus"></span>
+                <button class="btn btn-ghost" id="driveModalCancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== ACTION ITEMS TABLE ===================== -->
+    <div class="section-head" id="action-items">
+        <h2>All Action Items</h2>
+        <p>All actions across every note. Click a row to edit status, due date or assignment.</p>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title-left"><span class="dot"></span><h3>Actions</h3></div> 
+        </div>
+        <div class="tab-content active">
+            <div class="actions-toolbar">
+                <div class="search-wrap">
+                    <i class="nav-icon" data-lucide="search"></i>
+                    <input class="search-input" id="actionsSearch" placeholder="Search action, member, note…">
+                </div>
+                <select class="glass-select" id="filterActionStatus">
+                    <option value="">All Statuses</option>
+                    <option value="overdue">Overdue Actions</option>
+                    <option value="open">Open Actions</option>
+                    <option value="none">No Actions</option>
+                </select>
+                <select class="glass-select" id="filterActionMember">
+                    <option value="">All Members</option>
+                </select>
+            </div>
+            <div class="actions-table-wrap">
+                <table class="actions-table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Action</th>
+                            <th>Assigned To</th>
+                            <th>Due Date</th>
+                            <th>Note Topic</th>
+                            <th>Note Date</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="actionsBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="actionsEmpty" style="display:none;">No actions found.</div>
+        </div>
+    </div>
+
+    <!-- ===================== ACTION EDIT MODAL ===================== -->
+    <div class="modal-overlay" id="actionEditModal">
+        <div class="modal" style="max-width:560px;">
+            <div class="modal-header">
+                <h3 id="actionModalTitle">Edit Action</h3>
+                <button class="modal-close" id="actionModalClose" title="Close">✕</button>
+            </div>
+
+            <!-- Read-only context -->
+            <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;">
+                <div class="view-label">From Note</div>
+                <div class="view-field" id="aModalNoteContext" style="border:none;padding:0;font-size:13px;color:var(--foam);"></div>
+            </div>
+
+            <!-- Editable fields -->
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Action *</label>
+                    <textarea id="aModalAction" placeholder="Describe the action…" style="min-height:80px;"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Comment</label>
+                    <textarea id="aModalComment" placeholder="Add a comment or progress update…" style="min-height:60px;"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Due Date</label>
+                    <input type="date" id="aModalByDate">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="aModalStatus">
+                        <option value="Open">Open</option>
+                        <option value="Done">Done</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Assigned To</label>
+                    <select id="aModalByMember">
+                        <option value="">— Assign —</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <span class="amodal-status" id="aModalStatusMsg"></span>
+                <button class="btn btn-ghost" id="actionModalCancel">Cancel</button>
+                <button class="btn btn-ghost" id="actionModalComplete">Mark Complete</button>
+                <button class="btn btn-primary" id="actionModalSave">Save Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== COMPLETE NOTE CONFIRM ===================== -->
+    <div class="modal-overlay" id="completeNoteModal">
+        <div class="modal" style="max-width:420px;">
+            <div class="modal-header"><h3>Complete this note?</h3></div>
+            <p style="color:var(--foam);font-size:13px;margin:0;">All actions on this note are now complete. Mark the note as complete as well?</p>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" id="completeNoteCancel">Cancel</button>
+                <button class="btn btn-primary" id="completeNoteConfirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIT LOG -->
+    <div id="auditLog-placeholder"></div>
+
+    <footer>
+        <div>© 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> Internal Management Console.</div>
+    </footer>
+</main>
+
+<!-- GATEWAY_URL, DOMAIN, fetchSheet, etc -->
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>   
+<script src="auditLog.js"></script>
+
+<script>
+    /* =========================================================
+       CONFIG
+       ========================================================= */
+
+    let GOOGLE_EXPORT_FOLDER_ID = "";
+    const NOTES_WEBAPP_URL = "notes";   // forwarded by dataGateway
+    const currentUserName = localStorage.getItem("memberName") || localStorage.getItem("userName") || "Unknown";
+
+    /* =========================================================
+       STATE
+       ========================================================= */
+    let notes   = [];
+    let topics  = [];
+    let actions = [];
+    let members = [];
+    let auditRows = [];
+    let logFilter = "notes";
+    let editingNoteId = null;
+    let copyInEmails  = [];
+    let actionRows    = [];
+    let removedActionIds = [];   // saved actions removed in the modal; deleted from the sheet on Save Note
+    let _oldNoteSnapshot = null; // captures pre-edit state for audit diff
+
+    /* =========================================================
+       AUDIT LOG WRITER
+       ========================================================= */
+    function isoNow() {
+        // Local date-time without timezone, e.g. "2026-09-21 14:35:00"
+        const d = new Date();
+        const pad = n => String(n).padStart(2,"0");
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    /* =========================================================
+       HELPERS
+       ========================================================= */
+    function gv(row, ...keys) {
+        for (const k of keys) {
+            const match = Object.keys(row).find(r => r.toLowerCase().trim() === k.toLowerCase());
+            if (match && row[match] !== undefined) return String(row[match]).trim();
+        }
+        return "";
+    }
+    function today() { return new Date().toISOString().split("T")[0]; }
+    function fmtDate(v) {
+        if (!v) return "";
+        const d = new Date(v);
+        if (isNaN(d)) return v;
+        const p = n => String(n).padStart(2, "0");
+        const date = `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}`;
+        const hasTime = !/^\d{4}-\d{2}-\d{2}$/.test(String(v).trim()) && (d.getHours() || d.getMinutes());
+        return hasTime ? `${date} ${p(d.getHours())}:${p(d.getMinutes())}` : date;
+    }
+    function fmtTime(v) { return fmtDate(v); }
+    function noteId() { return Date.now().toString(36).toUpperCase(); }
+    function toInputDate(v) {
+        if (!v) return "";
+        if (v instanceof Date) {
+            const p = n => String(n).padStart(2, "0");
+            return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}`;
+        }
+        const s = String(v).trim();
+        if (/^\d{4}[-/]\d{2}[-/]\d{2}/.test(s)) {
+            return s.slice(0, 10).replace(/\//g, "-");
+        }
+        const d = new Date(s);
+        if (isNaN(d.getTime())) return "";
+        const p = n => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    /* =========================================================
+       LOAD ALL
+       ========================================================= */
+    // quiet = background refresh: no spinners, and a failed refresh keeps what is already on screen
+    async function loadAll(quiet = false) {
+        if (!quiet) {
+            document.getElementById("notesBody").innerHTML =
+                `<tr class="spinner-row"><td colspan="9"><span class="spinner"></span> Loading notes…</td></tr>`;
+            document.getElementById("notesEmpty").style.display = "none";
+            ["stat-total","stat-topics","stat-actions","stat-overdue","stat-this-month","stat-attachments"]
+                .forEach(id => document.getElementById(id).innerHTML = `<span class="spinner"></span>`);
+            document.getElementById("filterTopic").innerHTML = `<option>Loading…</option>`;
+            document.getElementById("fTopic").innerHTML = `<option>Loading…</option>`;
+        }
+
+        try {
+            [notes, topics, actions, members] = await Promise.all([
+                fetchSheet(DOMAIN.notes, "Notes"),
+                fetchSheet(DOMAIN.notes, "Topics"),
+                fetchSheet(DOMAIN.notes, "Actions"),
+                fetchSheet(DOMAIN.members, "Members").catch(e => { console.warn("Members load failed:", e); return []; })
+            ]);
+            // Filter active members — boolean TRUE or string "TRUE"
+            members = members.filter(m => {
+                const active = m["Active"] ?? m["active"];
+                return active === true || String(active).toUpperCase() === "TRUE";
+            }).filter(m => gv(m,"MemberName","Member", "Membername","name","membername"));
+        } catch(e) {
+            console.error("Load error:", e);
+            if (quiet) return;
+            notes = []; topics = []; actions = []; members = [];
+            document.getElementById("notesBody").innerHTML =
+                `<tr class="spinner-row"><td colspan="9" style="color:#ff6b6b;">Failed to load. Check connection./nError: ${e.message}</td></tr>`;
+            return;
+        }
+
+        renderStats();
+        renderTopicDropdowns();
+        renderTable();
+        populateMemberFilter();
+        renderActionsTable();
+    }
+
+    /* =========================================================
+       STATS
+       ========================================================= */
+    function renderStats() {
+        const now  = new Date();
+        const mon0 = new Date(now.getFullYear(), now.getMonth(), 1);
+        const openActions    = actions.filter(a => gv(a,"Status").toLowerCase() !== "done");
+        const overdueActions = openActions.filter(a => { const d = new Date(gv(a,"By Date")); return !isNaN(d) && d < now; });
+        const thisMonth      = notes.filter(n => { const d = new Date(gv(n,"Date")); return !isNaN(d) && d >= mon0; });
+        const withAttach     = notes.filter(n => gv(n,"Attachments").trim()).length;
+        const uniqueTopics   = [...new Set(notes.map(n => gv(n,"Topic")).filter(Boolean))];
+        document.getElementById("stat-total").textContent       = notes.length;
+        document.getElementById("stat-topics").textContent      = uniqueTopics.length;
+        document.getElementById("stat-actions").textContent     = openActions.length;
+        document.getElementById("stat-overdue").textContent     = overdueActions.length;
+        document.getElementById("stat-this-month").textContent  = thisMonth.length;
+        document.getElementById("stat-attachments").textContent = withAttach;
+    }
+
+    /* =========================================================
+       TOPIC DROPDOWNS
+       ========================================================= */
+    function renderTopicDropdowns() {
+        const topicNames = topics.map(t => t["Topic"] || t["topic"] || "").filter(Boolean).sort();
+        const ft = document.getElementById("filterTopic");
+        const ftVal = ft.value;
+        ft.innerHTML = `<option value="">All Topics</option>` +
+            topicNames.map(t => `<option value="${t}">${t}</option>`).join("");
+        if (topicNames.includes(ftVal)) ft.value = ftVal;
+        else ft.value = "";
+        const fs = document.getElementById("fTopic");
+        const fsVal = fs.value;
+        fs.innerHTML = `<option value="">— Select Topic —</option>` +
+            topicNames.map(t => `<option value="${t}">${t}</option>`).join("");
+        fs.value = fsVal;
+    }
+
+    /* =========================================================
+       TABLE
+       ========================================================= */
+    let noteSort = { key: "date", dir: "desc" };
+
+    function noteMetrics(n) {
+        const nid = gv(n,"NoteID");
+        const openCount = actions.filter(a => gv(a,"NoteID") === nid && gv(a,"Status").toLowerCase() !== "done").length;
+        const attachCount = gv(n,"Attachments").split(",").filter(s => s.trim()).length;
+        return { openCount, attachCount };
+    }
+
+    function sortNotes(rows) {
+        const { key, dir } = noteSort, m = dir === "asc" ? 1 : -1;
+        const txt = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base" });
+        const dateOf = n => { const t = new Date(gv(n,"Date")).getTime(); return isNaN(t) ? 0 : t; };
+        const cmp = {
+            date:        (a, b) => dateOf(a) - dateOf(b),
+            topic:       (a, b) => txt(gv(a,"Topic"), gv(b,"Topic")),
+            subtopic:    (a, b) => txt(gv(a,"SubTopic","Sub Topic"), gv(b,"SubTopic","Sub Topic")),
+            actions:     (a, b) => noteMetrics(a).openCount - noteMetrics(b).openCount,
+            attachments: (a, b) => noteMetrics(a).attachCount - noteMetrics(b).attachCount
+        }[key] || (() => 0);
+        // Decorate once for the count-based sorts, tie-break on newest date
+        return rows.sort((a, b) => (cmp(a, b) * m) || (dateOf(b) - dateOf(a)));
+    }
+
+    function updateSortIndicators() {
+        document.querySelectorAll(".notes-table th.sortable").forEach(th => {
+            const on = th.dataset.sort === noteSort.key;
+            th.classList.toggle("sorted", on);
+            th.querySelector(".sort-ind").textContent = on ? (noteSort.dir === "asc" ? "▲" : "▼") : "↕";
+            th.setAttribute("aria-sort", on ? (noteSort.dir === "asc" ? "ascending" : "descending") : "none");
+        });
+    }
+
+    const TYPE_ICONS = {
+        "note":      { cls: "note",   label: "Note",
+            svg: `<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>` },
+        "notice":    { cls: "notice", label: "Notice",
+            svg: `<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>` },
+        "fault log": { cls: "fault",  label: "Fault Log",
+            svg: `<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>` }
+    };
+    function noteTypeIcon(type) {
+        const t = TYPE_ICONS[String(type || "Note").trim().toLowerCase()] || TYPE_ICONS["note"];
+        return `<span class="type-icon ${t.cls}" title="${t.label}" role="img" aria-label="${t.label}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.svg}</svg></span>`;
+    }
+
+    function renderTable() {
+        const q       = document.getElementById("notesSearch").value.trim().toLowerCase();
+        const typeF   = document.getElementById("filterType").value;
+        const topicF  = document.getElementById("filterTopic").value;
+        const actionF = document.getElementById("filterAction").value;
+        const now     = new Date();
+        let rows = [...notes].filter(n => gv(n,"Status").toLowerCase() !== "archived");
+        if (q) rows = rows.filter(n =>
+            gv(n,"Topic").toLowerCase().includes(q) ||
+            gv(n,"SubTopic","Sub Topic").toLowerCase().includes(q) ||
+            gv(n,"Note").toLowerCase().includes(q)
+        );
+        if (typeF)  rows = rows.filter(n => (gv(n,"Type") || "Note") === typeF);
+        if (topicF) rows = rows.filter(n => gv(n,"Topic") === topicF);
+        if (actionF) rows = rows.filter(n => {
+            const done = gv(n,"Status").toLowerCase() === "complete";
+            return actionF === "complete" ? done : !done;
+        });
+        sortNotes(rows);
+        updateSortIndicators();
+
+        const body  = document.getElementById("notesBody");
+        const empty = document.getElementById("notesEmpty");
+        body.innerHTML = rows.map(n => {
+            const isComplete = gv(n,"Status").toLowerCase() === "complete";
+            const nid = gv(n,"NoteID");
+            const noteActions = actions.filter(a => gv(a,"NoteID") === nid);
+            const openA = noteActions.filter(a => gv(a,"Status").toLowerCase() !== "done");
+            let dotClass = "ok";
+            if (openA.some(a => { const d = new Date(gv(a,"By Date")); return !isNaN(d) && d < now; })) dotClass = "due";
+            else if (openA.some(a => { const d = new Date(gv(a,"By Date")); const diff = (d-now)/86400000; return !isNaN(d) && diff >= 0 && diff <= 7; })) dotClass = "soon";
+            const attachCount = gv(n,"Attachments").split(",").filter(s => s.trim()).length;
+            const notePreview = gv(n,"Note").slice(0,80) + (gv(n,"Note").length > 80 ? "…" : "");
+            return `<tr class="clickable" data-id="${nid}">
+                <td class="type-cell">${noteTypeIcon(gv(n,"Type"))}</td>
+                <td>${fmtDate(gv(n,"Date"))}</td>
+                <td>${gv(n,"Topic")}</td>
+                <td>${gv(n,"SubTopic","Sub Topic")}</td>
+                <td style="max-width:260px;">${notePreview}</td>
+                <td>${openA.length > 0 ? `<span class="action-dot ${dotClass}"></span>${openA.length} open` : '<span style="color:var(--foam-dim)">—</span>'}</td>
+                <td>${attachCount > 0 ? `📎 ${attachCount}` : '—'}</td>
+                <td><span class="badge ${isComplete ? "badge-full" : (dotClass==="due" ? "badge-expired" : "badge-renewal")}">${isComplete ? "Complete" : (dotClass==="due" ? "Overdue" : "Active")}</span></td>
+                <td><button class="export-note" data-id="${nid}" title="Export to Google Sheet" style="background:none;border:none;cursor:pointer;padding:4px;color:var(--foam-dim);display:inline-flex;align-items:center;border-radius:6px;transition:color 0.15s;" onmouseover="this.style.color='var(--foam)'" onmouseout="this.style.color='var(--foam-dim)'"><i data-lucide="file-input" size="14"></i></button></td>
+                </tr>`;
+        }).join("");
+        empty.style.display = rows.length ? "none" : "block";
+        body.querySelectorAll("tr.clickable").forEach(tr =>
+            tr.addEventListener("click", () => openNoteModal(tr.dataset.id))
+        );
+        body.querySelectorAll(".export-note").forEach(btn =>
+            btn.addEventListener("click", e => {
+            e.stopPropagation();
+            exportNoteToSheet(btn.dataset.id);
+            })
+        );
+    }
+
+    /* =========================================================
+       MODAL OPEN / CLOSE
+       ========================================================= */
+    function openNoteModal(nid = null) {
+        editingNoteId = nid;
+        copyInEmails  = [];
+        actionRows    = [];
+        removedActionIds = [];
+        _oldNoteSnapshot = null;
+        const isNew   = !nid;
+        document.getElementById("modalTitle").textContent        = isNew ? "New Note" : "Edit Note";
+        document.getElementById("modalDelete").style.display     = isNew ? "none" : "inline-flex";
+        const nObj = isNew ? null : notes.find(x => gv(x,"NoteID") === nid);
+        const done = nObj && gv(nObj,"Status").toLowerCase() === "complete";
+        const cb = document.getElementById("modalComplete");
+        cb.style.display = isNew ? "none" : "inline-flex";
+        cb.textContent   = done ? "Reopen Note" : "Mark Complete";
+        document.getElementById("modalStatus").className         = "modal-status";
+        document.getElementById("modalStatus").textContent       = "";
+        if (isNew) {
+            // Current date for new notes
+            document.getElementById("fDate").value = toInputDate(new Date());
+            document.getElementById("fTopic").value     = "";
+            document.getElementById("fSubTopic").value  = "";
+            document.getElementById("fNote").value      = "";
+            document.getElementById("fAttachments").value = "";
+            document.getElementById("fType").value    = "Note";
+            document.getElementById("fPubDate").value = "";
+            document.getElementById("fPubDays").value = "";
+            document.getElementById("fLinks").value   = "";
+            
+        } else {
+            const n = notes.find(n => gv(n,"NoteID") === nid);
+            if (!n) return;
+            // Existing creation date (or Date column fallback)
+            const created = gv(n,"CreatedAt") || gv(n,"Date");
+            document.getElementById("fDate").value = toInputDate(created) || toInputDate(new Date());
+            document.getElementById("fTopic").value       = gv(n,"Topic");
+            document.getElementById("fSubTopic").value    = gv(n,"SubTopic","Sub Topic");
+            document.getElementById("fNote").value        = gv(n,"Note");
+            document.getElementById("fAttachments").value = gv(n,"Attachments");
+            document.getElementById("fType").value    = gv(n,"Type") || "Note";
+            const pd = gv(n,"PublishDate"), d = new Date(pd);
+            document.getElementById("fPubDate").value = !pd ? "" : /^\d{4}-\d{2}-\d{2}$/.test(pd) ? pd
+                    : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+            document.getElementById("fPubDays").value = gv(n,"PublishDays");
+            document.getElementById("fLinks").value   = gv(n,"Links");
+
+            const ci = gv(n,"CopyIn","Copy In");
+            copyInEmails = ci ? ci.split(",").map(s=>s.trim()).filter(Boolean) : [];
+            actionRows = actions.filter(a => gv(a,"NoteID") === nid).map(a => ({
+                id:            gv(a,"ActionID"),
+                action:        gv(a,"Action"),
+                byDate:        toInputDate(gv(a,"By Date")),
+                byMember:      gv(a,"By Member"),
+                byMemberEmail: gv(a,"By Member Email"),
+                status:        gv(a,"Status")
+            }));
+            // Snapshot for audit diff
+            _oldNoteSnapshot = {
+                Date:        gv(n,"Date"),
+                Topic:       gv(n,"Topic"),
+                SubTopic:    gv(n,"SubTopic","Sub Topic"),
+                Note:        gv(n,"Note"),
+                Attachments: gv(n,"Attachments"),
+                CopyIn:      gv(n,"CopyIn","Copy In"),
+                Actions:     actionRows.map(a => `${a.action} (${a.byMember||"—"}, ${a.byDate||"—"})`).join("; ")
+            };
+        }
+        renderAttachPreview();
+        renderCopyInTags();
+        renderActionItems();
+        document.getElementById("noteModal").classList.add("open");
+    }
+
+    function closeNoteModal() {
+        document.getElementById("noteModal").classList.remove("open");
+        editingNoteId = null;
+    }
+
+    /* =========================================================
+       ATTACH PREVIEW
+       ========================================================= */
+    function renderAttachPreview() {
+        const raw   = document.getElementById("fAttachments").value;
+        const links = raw.split(",").map(s => s.trim()).filter(Boolean);
+        document.getElementById("attachPreview").innerHTML = links.map(l =>
+            `<div class="attach-item">📎 <a href="${l}" target="_blank" rel="noopener">${l.slice(0,60)}${l.length>60?"…":""}</a>
+             <button type="button" onclick="removeAttachment('${l.replace(/'/g,"\\'")}');" style="background:none;border:none;color:#ff6b6b;cursor:pointer;font-size:12px;padding:0 4px;">✕</button>
+             </div>`
+        ).join("");
+    }
+    function removeAttachment(link) {
+        const inp  = document.getElementById("fAttachments");
+        const links = inp.value.split(",").map(s=>s.trim()).filter(s => s && s !== link);
+        inp.value = links.join(", ");
+        renderAttachPreview();
+    }
+
+    /* =========================================================
+       DRIVE PICKER
+       ========================================================= */
+    function openDriveModal() {
+        document.getElementById("driveModal").classList.add("open");
+        document.getElementById("driveSearchInput").value = "";
+        document.getElementById("driveResults").innerHTML = `<div style="font-size:12px;color:var(--foam-dim);padding:8px;">Type to search your Drive files.</div>`;
+        document.getElementById("driveStatus").textContent = "";
+        document.getElementById("driveSearchInput").focus();
+    }
+    function closeDriveModal() { document.getElementById("driveModal").classList.remove("open"); }
+
+    function driveFileIcon(mimeType) {
+        const defaultIcon = `<i class="nav-icon" data-lucide="file" color="#b41d1d"></i>`;
+        
+        if (!mimeType) return defaultIcon;
+        if (mimeType.includes("spreadsheet")) return `<i class="nav-icon" data-lucide="file-spreadsheet" color="#b41d1d"></i>`;
+        if (mimeType.includes("document")) return `<i class="nav-icon" data-lucide="file-text" color="#b41d1d"></i>`;
+        if (mimeType.includes("presentation")) return `<i class="nav-icon" data-lucide="presentation" color="#b41d1d"></i>`;
+        if (mimeType.includes("pdf")) return `<i class="nav-icon" data-lucide="file-text" color="#b41d1d"></i>`;
+        if (mimeType.includes("image")) return `<i class="nav-icon" data-lucide="image" color="#b41d1d"></i>`;
+        if (mimeType.includes("folder")) return `<i class="nav-icon" data-lucide="folder" color="#b41d1d"></i>`;
+        
+        return defaultIcon;
+    }
+
+    async function searchDrive(query) {
+        const btn = document.getElementById("driveSearchBtn");
+        const res = document.getElementById("driveResults");
+        const st  = document.getElementById("driveStatus");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span>`;
+        res.innerHTML = `<div style="font-size:12px;color:var(--foam-dim);padding:8px;">Searching…</div>`;
+        st.textContent = "";
+
+        try {
+            const data = await gwGet({ action: "drivesearch", q: query }, NOTES_WEBAPP_URL);
+
+            if (data.error) throw new Error(data.error);
+            const files = data.files || [];
+            if (!files.length) {
+                res.innerHTML = `<div style="font-size:12px;color:var(--foam-dim);padding:8px;">No files found for "${query}".</div>`;
+                return;
+            }
+            res.innerHTML = files.map(f => `
+                <div class="drive-result-item" data-url="${f.url}" data-name="${f.name.replace(/"/g,'&quot;')}">
+                    <span class="dr-icon">${driveFileIcon(f.mimeType)}</span>
+                    <div style="flex:1;">
+                        <div class="dr-name">${f.name}</div>
+                        <div class="dr-meta">${f.mimeType ? f.mimeType.split("/").pop().split(".").pop() : "file"}${f.modifiedTime ? " · " + fmtDate(f.modifiedTime) : ""}</div>
+                    </div>
+                </div>`).join("");
+
+            res.querySelectorAll(".drive-result-item").forEach(item => {
+                item.addEventListener("click", () => {
+                    const inp  = document.getElementById("fAttachments");
+                    const cur  = inp.value.trim();
+                    const url  = item.dataset.url;
+                    inp.value  = cur ? cur + ", " + url : url;
+                    renderAttachPreview();
+                    closeDriveModal();
+                });
+            });
+        } catch(e) {
+            st.textContent = "Search failed: " + e.message;
+            st.className   = "modal-status visible error";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Search";
+        }
+    }
+
+    document.getElementById("driveBrowseBtn").addEventListener("click", openDriveModal);
+    document.getElementById("driveModalClose").addEventListener("click", closeDriveModal);
+    document.getElementById("driveModalCancel").addEventListener("click", closeDriveModal);
+    document.getElementById("driveSearchBtn").addEventListener("click", () => {
+        const q = document.getElementById("driveSearchInput").value.trim();
+        if (q) searchDrive(q);
+    });
+    document.getElementById("driveSearchInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); const q = e.target.value.trim(); if (q) searchDrive(q); }
+    });
+    document.getElementById("driveModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeDriveModal(); });
+
+    /* =========================================================
+       COPY-IN TAGS
+       ========================================================= */
+    function renderCopyInTags() {
+        document.getElementById("copyInTags").innerHTML = copyInEmails.map((e,i) =>
+            `<span class="copyin-tag">${e}<button data-i="${i}" class="copyin-remove">✕</button></span>`
+        ).join("");
+        document.querySelectorAll(".copyin-remove").forEach(btn =>
+            btn.addEventListener("click", () => { copyInEmails.splice(+btn.dataset.i,1); renderCopyInTags(); })
+        );
+    }
+    function addCopyIn() {
+        const inp = document.getElementById("fCopyInInput");
+        const v   = inp.value.trim();
+        if (v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !copyInEmails.includes(v)) {
+            copyInEmails.push(v); renderCopyInTags();
+        }
+        inp.value = "";
+    }
+
+    /* =========================================================
+       ACTION ITEMS — pill layout with member dropdown
+       ========================================================= */
+    function memberOptions(selected) {
+        const opts = members.map(m => {
+            const name  = gv(m,"MemberName","membername","memberName", "name", "Name");
+            const email = gv(m,"Email","Email Address", "email","eMail");
+            return { name, email };
+        }).filter(m => m.name);
+
+        return `<option value="">— Assign —</option>` +
+            opts.map(m =>
+                `<option value="${escapeHtml(m.name)}" data-email="${escapeHtml(m.email)}" ${selected === m.name ? "selected" : ""}>${escapeHtml(m.name)}</option>`
+            ).join("");
+    }
+    const ICON_EDIT  = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+    const ICON_CHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`;
+    const isDoneStatus = s => String(s || "").toLowerCase() === "done";
+
+    function renderActionItems() {
+        const container = document.getElementById("actionItems");
+        if (!actionRows.length) { container.innerHTML = ""; return; }
+        container.innerHTML = actionRows.map((a, i) => `
+            <div class="action-item${isDoneStatus(a.status) ? " is-done" : ""}" data-i="${i}">
+                <input type="text" class="act-action" value="${(a.action||"").replace(/"/g,'&quot;')}" placeholder="Describe the action…">
+                <span class="action-pill-sep">·</span>
+                <input type="date" class="act-bydate" value="${a.byDate || ""}">
+                <span class="action-pill-sep">·</span>
+                <select class="act-bymember">${memberOptions(a.byMember||"")}</select>
+                <span class="action-state">${isDoneStatus(a.status) ? 'Done' : (a.id ? 'Saved' : 'Draft')}</span>
+                ${a.id ? `<button class="icon-btn act-edit" data-i="${i}" title="Edit action" aria-label="Edit action">${ICON_EDIT}</button>` : ""}
+                ${a.byDate && !isDoneStatus(a.status) ? `<button class="icon-btn complete act-complete" data-i="${i}" title="Mark action complete" aria-label="Mark action complete">${ICON_CHECK}</button>` : ""}
+                <button class="action-remove" data-i="${i}" title="Remove">✕</button>
+            </div>`
+        ).join("");
+
+        container.querySelectorAll(".action-remove").forEach(btn =>
+            btn.addEventListener("click", () => {
+                const [gone] = actionRows.splice(+btn.dataset.i, 1);
+                if (gone && gone.id) removedActionIds.push(gone.id);     // staged: applied on Save Note, discarded on Cancel
+                renderActionItems();
+            })
+        );
+        container.querySelectorAll(".action-item").forEach(row => {
+            const i = +row.dataset.i;
+            row.querySelector(".act-action").addEventListener("input", e => { actionRows[i].action = e.target.value; });
+            row.querySelector(".act-bydate").addEventListener("change", e => {
+                const had = !!actionRows[i].byDate;
+                actionRows[i].byDate = e.target.value;
+                if (had !== !!e.target.value) renderActionItems();   // show/hide the complete icon
+            });
+            const editBtn = row.querySelector(".act-edit");
+            if (editBtn) editBtn.addEventListener("click", () => openActionEditModal(actionRows[i].id));
+            const doneBtn = row.querySelector(".act-complete");
+            if (doneBtn) doneBtn.addEventListener("click", () => completeActionRow(i));
+            row.querySelector(".act-bymember").addEventListener("change", e => {
+                const sel = e.target;
+                actionRows[i].byMember = sel.value;
+                const opt = [...sel.options].find(o => o.value === sel.value);
+                actionRows[i].byMemberEmail = opt ? (opt.dataset.email || "") : "";
+            }); 
+        });
+    }
+
+    function setRowField(row, key, val) {
+        const k = Object.keys(row).find(x => x.toLowerCase().trim() === key.toLowerCase()) || key;
+        row[k] = val;
+    }
+
+    // Refresh table counts/stats from in-memory data after a local change (no refetch)
+    function refreshViews() { renderStats(); renderTable(); renderActionsTable(); }
+
+    async function completeActionRow(i) {
+        const a = actionRows[i];
+        if (!a || !a.byDate || isDoneStatus(a.status)) return;
+        const prev = a.status;
+        a.status = "Done";
+        if (a.id) {                                   // saved action: persist immediately
+            try {
+                await updateSheet(DOMAIN.notes, "Actions", a.id, { Status: "Done" });
+                const rec = actions.find(x => gv(x,"ActionID") === a.id);
+                if (rec) setRowField(rec, "Status", "Done");
+                refreshViews();
+                AuditLog.load();
+            } catch (e) {
+                a.status = prev;
+                renderActionItems();
+                showModalStatus("Could not complete action: " + e.message, "error");
+                return;
+            }
+        }                                             // draft: saved with the note
+        renderActionItems();
+        maybePromptNoteComplete();
+    }
+
+    // After the last action is completed, offer to complete the note itself
+    function maybePromptNoteComplete() {
+        if (!editingNoteId) return;
+        const n = notes.find(x => gv(x,"NoteID") === editingNoteId);
+        if (!n || gv(n,"Status").toLowerCase() === "complete") return;
+        const real = actionRows.filter(a => a.action.trim());
+        if (!real.length || real.some(a => !a.id)) return;          // unsaved drafts: don't prompt
+        if (real.some(a => !isDoneStatus(a.status))) return;            // matches Mark Complete's own rule
+        document.getElementById("completeNoteModal").classList.add("open");
+    }
+
+    function addActionRow() {
+        actionRows.push({ id:"", action:"", byDate:"", byMember:"", byMemberEmail:"", status:"Open" });
+        renderActionItems();
+    }
+
+    /* =========================================================
+       SAVE NOTE
+       ========================================================= */
+    // True if a saved action row differs from what is in the sheet (so it needs writing)
+    function actionChanged(a) {
+        const rec = actions.find(x => gv(x,"ActionID") === a.id);
+        if (!rec) return true;
+        const hasCol = k => Object.keys(rec).some(x => x.toLowerCase().trim() === k.toLowerCase());
+        if (gv(rec,"Action") !== a.action) return true;
+        if (toInputDate(gv(rec,"By Date")) !== toInputDate(a.byDate)) return true;
+        if (gv(rec,"By Member") !== (a.byMember || "")) return true;
+        if (hasCol("By Member Email") && gv(rec,"By Member Email") !== (a.byMemberEmail || "")) return true;
+        return (gv(rec,"Status") || "Open") !== (a.status || "Open");
+    }
+
+    async function saveNote() {
+        const date  = editingNoteId ? gv(notes.find(n => gv(n,"NoteID") === editingNoteId), "Date") : today();
+        const topic = document.getElementById("fTopic").value.trim();
+        const note  = document.getElementById("fNote").value.trim();
+        if (!topic || !note) { showModalStatus("Topic and Note are required.", "error"); return; }
+
+        const btn = document.getElementById("modalSave");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Saving Note & Actions…`;
+
+        try {
+            const nid = editingNoteId || noteId();
+            const rowData = {
+                NoteID:      nid,
+                Date:        date,
+                Topic:       topic,
+                SubTopic:    document.getElementById("fSubTopic").value.trim(),
+                Note:        note,
+                Attachments: document.getElementById("fAttachments").value.trim(),
+                CopyIn:      copyInEmails.join(", "),
+                LastUpdated: new Date().toISOString(),
+                Type:        document.getElementById("fType").value,
+                PublishDate: document.getElementById("fPubDate").value,
+                PublishDays: document.getElementById("fPubDays").value,
+                Links:       document.getElementById("fLinks").value.trim()
+            };
+
+            // Build every write up front, then send them as ONE gateway request.
+            const ops = [];
+            const isNewNote = !editingNoteId;
+            if (isNewNote) {
+                rowData.CreatedAt = new Date().toISOString();
+                rowData.Status    = "Active";
+                ops.push({ op: "append", domain: DOMAIN.notes, sheet: "Notes", rowData });
+            } else {
+                ops.push({ op: "update", domain: DOMAIN.notes, sheet: "Notes", hexKey: editingNoteId, updates: rowData });
+            }
+
+            const newActions = [], changedActions = [];
+            for (const a of actionRows) {
+                if (!a.action.trim()) continue;
+                const aData = {
+                    ActionID:          a.id || noteId(),
+                    NoteID:            nid,
+                    Action:            a.action,
+                    "By Date":         a.byDate,
+                    "By Member":       a.byMember,
+                    "By Member Email": a.byMemberEmail || "",
+                    Status:            a.status || "Open"
+                };
+                if (a.id) {
+                    if (!actionChanged(a)) continue;           // nothing edited: no request needed
+                    changedActions.push(aData);
+                    ops.push({ op: "update", domain: DOMAIN.notes, sheet: "Actions", hexKey: a.id, updates: aData });
+                } else {
+                    newActions.push(aData);
+                    ops.push({ op: "append", domain: DOMAIN.notes, sheet: "Actions", rowData: aData });
+                }
+            }
+
+            // Saved actions removed in the modal: delete them (last, so earlier ops see stable rows)
+            const removed = [...new Set(removedActionIds)];
+            removed.forEach(id => ops.push({ op: "delete", domain: DOMAIN.notes, sheet: "Actions", hexKey: id }));
+
+            await batchWrite(ops);
+
+            // Reflect what was just saved locally so the UI doesn't wait on a refetch
+            if (isNewNote) notes.push({ ...rowData });
+            else { const n = notes.find(x => gv(x,"NoteID") === nid); if (n) Object.entries(rowData).forEach(([k,v]) => setRowField(n, k, v)); }
+            changedActions.forEach(aData => {
+                const rec = actions.find(x => gv(x,"ActionID") === aData.ActionID);
+                if (rec) Object.entries(aData).forEach(([k,v]) => setRowField(rec, k, v));
+            });
+            newActions.forEach(aData => actions.push({ ...aData }));
+            if (removed.length) actions = actions.filter(x => !removed.includes(gv(x,"ActionID")));
+            removedActionIds = [];
+            refreshViews();
+            populateMemberFilter();
+
+            closeNoteModal();
+            // Everything below is background work: the save has already succeeded.
+            if (newActions.length) Promise.resolve(sendActionEmails(newActions, nid, topic, date)).catch(() => {});
+            loadAll(true).catch(() => {});
+            Promise.resolve().then(() => AuditLog.load()).catch(() => {});
+        } catch(e) {
+            showModalStatus("Error saving: " + e.message, "error");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Save Note";
+        }
+    }
+
+    async function exportNoteToSheet(noteId){
+
+        const data = await gw({ action: "exportNoteSheet", noteId, folderId: GOOGLE_EXPORT_FOLDER_ID }, NOTES_WEBAPP_URL);
+
+        window.open(data.url, "_blank");
+    }
+
+    /* =========================================================
+       DELETE NOTE
+       ========================================================= */
+    async function deleteNote() {
+        if (!editingNoteId) return;
+        if (!confirm("Delete this note and all its actions? This cannot be undone.")) return;
+        try {
+            const n = notes.find(n => gv(n,"NoteID") === editingNoteId);
+            const oldSummary = n
+                ? `Topic:${gv(n,"Topic")} | Date:${gv(n,"Date")} | Note:${gv(n,"Note").slice(0,100)}`
+                : editingNoteId;
+            const id = editingNoteId;
+            const related = actions.filter(a => gv(a,"NoteID") === id);
+            await batchWrite([{ op: "delete", domain: DOMAIN.notes, sheet: "Notes", hexKey: id },
+                              ...related.map(a => ({ op: "delete", domain: DOMAIN.notes, sheet: "Actions", hexKey: gv(a,"ActionID") }))]);
+            notes = notes.filter(n => gv(n,"NoteID") !== id);
+            actions = actions.filter(a => gv(a,"NoteID") !== id);
+            refreshViews();
+            closeNoteModal();
+            inBackground(loadAll(true));
+            AuditLog.load();
+        } catch(e) { showModalStatus("Delete failed: " + e.message, "error"); }
+    }
+
+    function showModalStatus(msg, type) {
+        const el = document.getElementById("modalStatus");
+        el.textContent = msg; el.className = `modal-status visible ${type}`;
+    }
+
+    /* =========================================================
+       EMAIL NOTIFICATIONS
+       ========================================================= */
+    async function sendActionEmails(newActions, nid, topic, date) {
+        const byEmail = {};
+        for (const a of newActions) {
+            const email = (a["By Member Email"] || "").trim();
+            if (!email) continue;
+            if (!byEmail[email]) byEmail[email] = { name: a["By Member"], actions: [] };
+            byEmail[email].actions.push(a);
+        }
+        if (!Object.keys(byEmail).length) return;
+        const noteLink = `${location.origin}${location.pathname}?note=${nid}`;
+        try {
+            await gw({
+                action: "sendActionEmails", noteId: nid, topic, date, noteLink,
+                recipients: Object.entries(byEmail).map(([email, d]) => ({
+                    email, name: d.name,
+                    actions: d.actions.map(a => ({ action: a.Action, byDate: a["By Date"], byMember: a["By Member"] }))
+                }))
+            }, NOTES_WEBAPP_URL);
+            AuditLog.load();
+        } catch(e) { console.warn("Email failed:", e.message); }
+    }
+
+    /* =========================================================
+       ACTION ITEMS TABLE
+       ========================================================= */
+    function renderActionsTable() {
+        const q       = (document.getElementById("actionsSearch").value || "").trim().toLowerCase();
+        const statusF = document.getElementById("filterActionStatus").value.toLowerCase();
+        const memberF = document.getElementById("filterActionMember").value.toLowerCase();
+        const now     = new Date();
+
+        let rows = [...actions];
+        if (q) rows = rows.filter(a =>
+            gv(a,"Action").toLowerCase().includes(q) ||
+            gv(a,"By Member").toLowerCase().includes(q) ||
+            (parentNoteContext(gv(a,"NoteID"))).toLowerCase().includes(q)
+        );
+        if (statusF === "done")    rows = rows.filter(a => gv(a,"Status").toLowerCase() === "done");
+        else if (statusF === "overdue") rows = rows.filter(a => {
+            const d = new Date(gv(a,"By Date"));
+            return gv(a,"Status").toLowerCase() !== "done" && !isNaN(d) && d < now;
+        });
+        else if (statusF === "open") rows = rows.filter(a => gv(a,"Status").toLowerCase() !== "done");
+        if (memberF) rows = rows.filter(a => gv(a,"By Member").toLowerCase() === memberF);
+
+        // Sort: overdue first, then by date asc, done last
+        rows.sort((a,b) => {
+            const aDone = gv(a,"Status").toLowerCase() === "done";
+            const bDone = gv(b,"Status").toLowerCase() === "done";
+            if (aDone !== bDone) return aDone ? 1 : -1;
+            return new Date(gv(a,"By Date")) - new Date(gv(b,"By Date"));
+        });
+
+        const body  = document.getElementById("actionsBody");
+        const empty = document.getElementById("actionsEmpty");
+
+        body.innerHTML = rows.map(a => {
+            const aid    = gv(a,"ActionID");
+            const status = gv(a,"Status") || "Open";
+            const isDone = status.toLowerCase() === "done";
+            const byDate = gv(a,"By Date");
+            const d      = new Date(byDate);
+            const isOverdue = !isDone && byDate && !isNaN(d) && d < now;
+            const isSoon    = !isDone && !isOverdue && byDate && !isNaN(d) && ((d-now)/86400000) <= 7;
+            const dotCls    = isDone ? "ok" : isOverdue ? "due" : isSoon ? "soon" : "ok";
+            const badgeCls  = isDone ? "badge-full" : isOverdue ? "badge-expired" : "badge-renewal";
+            const badgeLbl  = isDone ? "Done" : isOverdue ? "Overdue" : "Open";
+            const parentNote = notes.find(n => gv(n,"NoteID") === gv(a,"NoteID"));
+            const noteTopic  = parentNote ? gv(parentNote,"Topic") : "—";
+            const noteDate   = parentNote ? fmtDate(gv(parentNote,"Date")) : "—";
+            return `<tr class="clickable" data-aid="${aid}">
+                <td><span class="action-dot ${dotCls}"></span><span class="badge ${badgeCls}">${badgeLbl}</span></td>
+                <td style="max-width:260px;">${gv(a,"Action").slice(0,90)}${gv(a,"Action").length > 90 ? "…" : ""}</td>
+                <td>${gv(a,"By Member") || '<span style="color:var(--foam-dim)">—</span>'}</td>
+                <td style="color:${isOverdue ? "#ff6b6b" : "var(--foam)"}">${byDate ? fmtDate(byDate) : '<span style="color:var(--foam-dim)">—</span>'}</td>
+                <td>${noteTopic}</td>
+                <td>${noteDate}</td>
+                <td><button class="icon-btn edit-note" data-nid="${gv(a,"NoteID")}" title="Open note" aria-label="Open note">${ICON_EDIT}</button></td>
+            </tr>`;
+        }).join("");
+
+        empty.style.display = rows.length ? "none" : "block";
+
+        body.querySelectorAll("tr.clickable").forEach(tr =>
+            tr.addEventListener("click", () => openActionEditModal(tr.dataset.aid))
+        );
+        body.querySelectorAll(".edit-note").forEach(btn =>
+            btn.addEventListener("click", e => { e.stopPropagation(); openNoteModal(btn.dataset.nid); })
+        );
+
+        lucide.createIcons();
+    }
+
+    function parentNoteContext(nid) {
+        const n = notes.find(n => gv(n,"NoteID") === nid);
+        return n ? `${gv(n,"Topic")} — ${fmtDate(gv(n,"Date"))}` : "";
+    }
+
+    function populateMemberFilter() {
+        const sel  = document.getElementById("filterActionMember");
+        const prev = sel.value;
+        const names = [...new Set(actions.map(a => gv(a,"By Member")).filter(Boolean))].sort();
+        sel.innerHTML = `<option value="">All Members</option>` +
+            names.map(n => `<option value="${n.toLowerCase()}">${n}</option>`).join("");
+        if (names.map(n => n.toLowerCase()).includes(prev)) sel.value = prev;
+    }
+
+    /* =========================================================
+       ACTION EDIT MODAL
+       ========================================================= */
+    let editingActionId = null;
+
+    function openActionEditModal(aid) {
+        const a = actions.find(a => gv(a,"ActionID") === aid);
+        if (!a) return;
+        editingActionId = aid;
+
+        // Context (read-only)
+        document.getElementById("aModalNoteContext").textContent = parentNoteContext(gv(a,"NoteID")) || "—";
+
+        // Editable fields
+        document.getElementById("aModalAction").value   = gv(a,"Action");
+        document.getElementById("aModalComment").value  = gv(a,"Comment");
+        document.getElementById("aModalByDate").value   = toInputDate(gv(a,"By Date"));
+        document.getElementById("aModalStatus").value   = gv(a,"Status") || "Open";
+        document.getElementById("actionModalComplete").textContent = isDoneStatus(gv(a,"Status")) ? "Reopen" : "Mark Complete";
+
+        // Member dropdown
+        const memberSel = document.getElementById("aModalByMember");
+        memberSel.innerHTML = memberOptions(gv(a,"By Member"));
+
+        // Clear status msg
+        const msg = document.getElementById("aModalStatusMsg");
+        msg.textContent = ""; msg.className = "amodal-status";
+
+        document.getElementById("actionEditModal").classList.add("open");
+    }
+
+    function closeActionEditModal() {
+        document.getElementById("actionEditModal").classList.remove("open");
+        editingActionId = null;
+    }
+
+    async function saveActionEdit(forceStatus) {
+        if (!editingActionId) return;
+        const action  = document.getElementById("aModalAction").value.trim();
+        const comment = document.getElementById("aModalComment").value.trim();
+        if (typeof forceStatus === "string") document.getElementById("aModalStatus").value = forceStatus;
+        const byDate  = document.getElementById("aModalByDate").value;
+        const status  = document.getElementById("aModalStatus").value;
+        const sel     = document.getElementById("aModalByMember");
+        const byMember = sel.value;
+        const byMemberEmail = sel.value
+            ? (([...sel.options].find(o => o.value === sel.value) || {}).dataset?.email || "")
+            : "";
+
+        if (!action) {
+            showAModalStatus("Action text is required.", "error"); return;
+        }
+
+        const btn = document.getElementById("actionModalSave");
+        btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Saving…`;
+
+        try {
+            document.querySelectorAll("#actionItems .action-item").forEach(row => {
+                const i = +row.dataset.i;
+                if (actionRows[i]) {
+                    actionRows[i].action   = row.querySelector(".act-action").value;
+                    actionRows[i].byDate   = row.querySelector(".act-bydate").value;
+                    const sel              = row.querySelector(".act-bymember");
+                    actionRows[i].byMember = sel.value;
+                    const opt              = [...sel.options].find(o => o.value === sel.value);
+                    actionRows[i].byMemberEmail = opt ? (opt.dataset.email || "") : "";
+                }
+            });
+            const a = actions.find(a => gv(a,"ActionID") === editingActionId);
+            const nid = a ? gv(a,"NoteID") : "";
+            const aData = {
+                ActionID:          editingActionId,
+                NoteID:            nid,
+                Action:            action,
+                Comment:           comment,
+                "By Date":         byDate,
+                "By Member":       byMember,
+                "By Member Email": byMemberEmail,
+                Status:            status
+            };
+            await updateSheet(DOMAIN.notes, "Actions", editingActionId, aData);
+            if (a) Object.entries(aData).forEach(([k,v]) => setRowField(a, k, v));
+            refreshViews();
+            populateMemberFilter();
+            loadAll(true).catch(() => {});
+            Promise.resolve().then(() => AuditLog.load()).catch(() => {});
+            // Note modal open underneath? Pull the saved values into its action rows.
+            const row = actionRows.find(r => r.id === editingActionId);
+            if (row) {
+                Object.assign(row, { action, byDate, byMember, byMemberEmail, status });
+                renderActionItems();
+                maybePromptNoteComplete();
+            }
+            closeActionEditModal();
+        } catch(e) {
+            showAModalStatus("Error: " + e.message, "error");
+        } finally {
+            btn.disabled = false; btn.textContent = "Save Action";
+        }
+    }
+
+    function showAModalStatus(msg, type) {
+        const el = document.getElementById("aModalStatusMsg");
+        el.textContent = msg; el.className = `amodal-status visible ${type}`;
+    }
+
+    /* =========================================================
+       TOPIC MODAL
+       ========================================================= */
+    function openTopicModal() { document.getElementById("topicModal").classList.add("open"); renderTopicList(); }
+    function closeTopicModal() {
+        document.getElementById("topicModal").classList.remove("open");
+        document.getElementById("newTopicInput").value = "";
+        const ts = document.getElementById("topicStatus");
+        if (ts) { ts.textContent = ""; ts.className = "modal-status"; }
+    }
+
+    function renderTopicList() {
+        const topicNames = topics.map(t => t["Topic"] || "").filter(Boolean).sort();
+        document.getElementById("topicList").innerHTML = topicNames.length
+            ? topicNames.map(t => `<div style="padding:6px 8px;border-bottom:1px solid var(--glass-border);font-size:13px;color:var(--foam);">${t}</div>`).join("")
+            : `<div style="font-size:12px;color:var(--foam-dim);padding:8px;">No topics yet.</div>`;
+    }
+
+    async function saveTopic() {
+        const inp = document.getElementById("newTopicInput");
+        const btn = document.getElementById("saveTopicBtn");
+        const ts  = document.getElementById("topicStatus");
+        const v   = inp.value.trim();
+        if (!v) return;
+        btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`;
+        try {
+            await appendSheet(DOMAIN.notes, "Topics", { TopicID: noteId(), Topic: v });
+            inp.value = "";
+            await loadAll(true);
+            // Populate the new topic into the Note modal dropdown
+            document.getElementById("fTopic").value = v;
+            // Close the topic modal
+            closeTopicModal();
+            AuditLog.load();
+        } catch(e) {
+            ts.textContent = "Error: " + e.message; ts.className = "modal-status visible error";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Add";
+        }
+    }
+
+    document.querySelectorAll(".export-note").forEach(btn =>
+      btn.addEventListener("click", e => {
+          e.stopPropagation();
+          exportNoteToSheet(btn.dataset.id);
+      }));
+
+    /* =========================================================
+       EVENT WIRING
+       ========================================================= */
+    document.getElementById("newNoteBtn").addEventListener("click", () => openNoteModal());
+    document.getElementById("modalClose").addEventListener("click", closeNoteModal);
+    document.getElementById("modalCancel").addEventListener("click", closeNoteModal);
+    document.getElementById("modalSave").addEventListener("click", saveNote);
+    document.getElementById("modalDelete").addEventListener("click", deleteNote);
+    document.getElementById("addActionBtn").addEventListener("click", addActionRow);
+    document.getElementById("addCopyInBtn").addEventListener("click", addCopyIn);
+    document.getElementById("fCopyInInput").addEventListener("keydown", e => { if (e.key==="Enter") { e.preventDefault(); addCopyIn(); } });
+    document.getElementById("fAttachments").addEventListener("input", renderAttachPreview);
+    document.getElementById("addTopicBtn").addEventListener("click", openTopicModal);
+    document.getElementById("topicModalClose").addEventListener("click", closeTopicModal);
+    document.getElementById("topicModalCancel").addEventListener("click", closeTopicModal);
+    document.getElementById("saveTopicBtn").addEventListener("click", saveTopic);
+    document.getElementById("newTopicInput").addEventListener("keydown", e => { if (e.key==="Enter") { e.preventDefault(); saveTopic(); } });
+    document.getElementById("refreshBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("refreshBtn");
+        btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`;
+        await loadAll(); btn.disabled = false; btn.textContent = "Refresh";
+    });
+    document.getElementById("notesSearch").addEventListener("input", renderTable);
+    document.getElementById("filterType").addEventListener("change", renderTable);
+    document.querySelector(".notes-table thead").addEventListener("click", e => {
+        const th = e.target.closest("th.sortable"); if (!th) return;
+        const key = th.dataset.sort;
+        noteSort = noteSort.key === key
+            ? { key, dir: noteSort.dir === "asc" ? "desc" : "asc" }
+            : { key, dir: key === "date" || key === "actions" || key === "attachments" ? "desc" : "asc" };
+        renderTable();
+    });
+    document.getElementById("filterTopic").addEventListener("change", renderTable);
+    document.getElementById("filterAction").addEventListener("change", renderTable);
+    document.getElementById("noteModal").addEventListener("click", e => { if (e.target===e.currentTarget) closeNoteModal(); });
+    document.getElementById("topicModal").addEventListener("click", e => { if (e.target===e.currentTarget) closeTopicModal(); });
+
+    // Action Items table filters
+    document.getElementById("actionsSearch").addEventListener("input", renderActionsTable);
+    document.getElementById("filterActionStatus").addEventListener("change", renderActionsTable);
+    document.getElementById("filterActionMember").addEventListener("change", renderActionsTable);
+
+    // Action Edit Modal
+    document.getElementById("actionModalClose").addEventListener("click", closeActionEditModal);
+    document.getElementById("actionModalCancel").addEventListener("click", closeActionEditModal);
+    document.getElementById("actionModalSave").addEventListener("click", () => saveActionEdit());
+    document.getElementById("actionModalComplete").addEventListener("click", () =>
+        saveActionEdit(document.getElementById("actionModalComplete").textContent === "Reopen" ? "Open" : "Done"));
+    document.getElementById("actionEditModal").addEventListener("click", e => { if (e.target===e.currentTarget) closeActionEditModal(); });
+    document.getElementById("completeNoteCancel").addEventListener("click", () =>
+        document.getElementById("completeNoteModal").classList.remove("open"));
+    document.getElementById("completeNoteConfirm").addEventListener("click", () => {
+        document.getElementById("completeNoteModal").classList.remove("open");
+        document.getElementById("modalComplete").click();        // reuse the existing Mark Complete logic
+    });
+    document.getElementById("modalComplete").addEventListener("click", async () => {
+        const n = notes.find(x => gv(x,"NoteID") === editingNoteId);
+        if (!n) return;
+        const done = gv(n,"Status").toLowerCase() === "complete";
+        if (!done && actionRows.some(a => a.action.trim() && (a.status || "Open").toLowerCase() !== "done")) {
+            showModalStatus("Complete all outstanding actions before completing this note.", "error");
+            return;
+        }
+        const btn = document.getElementById("modalComplete"), label = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> ${done ? "Reopening…" : "Completing…"}`;
+        const status = done ? "Active" : "Complete";
+        try {
+            await updateSheet(DOMAIN.notes, "Notes", editingNoteId, { Status: status, LastUpdated: new Date().toISOString() });
+            n.Status = status;
+            renderTable();
+            closeNoteModal();
+        } catch (e) {
+            showModalStatus(e.message, "error");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = label;
+        }
+    });
+
+        loadAll();
+        if(window.lucide)lucide.createIcons();
+
+    
+</script>
+<script>        
+    Promise.all([
+        fetch('nav.html').then(r => r.text()),
+        fetch('auditLog.html').then(r => r.text()),
+
+    ]).then(([navHtml, auditHtml, healthHtml]) => {
+        document.getElementById('nav-placeholder').innerHTML = navHtml;
+        document.getElementById('auditLog-placeholder').innerHTML = auditHtml;
+
+        AuditLog.init();
+        Nav.init();  // scans after all panels are in the DOM
+
+        if (window.lucide) lucide.createIcons();
+    });
+</script>
+</body>
+</html>

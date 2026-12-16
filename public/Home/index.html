@@ -1,0 +1,4607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sydney Maritime Modellers Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Shared design tokens, glass/panel primitives, nav, buttons, badges,
+     tabs, search, filter buttons, member/app drawers & lists, tile-grid,
+     tag, footer — now in theme.css. Below is page-specific layout only. */
+
+
+  /* =========================================================
+     HERO & BINNACLE
+     ========================================================= */
+  main{ position:relative; z-index:1; }
+
+  .hero{
+    max-width:1180px; margin:0 auto;
+    padding:60px 28px 40px;
+    display:grid; grid-template-columns:1.1fr 0.9fr; gap:48px; align-items:center;
+  }
+  @media (max-width:900px){
+    .hero{ grid-template-columns:1fr; padding-top:40px; text-align:center; }
+    .hero .binnacle-wrap{ order:-1; margin:0 auto; }
+  }
+
+  .sailing-norwest {
+    font-family: 'Saira Extra Condensed', sans-serif;
+    font-weight: 300;
+    text-transform:uppercase; color:var(--glow);
+  }
+
+  .binnacle-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+ 
+  .binnacle-wrap img {
+    mix-blend-mode: multiply;
+  }
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'Saira Extra Condensed', sans-serif;
+    text-transform:uppercase; color:var(--glow);
+    padding:6px 12px; border-radius:100px;
+    background:var(--glass-fill); border:1px solid var(--glass-border);
+    margin-bottom:22px;
+  }
+  .eyebrow .dot{
+    width:6px; height:6px; border-radius:50%; background:var(--glow);
+    box-shadow:0 0 8px var(--glow);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+  h1{
+    font-family:var(--font-display); font-weight:700;
+    font-size:clamp(34px, 5vw, 56px); line-height:1.05; letter-spacing:-0.01em;
+    color:var(--foam); margin-bottom:18px;
+  }
+  h1 em{ font-style:normal; color:var(--glow); }
+
+  .subh{ font-size:12px; color:var(--glow); }
+
+  .lede{
+    font-size:16px; line-height:1.6; color:var(--foam-dim);
+    margin-bottom:28px;
+  }
+  @media (max-width:900px){ .lede{ margin-inline:auto; } }
+
+  .hero-actions{ display:flex; gap:12px; flex-wrap:wrap; }
+  @media (max-width:900px){ .hero-actions{ justify-content:center; } }
+
+
+  .conditions{
+    display:flex; gap:10px; margin-top:34px; flex-wrap:wrap;
+  }
+  @media (max-width:900px){ .conditions{ justify-content:center; } }
+  .cond-pill{
+    padding:9px 14px; border-radius:12px;
+    display:flex; flex-direction:column; gap:2px; min-width:88px;
+  }
+  .cond-pill .label{
+    font-family:var(--font-data); font-size:9.5px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--foam-dim); text-align: center;
+  }
+  .cond-pill .value{
+    font-family:var(--font-data); font-size:15px; color:var(--foam); font-weight:500; text-align: center; 
+  }
+  .cond-pill .value.accent{ color:var(--signal); }
+
+
+  /* =========================================================
+     LATEST RESULTS RIBBON
+     ========================================================= */
+  .feed-card{ padding:24px; }
+  .feed-head{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px; margin-bottom:18px;
+  }
+  .feed-title{ display:flex; align-items:center; gap:10px; }
+  .feed-title .dot{
+    width:7px; height:7px; border-radius:50%; background:var(--signal);
+    box-shadow:0 0 8px var(--signal);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  .feed-title h3{ font-family:var(--font-display); font-size:18px; font-weight:600; color:var(--foam); }
+  .feed-meta{
+    font-family:var(--font-data); font-size:11px; letter-spacing:0.08em;
+    color:var(--glow); text-transform:uppercase;
+  }
+
+  /* Insignia Badge for Standings */
+  .class-insignia {
+    height: 46px;           /* tall enough to be visible alongside h3 */
+    width: auto;
+    max-width: 100px;
+    object-fit: contain;
+    align-self: center;
+    background: rgba(255,255,255,0.85);
+    border-radius: 6px;
+    padding: 4px;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .class-insignia:hover {
+    transform: scale(1.05);
+  }
+
+  .ribbon{
+    display:flex; gap:12px; overflow-x:auto; padding:4px 2px 12px;
+    scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+  }
+  .ribbon::-webkit-scrollbar{ height:6px; }
+  .ribbon::-webkit-scrollbar-thumb{ background:var(--glass-border); border-radius:10px; }
+
+  .finish-chip {
+    scroll-snap-align: start;
+    flex: none;
+    width: 165px;
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    row-gap: 4px;
+    column-gap: 4px;
+    align-items: baseline;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  .finish-chip:hover { 
+    transform: translateY(-3px); 
+    border-color: rgba(94, 234, 212, 0.35); 
+  }
+
+  /* Top Left */
+  .finish-chip .pos {
+    grid-row: 1;
+    grid-column: 1;
+    font-family: var(--font-data); 
+    font-size: 22px; 
+    font-weight: 500; 
+    color: var(--foam);
+    display: flex; 
+    align-items: baseline; 
+    gap: 2px;
+  }
+
+  .finish-chip .pos small { 
+    font-size: 11px; 
+    color: var(--foam-dim); 
+    font-weight: 400; 
+  }
+
+  /* Top Right */
+  .finish-chip .points {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    font-family: var(--font-data); 
+    font-size: 22px; 
+    font-weight: 500;
+    display: flex; 
+    align-items: baseline; 
+    gap: 2px;
+  }
+
+  .finish-chip .points::after {
+    content: "pts";
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--foam-dim);
+  }
+
+  /* Bottom Left */
+  .finish-chip .sail-no {
+    grid-row: 2;
+    grid-column: 1;
+    font-family: var(--font-data); 
+    font-size: 11px; 
+    color: var(--glow);
+  }
+
+  /* Under the points: boat class */
+  .finish-chip .boat-class {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+    font-family: var(--font-data);
+    font-size: 11px;
+    color: var(--foam-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Bottom Right (Follows Sail No) */
+  .finish-chip .sailor {
+    grid-row: 3;
+    grid-column: 1;
+    font-family: var(--font-body); 
+    font-size: 13.5px; 
+    font-weight: 600; 
+    color: var(--foam);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Podium Styles */
+  .finish-chip.p1 { border-color: rgba(255, 209, 102, 0.55); }
+  .finish-chip.p1 .pos { color: #ffd166; }
+  .finish-chip.p2 { border-color: rgba(200, 214, 224, 0.5); }
+  .finish-chip.p2 .pos { color: #dbe6ea; }
+  .finish-chip.p3 { border-color: rgba(255, 140, 94, 0.5); }
+  .finish-chip.p3 .pos { color: var(--signal); }
+
+    /* ===== Results module-specific styles ===== */
+  .class-select-wrap {
+    display: inline-block;
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .class-select {
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 10px 40px 10px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--glow), #38bfa1);
+    color: var(--ocean-deep);
+    border: none;
+    outline: none;
+    box-shadow: 0 8px 24px rgba(94,234,212,0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .class-select:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(94,234,212,0.35); }
+  .class-select-wrap::after {
+    content: "▾";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ocean-deep);
+    pointer-events: none;
+    font-size: 16px;
+  }
+  .class-select option { background: var(--ocean-mid); color: #fff; }
+
+
+  .round-tabs{ display:flex; gap:6px; margin-bottom:16px; }
+  .round-tab{
+    font-family:var(--font-data); font-size:11.5px; letter-spacing:.04em;
+    padding:6px 12px; border-radius:8px; cursor:pointer;
+    background:transparent; border:1px solid var(--glass-border); color:var(--foam-dim);
+  }
+  .round-tab.active{ background:var(--glass-fill-hi); color:var(--glow); border-color:var(--glow); }
+
+  .sheet-meta{
+    font-family:var(--font-data); font-size:12px; color:var(--foam-dim);
+    margin-bottom:12px; padding:10px 14px;
+    background:var(--glass-fill); border:1px solid var(--glass-border); border-radius:10px;
+  }
+
+
+  .standings-status{ font-family:var(--font-data); font-size:11.5px; color:var(--foam-dim); margin-bottom:10px; min-height:16px; }
+
+  table.standings{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.standings th{
+    font-family:var(--font-data); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--glow); text-align:left; padding:9px 4px; border-bottom:1px solid var(--glass-border);
+    position:sticky; top:0; background:rgba(15,53,80,0.85);
+  }
+  table.standings th.col-center, table.standings td.col-center{ text-align:center; }
+  table.standings td.race-code{ font-size:10.5px; letter-spacing:.2px; color:var(--foam-dim); }
+  table.standings td{ padding:9px 4px; border-bottom:1px solid rgba(255,255,255,0.06); color:var(--foam); }
+  table.standings th:first-child,
+  table.standings td:first-child { width:30px; min-width:30px; max-width:40px; text-align:center; padding-left:2px; padding-right:8px; }
+  table.standings th:nth-child(2),
+  table.standings td:nth-child(2) { width:40px; min-width:40px; max-width:50px; text-align:center; padding-left:6px; padding-right:8px; }
+  table.standings tbody tr:hover{ background:var(--glass-fill); }
+  table.standings tbody tr:nth-child(1) td:first-child{ color:#ffd166; font-weight:700; }
+  table.standings tbody tr:nth-child(2) td:first-child{ color:#dbe6ea; font-weight:700; }
+  table.standings tbody tr:nth-child(3) td:first-child{ color:var(--signal); font-weight:700; }
+  
+  .table-scroll{ 
+    overflow-x:auto; 
+    overflow-y:visible; 
+    border-radius:12px; 
+    -webkit-overflow-scrolling:touch;
+  }
+
+  @media (max-width:640px){
+    #race-results-hub.container{ padding:0 10px; }
+    #race-results-hub .feed-card{ padding:16px 8px; }
+    #race-results-hub .table-scroll{ margin:0 -8px; width:calc(100% + 16px); border-radius:0; }
+    table.standings th:first-child,
+    table.standings td:first-child{ padding-left:4px; padding-right:4px; }
+    table.standings th:nth-child(2),
+    table.standings td:nth-child(2){ padding-left:4px; padding-right:4px; }
+  }
+
+  /* =========================================================
+     MEMBERSHIP STATS GRID
+     ========================================================= */
+  .stats-grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-bottom:16px;
+  }
+  @media (max-width:900px){ .stats-grid{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:500px){ .stats-grid{ grid-template-columns:1fr; } }
+
+  .stat-card{
+    padding:20px; display:flex; flex-direction:column; gap:8px;
+  }
+  .stat-card .label{
+    font-family:var(--font-data); font-size:11px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--foam-dim);
+  }
+  .stat-card .val{
+    font-family:var(--font-display); font-size:32px; font-weight:700; color:var(--foam);
+  }
+  .stat-card .sub{ font-size:12px; color:var(--glow); }
+
+  .status-breakdown{
+    padding:20px; display:grid; grid-template-columns:repeat(4, 1fr); gap:12px;
+  }
+  @media (max-width:768px){ .status-breakdown{ grid-template-columns:repeat(2, 1fr); } }
+
+  .status-item{
+    background:var(--glass-fill); border:1px solid var(--glass-border);
+    padding:12px; border-radius:12px; display:flex; flex-direction:column; gap:4px;
+  }
+  .status-item .s-name{ font-family:var(--font-data); font-size:10.5px; text-transform:uppercase; color:var(--foam-dim); }
+  .status-item .s-num{ font-family:var(--font-data); font-size:18px; font-weight:600; color:var(--foam); }
+  .status-item.received{ border-left:3px solid #60a5fa; }
+  .status-item.progress{ border-left:3px solid #f59e0b; }
+  .status-item.awaiting{ border-left:3px solid var(--signal); }
+  .status-item.processed{ border-left:3px solid var(--glow); }
+
+  /* ===== Topic selection (Membership Statistics) ===== */
+  .stat-card{ cursor:pointer; transition:transform 0.15s ease, border-color 0.15s ease; }
+  .stat-card:hover{ transform:translateY(-2px); border-color:rgba(94,234,212,0.35); }
+  .stat-card.selected{ border-color:rgba(94,234,212,0.55); }
+  .stat-card:focus-visible{ outline:2px solid var(--glow); outline-offset:2px; }
+
+  .breakdown-title{
+    grid-column:1 / -1;
+    font-family:var(--font-data); font-size:10.5px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--foam-dim);
+    padding-left:2px; margin-bottom:2px;
+  }
+
+  /* =========================================================
+     WEATHER & NEXT EVENT DUO
+     ========================================================= */
+  
+  .duo-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:20px;
+  }
+  
+  @media (max-width: 960px) { .duo-grid { grid-template-columns: 1fr; } }
+
+  .weather-card, .next-event-card{ padding:24px; }
+
+  .weather-week{
+    display:grid; 
+    grid-template-rows:repeat(7, 1fr); 
+    gap:8px; 
+    margin-top:16px;
+  }
+
+  /* weather rules for @media (max-width:600px)*/
+  @media (max-width: 600px) {
+
+    .weather-card,
+    .next-event-card {
+      padding: 16px;
+    }
+
+    /* Keep vertical stack on mobile, just tighten the pills */
+    .weather-week {
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .day-pill {
+      flex-direction: column;   /* day name, icon, temp, wind all in a row */
+      align-items: center;
+      padding: 10px 8px;
+      gap: 4px;
+    }
+
+    .race-card {
+      max-width: 100%;
+      height: 200px;
+    }
+  }
+
+  .day-pill {
+    position: relative;
+    color: white;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 70px;
+    background-size: cover;
+    background-position: center;
+    overflow: hidden; /* keeps the bg image inside the rounded corners */
+  }
+
+  .day-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: inherit;
+    z-index: 0;
+  }
+
+  .day-pill > * {
+    position: relative;
+    z-index: 1;
+  }
+  .day-pill .d-desc{
+    font-family: var(--font-body);
+    font-size: 11px;
+    color: var(--foam);
+    min-width: 70px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .day-pill .d-name{ font-family:var(--font-data); font-size:11px; color:var(--glow); text-transform:uppercase; }
+  .day-pill .d-icon{ font-size:18px; margin:2px 0; }
+  .day-pill .d-temp{ font-family:var(--font-data); font-size:13px; font-weight:600; color:var(--glow); }
+  .day-pill .d-wind{ font-family:var(--font-data); font-size:10px; color:var(--glow); }
+  .day-pill .d-rain{ font-family:var(--font-data); font-size:10px; color:var(--glow); }
+  .day-pill .d-uv{ font-family:var(--font-data); font-size:10px; color:var(--glow); }
+
+  /* =========================================================
+    MOBILE — Weather & Next Event duo
+    ========================================================= */
+  @media (max-width: 600px) {
+
+    .weather-card,
+    .next-event-card {
+      padding: 16px;
+    }
+
+    /* weather-week stays as grid — no override needed, base style is correct */
+
+    .day-pill {
+      flex-direction: row;    /* keep horizontal bar layout within each pill */
+      align-items: center;
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .race-card {
+      max-width: 100%;
+      height: 200px;
+    }
+  }
+
+  .event-details{ display:flex; flex-direction:column; gap:14px; margin-top:16px; }
+  .event-badge{
+    display:inline-block; font-family:var(--font-data); font-size:10.5px; letter-spacing:0.1em;
+    text-transform:uppercase; padding:4px 10px; border-radius:6px;
+    background:rgba(255,106,61,0.2); border:1px solid var(--signal); color:var(--signal);
+    width:fit-content;
+  }
+  .event-title{ font-family:var(--font-display); font-size:20px; font-weight:600; color:var(--foam); }
+  .event-info-list{ list-style:none; display:flex; flex-direction:column; gap:8px; font-size:13.5px; color:var(--foam-dim); }
+  .event-info-list li{ display:flex; align-items:center; gap:8px; }
+
+  /* =========================================================
+     ANNUAL CALENDAR GRID
+     ========================================================= */
+  .calendar-card{ padding:24px; }
+  .calendar-grid{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:16px;
+  }
+  @media (max-width:840px){ .calendar-grid{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:540px){ .calendar-grid{ grid-template-columns:1fr; } }
+
+  .cal-month{
+    background:var(--glass-fill); border:1px solid var(--glass-border);
+    border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px;
+  }
+  .cal-month h4{
+    font-family:var(--font-display); font-size:15px; color:var(--glow); border-bottom:1px solid var(--glass-border); padding-bottom:6px;
+  }
+  .cal-event-item{ font-size:12.5px; display:flex; flex-direction:column; gap:2px; }
+  .cal-event-item .date{ font-family:var(--font-data); font-size:11px; color:var(--signal); }
+  .cal-event-item .name{ color:var(--foam); font-weight:500; }
+
+
+  /* =========================================================
+  APPS SCRIPT & SHEETS PLACEHOLDERS
+  ========================================================= */
+  .app-placeholder{
+    border:2px dashed var(--glass-border); border-radius:16px;
+    padding:32px 20px; text-align:center;
+    background:rgba(7,27,44,0.3);
+    display:flex; flex-direction:row; align-items:center; justify-content:center; gap:10px;
+    margin-top:16px;
+    gap:16px;
+  }
+  .app-placeholder code{
+    font-family:var(--font-data); font-size:12px; color:var(--glow);
+    background:rgba(0,0,0,0.3); padding:4px 8px; border-radius:6px;
+  }
+  
+
+    /* Calendar event item — icon left, text right */
+  .cal-event-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .cal-class-img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    flex-shrink: 0;
+    border-radius: 4px;
+  }
+
+  .cal-class-img--placeholder {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .cal-event-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+/* =========================================================
+      next event card 
+    ========================================================= */
+  /* Card Container */
+  .race-card {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    text-align: center;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .race-card img.race-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+
+  .race-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(160,160,160,0.15), rgba(160,160,160,0.45));
+    z-index: 1;
+  }
+
+  .race-card .card-content {
+    position: relative;
+    z-index: 2;
+    color: var(--foam);
+  }
+
+  .race-card .heading h2 {
+    margin: 0;
+    padding: 10px 0;
+    font-size: 1.3em;
+    color: var(--foam);
+  }
+
+  .race-card .race-time {
+    font-size: 1.2em;
+    font-weight: bold;
+    color: #ffd700;
+    margin-bottom: 15px;
+  }
+
+  .race-card .weather-panel--hourly{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+    width:100%;
+  }
+
+  .race-card .weather-cards-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .race-card .weather-mini-card {
+    background: rgba(192,192,192,0.1);
+    backdrop-filter: blur(6px);
+    color: var(--foam);
+    border-radius: 5px;
+    padding: 8px;
+    flex: 0 0 80px;
+    max-width: 110px;
+    font-size: 14px;
+    display: flex; 
+    justify-content: space-evenly;  
+    align-items: center;               
+    width:auto;             
+    flex-direction:column;
+    margin-top:0;   
+  }
+  
+  .race-card .daily-desc {
+    flex: 1;
+  }
+
+  .race-card .weather-mini-card .time { font-size: 0.75em; opacity: 0.85; }
+  .race-card .weather-mini-card .temp { font-size: 1.4em; font-weight: 600; }
+  .race-card .weather-mini-card .wind,
+  .race-card .weather-mini-card .rain,
+  .race-card .weather-mini-card .uvRow { font-size: 1em; opacity: 0.85; }
+  .race-card .weather-mini-card .uvVal { font-size: 1em; font-weight: 600; }
+
+  .race-card .weather-panel--daily{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    width:100%;
+    text-align:left;
+    background:rgba(192,192,192,0.1);
+    backdrop-filter:blur(6px);
+    border-radius:8px;
+    padding:12px 14px;
+  }
+  .race-card .daily-row--summary{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+
+  .race-card.daily-desc {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--foam);
+    flex: 1;
+    text-align: center;
+    padding: 0 6px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .race-card .daily-icon{
+    font-size:1.6em; 
+    flex-shrink:0; 
+    line-height: 1;
+    flex: none;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+    }
+  .race-card .daily-temps{ 
+    font-size:1.3em; 
+    font-weight:600; 
+    white-space:nowrap; 
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    flex: none;
+  }
+  .race-card .daily-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:0.95em;
+    opacity:0.9;
+  }
+
+  .boat-panel-body { padding: 20px 24px 24px; }
+ 
+ 
+  /* ── Members table ── */
+  .members-table-wrap {
+    max-height: 420px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+  }
+ 
+  .members-table-wrap::-webkit-scrollbar { width: 6px; }
+  .members-table-wrap::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+ 
+  table.members {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+ 
+  table.members th {
+    font-family: var(--font-data);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--glow);
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--glass-border);
+    position: sticky; top: 0;
+    background: rgba(15,53,80,0.92);
+    white-space: nowrap;
+  }
+ 
+  table.members td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    color: var(--foam);
+    vertical-align: middle;
+  }
+ 
+  table.members tbody tr {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  table.members th:not(:first-child),
+  table.members td:not(:first-child) {
+    text-align: center;
+  }
+ 
+  table.members tbody tr:hover { background: var(--glass-fill-hi); }
+  table.members tbody tr:last-child td { border-bottom: none; }
+ 
+  /* Name cell */
+  .member-name { font-weight: 600; color: var(--foam); }
+ 
+  /* Membership badge */
+
+  /* Committee indicator */
+  .whatsApp-yes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--whatsapp);
+  }
+  /* Committee indicator */
+  .committee-yes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--glow);
+  }
+
+    /* Committee indicator */
+  .inactive-yes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--signal);
+  }
+ 
+  .committee-yes::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--glow);
+    box-shadow: 0 0 6px var(--glow);
+    display: inline-block;
+  }
+ 
+  /* WhatsApp link */
+  .wa-link {
+    color: #4ade80;
+    text-decoration: none;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+ 
+  .wa-link:hover { text-decoration: underline; }
+ 
+  /* Empty / loading state */
+  .state-row td {
+    text-align: center;
+    padding: 32px 12px;
+    color: var(--foam-dim);
+    font-size: 13px;
+    cursor: default;
+  }
+ 
+  .state-row:hover { background: transparent !important; }
+ 
+  /* ── Member count chip ── */
+  .count-chip {
+    font-family: var(--font-data);
+    font-size: 11px;
+    color: var(--foam-dim);
+    margin-bottom: 10px;
+  }
+ 
+  .count-chip strong { color: var(--foam); }
+ 
+
+  #boatClassFilters {
+    min-width: 0; max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  #boatClassFilters .boat-emblem-pill {
+    width: 44px; height: 44px; padding: 0; border-radius: 50%;
+    justify-content: center; background: #fff; border: 2px solid var(--glass-border);
+  }
+  #boatClassFilters .boat-emblem-pill .cal-filter-icon {
+    width: 30px; height: 30px; background: none; padding: 0; border-radius: 0; backdrop-filter: none;
+  }
+  #boatClassFilters .boat-emblem-pill:hover { background: #fff; border-color: var(--foam-dim); }
+  #boatClassFilters .boat-emblem-pill.active { background: #fff; border-color: var(--glow); box-shadow: 0 0 0 2px var(--glow); }
+
+  #boatClassFilters .filter-row--classes {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; min-width: 0; max-width: 100%;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 3px 2px;
+  }
+  #boatClassFilters .filter-row--classes::-webkit-scrollbar { display: none; }
+  #boatClassFilters .boat-emblem-pill { flex: none; }
+
+  .filter-row--classes,
+  .filter-row--subfilters {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .latest-class-emblem {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 6px;
+    padding: 3px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  }
+
+  .championship-selector-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:16px;
+  }
+
+  .championship-selector-row .class-select-wrap{
+    margin-bottom:0;
+  }
+
+  .class-insignia{
+    margin-left:auto;   /* pushes icon to the far right */
+  }
+
+  /* =========================================================
+     MOBILE NAV MENU (toggle fix)
+     ========================================================= */
+  @media (max-width:900px){
+    .nav-links{
+      display:none;
+      position:absolute;
+      top:100%; left:0; right:0;
+      flex-direction:column;
+      gap:0;
+      background:rgba(15,53,80,0.97);
+      border-top:1px solid var(--glass-border);
+      padding:8px 16px 16px;
+      z-index:50;
+    }
+    .nav-links.nav-open{ display:flex; }
+    .nav-links .nav-item{ width:100%; }
+    .nav-links .dropdown-menu{ position:static; display:block; box-shadow:none; background:transparent; border:none; padding-left:12px; }
+    .nav-toggle{ display:inline-flex; }
+  }
+
+  .app-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 14px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      gap:12px;
+  }
+
+  .app-row-content{
+      flex:1;
+      margin-left:10px;
+  }
+
+  .app-row-right{
+      display:flex;
+      align-items:center;
+      gap:8px;
+  }
+
+  .app-detail-section {
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 16px;
+  }
+
+  .boat-class-icon{
+      height:32px;
+      width:40px;
+      object-fit:contain;
+      /* opacity:.85;  */
+      background:rgba(228, 222, 222, 0.781);
+      border-radius:4px;
+      padding:3px;
+  }
+
+  /* filters, count and boat rows scroll together; search stays on top */
+  .boat-scroll {
+    max-height: 560px; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .boat-scroll::-webkit-scrollbar { display: none; }
+  .boat-scroll #boatList { max-height: none; overflow: visible; }
+
+  #boatList {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .member-chevron,
+  .boat-chevron {
+      margin-left: auto;
+      margin-right: 4px;
+      width: 16px;
+      height: 16px;
+      color: var(--foam-dim);
+      opacity: .55;
+      flex-shrink: 0;
+      transition: opacity .15s ease, transform .15s ease;
+  }
+
+  .app-row:hover .member-chevron,
+  .app-row:hover .boat-chevron {
+      opacity: .9;
+      transform: translateX(2px);
+  }
+
+  .member-avatar,
+  .member-icon {
+      margin-left: 2px;
+  }
+
+  .sail-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.25);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+
+  /* Boat Modal Styling */
+  .boat-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+
+  .boat-modal-card {
+    background: #3c759b;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    animation: boatModalFadeIn 0.2s ease-out;
+  }
+
+  @keyframes boatModalFadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .boat-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .boat-modal-header-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .boat-modal-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .boat-modal-subtitle {
+    margin: 2px 0 0 0;
+    font-size: 0.875rem;
+    color: #6b7280;
+  }
+
+  .boat-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+  }
+
+  .boat-modal-close:hover {
+    color: #111827;
+    background: #f3f4f6;
+  }
+
+  .boat-modal-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .boat-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .boat-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #f9fafb;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #f3f4f6;
+  }
+
+  .boat-detail-item.full-width {
+    grid-column: span 2;
+  }
+
+  .boat-detail-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+  }
+
+  .boat-detail-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .boat-detail-notes {
+    margin: 4px 0 0 0;
+    font-size: 0.875rem;
+    color: #374151;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  .member-chevron{
+      margin-left:auto;
+      width:16px;
+      height:16px;
+      color:var(--foam-dim);
+      opacity:.55;
+      flex-shrink:0;
+      transition:opacity .15s ease, transform .15s ease;
+  }
+
+  .app-row:hover .member-chevron{
+      opacity:.9;
+      transform:translateX(2px);
+  }
+
+  /* Liquid Glass Select Controls */
+    #avg-score-requests select {
+      color-scheme: dark; /* Forces native OS dropdown popups into dark mode */
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(10, 20, 32, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+      color: var(--foam, #ffffff);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    #avg-score-requests select:focus {
+      border-color: var(--glow, #257fb6);
+      box-shadow: 0 0 12px rgba(37, 127, 182, 0.35);
+    }
+
+    /* Option Items (Dropdown List) Liquid Glass Dark Theme Fix */
+    #avg-score-requests select option {
+      background-color: #0d1622; /* Liquid glass dark background */
+      color: #ffffff;
+      padding: 10px;
+    }
+
+    #avg-score-requests select option:disabled {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    /* Inputs alignment */
+    #avg-score-requests input[type="text"]:not(.search-input),
+    #avg-score-requests input[type="date"] {
+      color-scheme: dark;
+      background: rgba(10, 20, 32, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+      color: var(--foam, #ffffff);
+    }
+
+    /* =========================================================
+      HAVE YOUR SAY & LIQUID GLASS FORM CONTROLS
+      ========================================================= */
+    #have-your-say select {
+      color-scheme: dark;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(10, 20, 32, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+      color: var(--foam, #ffffff);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    #have-your-say select:focus {
+      border-color: var(--glow, #257fb6);
+      box-shadow: 0 0 12px rgba(37, 127, 182, 0.35);
+    }
+
+    #have-your-say select option {
+      background-color: #0d1622;
+      color: #ffffff;
+      padding: 10px;
+    }
+
+    #have-your-say select option:disabled {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    #have-your-say input[type="text"]:not(.search-input),
+    #have-your-say input[type="date"],
+    #have-your-say textarea {
+      color-scheme: dark;
+      background: rgba(10, 20, 32, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+      color: var(--foam, #ffffff);
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    #have-your-say textarea:focus,
+    #have-your-say input[type="text"]:not(.search-input):focus,
+    #have-your-say input[type="date"]:focus {
+      border-color: var(--glow, #257fb6);
+      box-shadow: 0 0 12px rgba(37, 127, 182, 0.35);
+    }
+
+    /* User name read-only label/badge */
+    .hys-user-badge {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(10, 20, 32, 0.45);
+      border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+      color: var(--foam, #ffffff);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 40px;
+      box-sizing: border-box;
+    }
+
+/* ── My Details modal ── */
+.md-overlay{position:fixed;inset:0;background:rgba(7,27,44,.7);backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:28px 16px;z-index:1000}
+.md-card{position:relative;width:100%;max-width:750px;padding:24px;border-radius:20px;background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid var(--glass-border);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:0 32px 64px rgba(2,10,18,.55)}
+.md-card .drawer-close{position:absolute;top:14px;right:14px}
+.md-head{display:flex;gap:16px;align-items:center;margin-bottom:18px;padding-right:40px}
+.md-head img{width:56px;height:56px;border-radius:20%;border:1px solid var(--glass-border);object-fit:cover}
+.md-head h2{font-size:20px;font-weight:700}
+.md-head p{font-size:13px;color:var(--foam-dim);margin-top:4px}
+.md-sec{background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:16px;padding:18px;margin-bottom:16px}
+.md-sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.md-sec h3{font-size:15px;font-weight:600}
+.md-pills{display:flex;gap:6px;flex-wrap:wrap}
+.md-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.md-grid .full{grid-column:1/-1}
+@media(max-width:560px){.md-grid{grid-template-columns:1fr}}
+.md-field{display:flex;flex-direction:column;gap:4px}
+.md-field label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--foam-dim)}
+.md-field input,.md-field select{padding:10px 12px;border-radius:10px;background:rgba(10,20,32,.55);border:1px solid var(--glass-border);color:var(--foam);font:inherit;font-size:13px;outline:none;color-scheme:dark}
+.md-field input:focus,.md-field select:focus{border-color:rgba(94,234,212,.45)}
+.md-field input:disabled{opacity:.55}
+.md-check{display:flex;gap:8px;align-items:center;font-size:13px;padding:10px 12px;border-radius:10px;background:var(--glass-fill);border:1px solid var(--glass-border);cursor:pointer}
+.md-check input{accent-color:var(--glow)}
+.md-boat{background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:12px;margin-bottom:8px}
+.md-boat summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:13px;list-style:none}
+.md-boat summary::-webkit-details-marker{display:none}
+.md-boat .md-arrow{display:inline-block;transition:transform .2s;font-size:10px;margin-left:6px}
+.md-boat[open] .md-arrow{transform:rotate(180deg)}
+.md-boat .md-grid{padding:0 12px 12px}
+.md-boat summary>span:first-child{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.md-boat-no{font-weight:700;color:var(--foam-dim);min-width:14px}
+.md-sail{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.35);flex:none}
+.md-new{display:none;margin-top:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px dashed var(--glass-border)}
+.md-actions{display:flex;gap:8px;margin-top:12px}
+#myDone{text-align:center;padding:24px 8px}
+#myDone h3{font-size:20px;color:var(--glow);margin-bottom:8px}
+
+/* ── Tick-step progress modal ── */
+#myProgress{display:none;position:fixed;inset:0;background:rgba(7,27,44,.75);backdrop-filter:blur(8px);align-items:center;justify-content:center;z-index:1100}
+.mp-card{width:100%;max-width:380px;padding:28px 32px;border-radius:20px;background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.07));border:1px solid var(--glass-border);box-shadow:0 32px 64px rgba(2,10,18,.55)}
+.mp-title{font-size:17px;font-weight:700;text-align:center;margin-bottom:20px}
+.mp-list{display:flex;flex-direction:column;gap:14px}
+.mp-step{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--foam-dim);transition:color .2s}
+.mp-step.active{color:var(--foam);font-weight:600}
+.mp-step.completed{color:var(--glow)}
+.mp-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.mp-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
+.mp-spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--glow);border-radius:50%;animation:mpSpin .75s linear infinite}
+@keyframes mpSpin{to{transform:rotate(360deg)}}
+.mp-check{color:var(--glow);font-weight:800}
+</style>
+</head>
+<body>
+  <!-- =========================================================
+  NAVIGATION HEADER
+  ========================================================= -->
+  <header class="nav-glass">
+    <a href="#" class="brand">
+      <img class="logo" src="https://lh3.googleusercontent.com/d/1jy49r9b2qUZbDY31PIhJPE2QmFngPRNg=w200?authuser=0" alt="Logo">
+      <div class="brand-text">
+        <strong>Sydney Maritime Modellers Club</strong>
+        <p class="sailing-norwest">SAILING@NORWEST</p>
+      </div>
+    </a>
+
+    <li class="nav-item" data-min-role="editor">
+      <a href="admin.html" class="nav-link" style="color:var(--signal);">Admin Console</a>
+    </li>
+
+    <ul class="nav-links">
+      <li class="nav-item">
+        <span class="nav-link">Calendar ▾</span>
+        <ul class="dropdown-menu glass">
+          <li><a href="#annual-calendar">Annual Calendar</a></li>
+          <li><a href="#next-event">Next Event</a></li>
+          <li><a href="#reschedule-event">Reschedule Event</a></li>
+        </ul>
+      </li>
+
+      <li class="nav-item">
+        <span class="nav-link">Members ▾</span>
+        <ul class="dropdown-menu glass">
+          <li><a href="#members-list" onclick="return selectMemberTab('members', true)">Members List</a></li>
+          <li><a href="#myDetails" onclick="openMyDetails();return false;">My Details</a></li>
+          <li><a href="#members-list" onclick="return selectMemberTab('applications', true)">Applications</a></li>
+          <li><a href="#boat-register">Boat Register</a></li>
+          <li><a href="#avg-score-requests">Average Score Requests</a></li>
+          <li><a href="#have-your-say">Have Your Say</a></li>
+          <li id="navElection" hidden><a href="nominations.html">Committee Election</a></li>
+        </ul>
+      </li>
+
+      <li class="nav-item">
+        <span class="nav-link">Race Results ▾</span>
+        <ul class="dropdown-menu glass" id="raceResultsDropdown">
+          <li><a href="https://norwest1998.github.io/Home/captureResults.html" target="_blank" rel="noopener noreferrer">Add Race Result</a></li>
+        </ul>
+      </li>
+      
+    </ul>
+
+    <button class="nav-toggle" aria-label="Toggle Navigation" onclick="document.querySelector('.nav-links').classList.toggle('nav-open')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         HERO SECTION
+         ========================================================= -->
+    <section class="hero">
+      <div class="hero-content">
+        <h1>Radio Controlled Sailing, <em>competitive yet social</em></h1>
+        <p class="lede">
+          Home of Australia's premier radio controlled yacht racing venue
+        </p>
+        <div class="hero-actions">
+          <a href="#next-event" class="btn btn-primary">Next Weekend Race</a>
+          <a href="#race-results" class="btn btn-ghost">View Latest Results</a>
+          <a href="liveResults.html" id="btn-live-results" class="btn" style="display: none; background: rgba(255,106,61,0.15); border: 1px solid var(--signal); color: var(--signal); font-weight: 700;">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 8px var(--signal);animation:pulse 2.4s infinite;"></span>
+            Live Results
+          </a>
+        </div>
+
+        <div class="conditions">
+          <div class="cond-pill glass">
+            <span class="label">Course Wind</span>
+            <span class="value accent" id="hero-wind">—</span>
+          </div>
+          <div class="cond-pill glass">
+            <span class="label">Ambient Temp</span>
+            <span class="value" id="hero-temp">—</span>
+          </div>
+          <div class="cond-pill glass">
+            <span class="label">UV Index</span>
+            <span class="value" id="hero-uv">—</span>
+          </div>
+        </div>
+
+      </div>
+      <div class="binnacle-wrap">
+        <img 
+          class="hero-logo"
+          src="/Home/images/logo/smmc-logo.png"
+          alt="Sydney Maritime Modellers Club"
+          style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto;"
+        >
+      </div>
+    </section>
+
+    <!-- =========================================================
+          LATEST RACE RESULTS FEED
+         ========================================================= -->
+    <section id="race-results" class="container">
+      <div class="feed-card glass">
+        <div class="feed-head">
+          <div class="feed-title">
+            <span class="dot"></span>
+            <h3>Latest Race Results</h3>
+            <!-- Class Emblem Icon (38px x 38px) -->
+            <img id="latestClassEmblem" class="latest-class-emblem" src="" alt="Class Emblem" style="width: 38px; height: 38px; object-fit: contain; display: none;">
+          </div>
+          <span class="feed-meta" id="latestResultsMeta">Loading latest round…</span>
+        </div>
+
+        <!-- Populated by loadLatestResults() via the HomePage Data API -->
+        <div class="ribbon" id="resultsRibbon">
+          <div class="finish-chip glass">
+            <div class="pos">–</div>
+            <div class="sailor">Loading…</div>
+            <div class="sail-no">&nbsp;</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="race-results-hub" class="container" style="margin-top:24px;">
+      <div class="feed-card glass">
+        <div class="feed-head">
+          <div class="feed-title">
+            <span class="dot"></span>
+            <h3>Championship Standings</h3>
+          </div>
+
+        </div>
+        <div class="championship-selector-row">
+          <div id="classTabs"></div>
+          <!-- Class Insignia Image Display -->
+          <img id="classInsignia" class="class-insignia" src="" alt="Class Insignia" style="display:none;">
+        </div>
+        <div class="round-tabs" id="roundTabs"></div>
+        <div class="standings-status" id="statusLine"></div>
+        <div class="sheet-meta" id="sheetMeta"></div>
+        <div class="table-scroll">
+          <table class="standings">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MEMBERSHIP STATS SECTION
+         ========================================================= -->
+    <section id="membership-stats" class="container">
+      <div class="section-head">
+        <h2>Membership Statistics</h2>
+        <p>Live stats integrated from Club Registry Sheets</p>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card glass selected" data-topic="members" role="button" tabindex="0">
+          <span class="label">Total Members</span>
+          <span class="val" id="stat-val-members">—</span>
+          <span class="sub" id="stat-sub-members">Loading…</span>
+        </div>
+        <div class="stat-card glass" data-topic="applications" role="button" tabindex="0">
+          <span class="label">Online Applications</span>
+          <span class="val" id="stat-val-applications">—</span>
+          <span class="sub" id="stat-sub-applications">Loading…</span>
+        </div>
+        <div class="stat-card glass" data-topic="boats" role="button" tabindex="0">
+          <span class="label">Registered Boats</span>
+          <span class="val" id="stat-val-boats">—</span>
+          <span class="sub" id="stat-sub-boats">Loading…</span>
+        </div>
+        <div class="stat-card glass" data-topic="financial" role="button" tabindex="0">
+          <span class="label">Financial Status</span>
+          <span class="val" id="stat-val-financial">—</span>
+          <span class="sub" id="stat-sub-financial">Loading…</span>
+        </div>
+      </div>
+
+      <!-- Status Breakdown for the selected topic (rendered by renderBreakdown()) -->
+      <div class="status-breakdown glass" id="statusBreakdown"></div>
+    </section>
+
+    <!-- =========================================================
+         WEATHER & NEXT EVENT DUO
+         ========================================================= -->
+    <section class="container" style="margin-top:40px;">
+      <div class="duo-grid">
+        
+        <!-- Next Event Card -->
+        <div id="next-event" class="next-event-card glass">
+          <div class="feed-head">
+            <div class="feed-title">
+              <h3>Upcoming Weekend</h3>
+            </div>
+            <span class="feed-meta">Event Conditions</span>
+          </div>
+          <!-- Dynamic content from WebApp will load here -->
+          <div id="event-display-container">Loading event details...</div>
+        </div>
+
+        <!-- 7day-forecast Card -->
+        <div id="7day-forecast" class="weather-card glass">
+          <div class="feed-head">
+            <div class="feed-title">
+              <h3>Upcoming Week</h3>
+            </div>
+            <span class="feed-meta">Lakeside Conditions</span>
+          </div>
+          <div class="weather-week" id="weatherWeek">
+            Loading forecast...
+          </div>
+        </div>
+      </div>
+
+
+
+      </div>
+    </section>
+    <!-- =========================================================
+         ANNUAL CALENDAR
+         ========================================================= -->
+    <section id="annual-calendar" class="container">
+      <div class="section-head">
+        <h2>Annual Event Calendar</h2>
+        <p>2026 Regattas &amp; Championship Schedule</p>
+      </div>
+      <div class="calendar-card glass">
+        <div class="calendar-filters" id="calendarFilters"></div>  <!-- populated by renderCalendarFilters() -->
+        <div class="calendar-grid"></div>  <!-- populated by renderCalendarGrid() -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         APPS SCRIPT & GOOGLE SHEETS EMBED PLACEHOLDERS
+         ========================================================= -->
+    <section id="apps-script-hub" class="container">
+      <div class="section-head">
+        <h2>Club Apps & Sheets Integration Hub</h2>
+        <p>Dynamic AppSheet, Apps Script Web Apps & Google Sheets Placeholders</p>
+      </div>
+
+      <div class="tile-grid">
+        
+        <!-- Placeholder 1: Member Register App -->
+        <div id="members-list" class="tile glass">
+          <div class="tile-title">
+            <i class="tile-icon" data-lucide="users" color="#257fb6"></i>
+            <h3>Members Management</h3>
+          </div>
+          <p class="subh">Access member list, details, and membership applications processing.</p>
+            
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title-left">
+                <span class="dot"></span>
+                <h3>Members &amp; Applications</h3>
+              </div>
+              <div class="tab-row-wrap">
+                <div class="tab-row">
+                  <button class="tab active" data-tab="members">Members List</button>
+                  <button class="tab" data-tab="applications">Applications</button>
+                </div>
+                <button class="add-app-pill" id="addApplicationPill" type="button" title="Add Application">
+                  <span>+</span> Add Application
+                </button>
+              </div>
+            </div>
+          
+            <!-- Members tab -->
+            <div id="tab-members" class="tab-content active">
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input class="search-input" type="text" id="memberSearch"
+                      placeholder="Search by name…" autocomplete="off">
+              </div>
+
+              <!-- Filters -->
+              <div class="app-filters" id="memberFilters">
+                <select class="member-filter-select" id="filterMembership">
+                  <option value="">All Types</option>
+                  <option value="full">Full</option>
+                  <option value="affiliate">Affiliate</option>
+                  <option value="expired">Expired</option>
+                </select>
+                <button class="member-filter-btn" data-filter="active">Active</button>
+                <button class="member-filter-btn" data-filter="whatsapp">WhatsApp</button>
+                <button class="member-filter-btn" data-filter="committee">Committee</button>
+              </div>
+
+              <div class="count-chip" id="memberCount"></div>
+              <div class="app-list" id="memberList">
+                <div class="empty-state"><div class="spinner"></div><div>Loading members…</div></div>
+              </div>
+            </div>
+          
+            <!-- Applications tab -->
+            <div id="tab-applications" class="tab-content">
+              <div class="app-filters" id="appFilters">
+                <button class="app-filter-btn active" data-status="all">All</button>
+                <button class="app-filter-btn" data-status="Received">Received</button>
+                <button class="app-filter-btn" data-status="In Progress">In Progress</button>
+                <button class="app-filter-btn" data-status="Awaiting Approval">Awaiting Approval</button>
+                <button class="app-filter-btn" data-status="Processed">Processed</button>
+              </div>
+              <div class="count-chip" id="appCount"></div>
+              <div class="app-list" id="appList">
+                <div class="empty-state">
+                  <div class="spinner"></div>
+                  <div>Loading applications…</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Member detail drawer -->
+          <div class="drawer-overlay" id="memberDrawer">
+            <div class="drawer">
+              <div class="drawer-header">
+                <div class="drawer-header-left">
+                  <h4>Member Details</h4>
+                </div>
+                <button class="drawer-close" id="closeMemDrawer">✕</button>
+              </div>
+              <div class="drawer-body" id="memberDrawerBody"></div>
+            </div>
+          </div>
+          
+          <!-- Application detail drawer -->
+          <div class="drawer-overlay" id="appDrawer">
+            <div class="drawer drawer-wide">
+              <div class="drawer-header">
+                <div class="drawer-header-left">
+                  <h4 id="appDrawerName">Application Details</h4>
+                  <span class="drawer-header-sub" id="appDrawerSub"></span>
+                </div>
+                <button class="drawer-close" id="closeAppDrawer">✕</button>
+              </div>
+              <div id="appDrawerContent">
+                <div class="drawer-loading">
+                  <div class="spinner"></div>
+                  <span>Loading application…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="tag">Members Module</span>
+        </div>
+
+        <!-- Placeholder 2: Boat Register App -->
+        <div id="boat-register" class="tile glass">
+          <div class="tile-title">
+            <i class="tile-icon" data-lucide="sailboat" color="#257fb6"></i>
+            <h3>Boat Register</h3>
+          </div>
+          <p class="subh">Class certificates, sail numbers, and club hull registrations.</p>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <div class="panel-title-left">
+                  <span class="dot"></span>
+                  <h3>Registered Boats</h3>
+                </div>
+              </div>
+            </div>
+            <div class="boat-panel-body">
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="search-input" type="text" id="boatSearch" placeholder="Search by member, sail no, model…" autocomplete="off">
+              </div>
+              <div class="boat-scroll">
+              <div class="calendar-filters" id="boatClassFilters"></div>
+              <!-- <div class="app-filters">
+                <button class="member-filter-btn" data-boat-filter="active">Active</button>
+                <button class="member-filter-btn" data-boat-filter="gh">GH Registered</button>
+              </div> -->
+              <div class="count-chip" id="boatCount"></div>
+              <div class="app-list" id="boatList">
+                <div class="empty-state"><div class="spinner"></div><div>Loading boats…</div></div>
+              </div>
+              </div>
+            </div>
+          </div>
+          <span class="tag">Registry Module</span>
+        </div>
+
+        <!-- Average Score Requests Module -->
+        <div id="avg-score-requests" class="tile glass">
+          <div class="tile-title">
+            <i class="tile-icon" data-lucide="calculator" color="#257fb6"></i>
+            <h3>Average Score Requests</h3>
+          </div>
+          <p class="subh">Request average scoring for a missed club regatta due to an ARYA Ranking event clash.</p>
+
+          <div class="panel">
+            <!-- Panel Header -->
+            <div class="panel-header">
+              <div class="panel-title-left">
+                <span class="dot"></span>
+                <h3>Requests &amp; Applications</h3>
+              </div>
+              <div class="tab-row-wrap">
+                <div class="tab-row" id="avgReqTabRow">
+                  <button class="tab active" data-avg-tab="req-list" type="button">Request List</button>
+                  <button class="tab" data-avg-tab="req-app" type="button">New Application</button>
+                </div>
+                <button class="add-app-pill" id="addAvgReqPill" type="button" title="New Request">
+                  <span>+</span> New Request
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 1: Request List -->
+            <div id="avg-tab-req-list" class="tab-content active">
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input class="search-input" type="text" id="avgReqSearch"
+                      placeholder="Search requests by member name or event…" autocomplete="off">
+              </div>
+
+              <div class="app-filters" id="avgReqFilters">
+                <button class="app-filter-btn active" data-status="all" type="button">All</button>
+                <button class="app-filter-btn" data-status="Pending" type="button">Pending</button>
+                <button class="app-filter-btn" data-status="Approved" type="button">Approved</button>
+                <button class="app-filter-btn" data-status="Rejected" type="button">Rejected</button>
+              </div>
+
+              <div class="count-chip" id="avgReqCount">0 Requests</div>
+
+              <div class="app-list" id="avgReqList">
+                <div class="empty-state">
+                  <div class="spinner"></div>
+                  <div>Loading requests…</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Applications Form -->
+            <div id="avg-tab-req-app" class="tab-content">
+              <form id="avgScoreForm" style="display:flex; flex-direction:column; gap:14px; margin-top:8px;">
+                <!-- Event Class & Type -->
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="form-group">
+                    <label for="reqBoatClass" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Class</label>
+                    <select id="reqBoatClass" name="boatClass" required>
+                      <option value="IOM">IOM</option>
+                      <option value="DF95">DF95</option>
+                      <option value="DF65">DF65</option>
+                      <option value="Soling">Soling</option>
+                      <option value="General Handicap">General Handicap</option>
+                    </select>
+                  </div>
+                </div>
+                <!-- Missed Event Date -->
+                <div class="form-group">
+                  <label for="reqEventDate" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Missed Event Date</label>
+                  <input type="date" id="reqEventDate" name="eventDate" required style="width:100%; padding:10px; border-radius:8px;">
+                </div>
+
+                <!-- Member Select -->
+                <div class="form-group">
+                  <label for="reqMemberName" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Member Name</label>
+                  <select id="reqMemberName" name="memberName" required>
+                    <option value="" disabled selected>Select active member…</option>
+                  </select>
+                  <input type="hidden" id="reqMemberEmail" name="memberEmail">
+                </div>                  
+
+
+                <!-- Conflicting Regatta -->
+                <div class="form-group">
+                  <label for="reqConflictingRegatta" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Conflicting ARYA Event Name</label>
+                  <input type="text" id="reqConflictingRegatta" name="conflictingRegatta" readonly
+                          value="Will load after Date and Class are entered"
+                          style="width:100%; padding:10px; border-radius:8px; opacity:0.7; cursor:default;">
+                  <select id="reqConflictingRegattaSelect" style="display:none; width:100%; padding:10px; border-radius:8px;"></select>
+                </div>
+
+                <button type="submit" id="btnSubmitAvgReq" style="display:flex; align-items:center; justify-content:center; margin-top:10px; height:40px; width:100%; font-size:14px; font-weight:600; cursor:pointer; border:none; border-radius:8px; background:var(--glow, #257fb6); color:#fff;">
+                  Save Request
+                </button>
+                <div id="avgReqFormStatus" style="font-size:12px; margin-top:4px; text-align:center;"></div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Detail Drawer -->
+          <div class="drawer-overlay" id="avgReqDrawer">
+            <div class="drawer drawer-wide">
+              <div class="drawer-header">
+                <div class="drawer-header-left">
+                  <h4 id="avgReqDrawerTitle">Request Details</h4>
+                  <span class="drawer-header-sub" id="avgReqDrawerSub"></span>
+                </div>
+                <button class="drawer-close" id="closeAvgReqDrawer" type="button">✕</button>
+              </div>
+              <div class="drawer-body" id="avgReqDrawerBody">
+                <div class="drawer-loading">
+                  <div class="spinner"></div>
+                  <span>Loading details…</span>
+                </div>
+              </div>
+            </div>
+          </div>     
+          <span class="tag">Average Points Request Module</span>
+        </div>
+
+        <!-- =========================================================
+            HAVE YOUR SAY (MEMBERS FORUM MODULE)
+            ========================================================= -->
+        <div id="have-your-say" class="tile glass">
+          <div class="tile-title">
+            <i class="tile-icon" data-lucide="message-square-text" color="#257fb6"></i>
+            <h3>Have Your Say</h3>
+          </div>
+          <p class="subh">Members Forum: notes, discussions, and feedback for the club community or committee.</p>
+
+          <div class="panel">
+            <!-- Panel Header -->
+            <div class="panel-header">
+              <div class="panel-title-left">
+                <span class="dot"></span>
+                <h3>Members Forum</h3>
+              </div>
+              <div class="tab-row-wrap">
+                <div class="tab-row" id="hysTabRow">
+                  <button class="tab active" data-hys-tab="note-list" type="button">Notes List</button>
+                  <button class="tab" data-hys-tab="note-capture" type="button">Write Note</button>
+                </div>
+                <button class="add-app-pill" id="addHysPill" type="button" title="Write Note">
+                  <span>+</span> New Note
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 1: Notes List -->
+            <div id="hys-tab-note-list" class="tab-content active">
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input class="search-input" type="text" id="hysSearch"
+                      placeholder="Search notes by sub-topic, member, or text…" autocomplete="off">
+              </div>
+
+              <!-- Filters Toolbar -->
+              <div class="app-filters" id="hysFilters" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+                <select id="hysSubTopicFilter" class="member-filter-select" style="min-width:140px;">
+                  <option value="all">All Sub-Topics</option>
+                </select>
+
+                <button class="app-filter-btn active" data-target="all" type="button">All Notes</button>
+                <button class="app-filter-btn" data-target="committee" type="button">Committee</button>
+                <button class="app-filter-btn" data-target="members" type="button">Members</button>
+
+                <select id="hysDateFilter" class="member-filter-select" style="min-width:120px;">
+                  <option value="all">All Dates</option>
+                  <option value="30">Last 30 Days</option>
+                  <option value="90">Last 90 Days</option>
+                  <option value="year">This Year</option>
+                </select>
+              </div>
+
+              <div class="count-chip" id="hysCount">0 Notes</div>
+
+              <div class="app-list" id="hysList">
+                <div class="empty-state">
+                  <div class="spinner"></div>
+                  <div>Loading forum notes…</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Capture Form -->
+            <div id="hys-tab-note-capture" class="tab-content">
+              <form id="hysForm" style="display:flex; flex-direction:column; gap:14px; margin-top:8px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <!-- Member Name Display (Extracted from Logged-in User) -->
+                  <div class="form-group">
+                    <label style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Member Name</label>
+                    <div id="hysMemberNameDisplay" class="hys-user-badge">
+                      <span id="hysMemberNameText">Loading user…</span>
+                    </div>
+                    <input type="hidden" id="hysMemberName" name="memberName" value="">
+                    <input type="hidden" id="hysMemberEmail" name="memberEmail" value="">
+                  </div>
+
+                  <!-- Date -->
+                  <div class="form-group">
+                    <label for="hysDate" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Date *</label>
+                    <input type="date" id="hysDate" name="date" required style="width:100%; padding:10px; border-radius:8px;">
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <!-- Sub-Topic Chosen by Member -->
+                  <div class="form-group">
+                    <label for="hysSubTopic" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Topic *</label>
+                    <select id="hysSubTopic" name="subTopic" required>
+                      <option value="" disabled selected>Select topic…</option>
+                      <option value="General Discussion">General Discussion</option>
+                      <option value="Racing & Rules">Racing &amp; Rules</option>
+                      <option value="Social Sailing">Social Sailing</option>
+                      <option value="Facilities & Venue">Facilities &amp; Venue</option>
+                      <option value="Boats & Technical">Boats &amp; Technical</option>
+                      <option value="Suggestion / Idea">Suggestion / Idea</option>
+                      <option value="Committee Matters">Committee Matters</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <!-- Target Audience -->
+                  <div class="form-group">
+                    <label for="hysTarget" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Addressed To *</label>
+                    <select id="hysTarget" name="target" required>
+                      <option value="All Members">All Members</option>
+                      <option value="Committee">Committee</option>
+                      <option value="Both">All Members &amp; Committee</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Subject / Title -->
+                <div class="form-group">
+                  <label for="hysSubject" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Subject / Title *</label>
+                  <input type="text" id="hysSubject" name="subject" required placeholder="Headline of your note…" style="width:100%; padding:10px; border-radius:8px;">
+                </div>
+
+                <!-- Note Content -->
+                <div class="form-group">
+                  <label for="hysNote" style="font-size:12px; color:var(--glow, #257fb6); display:block; margin-bottom:4px; font-weight:600;">Note / Message *</label>
+                  <textarea id="hysNote" name="note" rows="5" required placeholder="Write your note or feedback here…" style="width:100%; padding:10px; border-radius:8px; resize:vertical; min-height:100px;"></textarea>
+                </div>
+
+                <button type="submit" id="btnSubmitHys" style="display:flex; align-items:center; justify-content:center; margin-top:10px; height:40px; width:100%; font-size:14px; font-weight:600; cursor:pointer; border:none; border-radius:8px; background:var(--glow, #257fb6); color:#fff;">
+                  Submit Note
+                </button>
+                <div id="hysFormStatus" style="font-size:12px; margin-top:4px; text-align:center;"></div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Note Detail Drawer -->
+          <div class="drawer-overlay" id="hysDrawer">
+            <div class="drawer drawer-wide">
+              <div class="drawer-header">
+                <div class="drawer-header-left">
+                  <h4 id="hysDrawerTitle">Note Details</h4>
+                  <span class="drawer-header-sub" id="hysDrawerSub"></span>
+                </div>
+                <button class="drawer-close" id="closeHysDrawer" type="button">✕</button>
+              </div>
+              <div class="drawer-body" id="hysDrawerBody">
+                <div class="drawer-loading">
+                  <div class="spinner"></div>
+                  <span>Loading note…</span>
+                </div>
+              </div>
+            </div>
+          </div>     
+          <span class="tag">Member Feedback Module</span>
+        </div>
+        <!-- Placeholder 4: Reschedule Event App 
+        <div id="reschedule-event" class="tile glass">
+          <div class="tile-title">
+            <i class="tile-icon" data-lucide="calendar-days" color="#257fb6"></i>
+            <h3>Calendar & Reschedule</h3>
+          </div>
+          <p class="subh">Event management, weather delays, and date rescheduling portal.</p>
+          <div class="app-placeholder">
+            <code>Apps Script: Calendar Editor</code>
+            <!-- <span style="font-size:11px; color:var(--foam-dim);">[Embed Calendar Management Web App Here]</span> 
+          </div>
+          <span class="tag">Calendar Module</span>
+        </div> -->
+
+      </div> 
+    </section> 
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer>
+    <div>
+      © 2026 <strong>Sydney Maritime Modellers Club Inc.</strong> All rights reserved.
+    </div>
+    <div style="display:flex; gap:16px;">
+      <a href="#members-list">Members Portal</a>
+      <a href="#annual-calendar">Annual Calendar</a>
+      <a href="#race-results">Results Hub</a>
+    </div>
+  </footer>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="memberStatsModal.js"></script>
+  <script src="shared.js?v=20261210"></script>
+  <script>
+    // =========================================================
+    // API CONFIGURATION
+    // =========================================================
+    //   const GATEWAY_URL = "https://script.google.com/macros/s/AKfycbzXQNKK6rbWr7MerjKjQMrF0-LUJzKij0sxTxRGehGAp3GoM7q6GXc0yMMmLVInHSR_/exec";
+    const HOME_DATA_API = location.origin + "/homedata";
+    const DISCOVERY_URL = HOME_DATA_API; // legacy ?ss= contract is served by the same deployment
+    const CALENDAR_URL = 'https://script.google.com/macros/s/AKfycbxh7FmiPU34XJy6hnP-uR3AMfEuApD0fqBDs9fXnkRPYFKgQ-6gv8hapY1aOdeuLuO6ZA/exec';
+    const WEATHER_API = 'https://script.google.com/macros/s/AKfycbworw_FnbKehShRIfhbXTuxlAa36jJt8d7MLCvjzAWUfp-_xXORa2ZzC_0m20msa1oj/exec?action=data';
+    const APP_DETAIL_API = 'https://script.google.com/macros/s/AKfycbyWulPkIPBPaLA4f85ygVDpJUa-e3fWpY-XOYzTQ_2gF8h9EfuWinBdTiR1DtjYWSwl9g/exec';
+        
+    
+    // Championship Standings (IOM, DF95, etc. - loads separately on demand)
+    const getClassImage = n => EventFilters.classImage(n);
+
+    function renderNavResultsDropdown() {
+      const dropdown = document.getElementById('raceResultsDropdown');
+      if (!dropdown) return;
+      
+      const baseHTML = `<li><a href="https://norwest1998.github.io/Home/captureResults.html" target="_blank" rel="noopener noreferrer">Add Race Result</a></li>`;
+      const list = EventFilters.all();
+      if (!list.length) {
+        dropdown.innerHTML = baseHTML + `<li><span class="nav-link" style="color:var(--signal); cursor:default;">No Standings Available</span></li>`;
+        return;
+      }
+
+      const dynamicHTML = list.map(s => {
+        const label = s.name.toLowerCase().endsWith('standings') ? s.name : `${s.name} Standings`;
+        return `<li><a href="#race-results-hub" onclick="return selectClass('${s.key}')">${esc(label)}</a></li>`;
+      }).join('');
+      
+      dropdown.innerHTML = baseHTML + dynamicHTML;
+    }
+
+    async function loadSeriesConfig() {
+      try { 
+        await EventFilters.load(); 
+      }
+      catch (err) { 
+        console.error("Series load failed:", err);
+        const el = document.getElementById('statusLine'); 
+        if (el) el.textContent = 'Error loading series configuration.'; 
+      }
+      renderNavResultsDropdown();
+      setLatestEmblem();
+      const list = EventFilters.withResults().length ? EventFilters.withResults() : EventFilters.all();
+      if (list.length && (!activeClass || !EventFilters.get(activeClass))) activeClass = list[0].key;
+      defaultStandingsToLatest(latestEvent);   // latest results may have arrived before the series list
+      // class icons depend on the series/class data, which may load after the boat list rendered
+      if (typeof allBoats !== 'undefined' && allBoats.length) { renderBoatFilters(); renderBoats(); }
+      if (typeof renderCalendarFilters === 'function') { try { renderCalendarFilters(); } catch (e) { } }
+    }
+
+    // Shared Global Data States  
+    let allMembers = [];
+    let allApplications = [];
+    let allBoats = [];
+    let rawRequestsData = [];
+    let allEvents = [];
+    let annualCalendarMonths = [];
+    let calEvents = [];
+    let membershipData = null;
+
+    // Filters
+    let memberFilters = { membership: '', active: false, whatsapp: false, committee: false };
+    let activeAppStatus = 'all';
+    let boatFilters = { class: 'all', active: false, gh: false };
+    let activeCalendarSeries = 'all';
+
+    // Utilities
+    function esc(s) { const d = document.createElement('div'); d.textContent = (s == null) ? '' : String(s); return d.innerHTML; }
+    function showError(el, msg) { const e = typeof el === 'string' ? document.getElementById(el) : el; if (e) e.innerHTML = `<div class="empty-state" style="color:var(--signal);">⚠️ ${esc(msg)}</div>`; }
+    function showSpinner(el) { const e = typeof el === 'string' ? document.getElementById(el) : el; if (e) e.innerHTML = `<div class="empty-state"><div class="spinner"></div></div>`; }
+
+
+    // =========================================================
+    // BOOTSTRAP & CACHE ARCHITECTURE (Stale-While-Revalidate)
+    // =========================================================
+    const CACHE_KEY = "SMMC_APP_DATA_v2";   // bump on payload schema change
+    const BOOTSTRAP_API = HOME_DATA_API + "?action=bootstrap";
+    const getJSON = u => fetch(u).then(r => r.json());
+
+    function readCache() { 
+      try { 
+        return localStorage.getItem(CACHE_KEY); 
+      } catch (e) { 
+        return null; 
+      } 
+    }
+
+    async function refreshBootstrap(cachedRaw) {
+      try {
+        // 1. Add cache buster and force no-store to guarantee fresh network fetch
+        const url = BOOTSTRAP_API + "&_t=" + Date.now();
+        const response = await fetch(url, { cache: "no-store" });
+        const raw = await response.text();
+        
+        const data = JSON.parse(raw);
+        if (data.error) throw new Error(data.error);
+        
+        // 3. Guarantee final render to inject the live latest results, 
+        // even if the rest of the payload matches the cache identically.
+        renderTopDown(data, false); 
+        
+        try { localStorage.setItem(CACHE_KEY, raw); } catch (e) {}
+        return raw;
+      } catch (err) {
+        console.error("Bootstrap failed:", err);
+        if (!cachedRaw) ['memberList', 'appList', 'boatList', 'statusBreakdown'].forEach(id => showError(id, 'Data unavailable'));
+        return cachedRaw;
+      }
+    }
+
+    // Weather deployment only answers script-tag (JSONP) requests, as in index.html; fetch() gets a 404 from its redirect
+    function loadJSONP(url, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cb = '__jsonp_' + Date.now();
+        const s = document.createElement('script');
+        const done = () => { clearTimeout(timer); delete window[cb]; s.remove(); };
+        const timer = setTimeout(() => { done(); reject(new Error('JSONP timeout')); }, timeoutMs);
+        window[cb] = d => { done(); resolve(d); };
+        s.onerror = () => { done(); reject(new Error('JSONP load failed')); };
+        s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+        document.body.appendChild(s);
+      });
+    }
+
+    // Weather / next event / calendar live in other projects, so they load in parallel with bootstrap
+    function loadSideData() {
+      loadJSONP(WEATHER_API).then(d => {
+        if (!d.forecast) throw new Error(d.error || 'No forecast');
+        renderWeather(d.forecast);
+      }).catch(() => showError('weatherWeek', 'Weather data temporarily unavailable'));
+
+      getJSON(`${CALENDAR_URL}?type=display&load=next`).then(d => {
+        if (d.html == null) throw new Error(d.error || 'No event data');
+        document.getElementById('event-display-container').innerHTML = d.html;
+        if (window.lucide) lucide.createIcons();
+      }).catch(() => showError('event-display-container', 'Unable to load event details.'));
+
+      getJSON(`${CALENDAR_URL}?type=calendar`)
+        .then(renderAnnualCalendarData)
+        .catch(e => { console.error('Calendar failed:', e);
+        showError(document.querySelector('.calendar-grid'), 'Unable to load calendar. Please try again later.'); });
+    }
+
+    async function checkLiveResults() {
+      try {
+        const r = await (await fetch(location.origin + "/live", { cache: "no-store" })).json();   // public, no sign-in
+        const btn = document.getElementById("btn-live-results");
+        if (!btn) return;
+        const ev = r && r.events && r.events[0];
+        if (ev) {
+          btn.style.display = "inline-flex";
+          btn.href = r.events.length === 1 ? `liveResults.html?event=${encodeURIComponent(ev.id)}` : "liveResults.html";
+          btn.title = r.events.length === 1 ? `Live: ${ev.title}` : `${r.events.length} events live`;
+        } else {
+          btn.style.display = "none";
+        }
+      } catch (e) {
+        console.warn("Live results check failed:", e);
+      }
+    }
+
+    async function initApp() {
+      loadSideData();
+      checkLiveResults(); setInterval(checkLiveResults, 60000); // Fire-and-forget live results check, then every minute
+      
+      const cachedRaw = readCache();
+      if (cachedRaw) { 
+        try { 
+          // Pass true to flag that this is the initial cached render
+          renderTopDown(JSON.parse(cachedRaw), true); 
+        } catch (e) { 
+          console.warn("Cache parse error", e); 
+        } 
+      }
+      await refreshBootstrap(cachedRaw);
+    }
+
+    /** Priority rendering - top of page down. Weather, next event and calendar are handled by loadSideData(). */
+    function renderTopDown(data, isFromCache = false) {
+      if (!data) return;
+      
+      // 2. Hold back stale latest results if this is the cached run
+      if (data.latestResults && !isFromCache) {
+         renderLatestResults(data.latestResults);
+      }
+      
+      if (data.stats) renderMembershipStats(data.stats);
+      if (data.members) {
+        allMembers = data.members;
+        renderMembers();
+        initActiveMembersDropdown();
+      }
+      if (data.applications) { allApplications = data.applications; renderApplications(); }
+      if (data.boats) { allBoats = data.boats; renderBoatFilters(); renderBoats(); }
+      if (data.requests) { rawRequestsData = data.requests; applyFiltersAndRenderAvgReq(); }
+    }
+
+    // =========================================================
+    // RENDER FUNCTIONS (Decoupled from HTTP Fetches)
+    // =========================================================
+
+    // --- Latest Results ---
+    function ordinalSuffix(n){ n=Number(n); if(!isFinite(n)) return 'th'; const s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }
+    
+    function chipHTML(r, idx){
+    const placeClass = idx < 3 ? ` p${idx + 1}` : '';
+    // class comes as r.className, or joined onto sailNo as "sail • class" by older API responses
+    let sail = String(r.sailNo || ''), boatClass = String(r.className || '');
+    if (!boatClass && sail.includes(' \u2022 ')) { const i = sail.indexOf(' \u2022 '); boatClass = sail.slice(i + 3).trim(); sail = sail.slice(0, i).trim(); }
+    return `<div class="finish-chip glass${placeClass}" onclick="showMemberStats('${esc(r.sailor)}')" style="cursor:pointer;">
+        <div class="pos">${esc(r.pos)}<small>${ordinalSuffix(r.pos)}</small></div>
+        <div class="points">${esc(r.points)}</div>
+        <div class="sailor">${esc(r.sailor)}</div>
+        <div class="sail-no">${esc(sail || '&nbsp;')}</div>
+        <div class="boat-class">${esc(boatClass)}</div>
+    </div>`;
+    }
+
+    let latestEvent = null;
+    function setLatestEmblem() {
+      const el = document.getElementById('latestClassEmblem');
+      if (!el || !latestEvent || !EventFilters.all().length) return;   // wait for series data
+      const ev = latestEvent, s = EventFilters.get(ev.seriesId || ev.seriesID);
+      const cls = ev.className || ev.boatClass;
+      el.src = s ? s.insignia : EventFilters.classImage(cls);
+      el.alt = `${(s && s.name) || cls} Emblem`;
+      el.style.display = 'inline-block';
+    }
+
+    function renderLatestResults(data) {
+      const metaEl = document.getElementById('latestResultsMeta');
+      const ribbonEl = document.getElementById('resultsRibbon');
+      const emblemEl = document.getElementById('latestClassEmblem');
+      
+      if (!data.ok) {
+        showError(metaEl, 'Latest results unavailable');
+        ribbonEl.innerHTML = `<div class="finish-chip glass"><div class="pos">–</div><div class="sailor">No results available</div><div class="sail-no">&nbsp;</div></div>`;
+        return;
+      }
+      
+      // Header: Round Number • Series Name • Date
+      const ev = data.event;
+      const seriesName = ev.seriesName ||
+        (EventFilters.get(ev.seriesId) || {}).name ||
+        ev.eventName ||
+        [ev.className || ev.boatClass, ev.regattaType].filter(Boolean).join(' ') ||
+        ev.championship;
+
+      metaEl.textContent = [ev.roundLabel, seriesName, ev.racedOn].filter(Boolean).join(' • ');
+
+      latestEvent = data.event;
+      setLatestEmblem();
+      
+      defaultStandingsToLatest(data.event);
+      
+      ribbonEl.innerHTML = data.results.length 
+        ? data.results.map(chipHTML).join('') 
+        : `<div class="finish-chip glass"><div class="pos">–</div><div class="sailor">No results recorded</div><div class="sail-no">&nbsp;</div></div>`;
+    }
+
+    // --- Weather ---
+    function renderWeather(forecast) {
+        const container = document.getElementById('weatherWeek');
+        if (forecast && Array.isArray(forecast) && forecast.length > 0) {
+            const today = forecast[0];
+            document.getElementById('hero-wind').textContent = today.wind + (String(today.wind).match(/\d$/) ? ' kts' : '');
+            document.getElementById('hero-temp').textContent = today.max + '°C';
+            document.getElementById('hero-uv').textContent = String(today.uvIndex).replace('UV ', '');
+
+            container.innerHTML = forecast.map(day => `
+            <div class="day-pill" style="background-image:url('${esc(day.bg)}');">
+                <span class="d-day">${esc(day.day.substring(0, 3))}</span>
+                <span class="d-icon" style="font-size:20px; margin:2px 0;">${esc(day.icon)}</span>
+                <span class="d-desc">${esc(day.desc ||'')}</span>
+                <span class="d-temp">${esc(day.max)}°C</span>
+                <span class="d-wind" style="font-size:10px;">${esc(day.wind)} kts ${esc(day.windScale)}</span>
+                <span class="d-rain" style="font-size:10px;">${esc(day.rain)}</span>
+                <span class="d-uv" style="font-size:10px;">${esc(day.uvIndex)}</span>
+            </div>`).join('');
+        }
+    }
+    
+
+    // --- Membership Stats ---
+    let selectedTopic = 'members';
+    const TOPIC_META = {
+    members: { breakdownTitle: 'Status Breakdown — Total Members' },
+    applications: { breakdownTitle: 'Status Breakdown — Online Applications' },
+    boats: { breakdownTitle: 'Status Breakdown — Registered Boats' },
+    financial: { breakdownTitle: 'Status Breakdown — Financial Status' }
+    };
+    
+    function setCard(topic, val, sub){
+    document.getElementById('stat-val-' + topic).textContent = val;
+    document.getElementById('stat-sub-' + topic).textContent = sub || '';
+    }
+
+    function renderMembershipStats(statsData) {
+    membershipData = statsData;
+    const t = membershipData.topics;
+    setCard('members', t.members.total, t.members.sub);
+    setCard('applications', t.applications.total, t.applications.sub);
+    setCard('boats', t.boats.total, t.boats.sub);
+    setCard('financial', t.financial.total, t.financial.sub);
+    
+    document.querySelectorAll('.stat-card[data-topic]').forEach(card => {
+        card.onclick = () => { selectedTopic = card.dataset.topic; renderBreakdown(); };
+    });
+    renderBreakdown();
+    }
+
+    function renderBreakdown() {
+    if (!membershipData) return;
+    document.querySelectorAll('.stat-card[data-topic]').forEach(c => c.classList.toggle('selected', c.dataset.topic === selectedTopic));
+    const topic = membershipData.topics[selectedTopic];
+    const baseTitle = TOPIC_META[selectedTopic].breakdownTitle;
+    const colors = ['received', 'progress', 'awaiting', 'processed'];
+    
+    document.getElementById('statusBreakdown').innerHTML = 
+        `<div class="breakdown-title">${esc(baseTitle)} (${topic.total} total)</div>` +
+        topic.breakdown.map((b, i) =>
+        `<div class="status-item ${colors[i % colors.length]}">
+            <span class="s-name">${esc(b.name)}</span><span class="s-num">${b.count}</span>
+        </div>`).join('');
+    }
+
+    // --- Annual Calendar ---
+    async function renderAnnualCalendarData(calData) {
+      try { await EventFilters.load(); } catch (e) { console.warn('Filters unavailable', e); }
+      if (!calData.months || calData.months.length === 0) {
+          document.getElementById('calendarFilters').innerHTML = '';
+          document.querySelector('.calendar-grid').innerHTML = '<p class="cal-empty">No events scheduled for the next 3 months.</p>';
+          return;
+      }
+      annualCalendarMonths = calData.months;
+      allEvents = calData.allEvents || [];
+      renderCalendarFilters();
+      renderCalendarGrid();
+      loadSeriesReg();
+    }
+    
+    // Registration state per series (EntryRequired series only), from the gateway's seriesOverview
+    let seriesReg = {};   // registration state per series, from seriesOverview
+    const evSeriesId = ev => String(ev.seriesId || ev.seriesID || '');
+
+    function loadSeriesReg() {
+      if (typeof apiGet !== 'function') return;
+      apiGet('seriesOverview').then(r => {
+        seriesReg = Object.fromEntries((r.values || []).map(x => [x.id, x]));
+        renderCalendarGrid();
+      }).catch(e => console.warn('seriesOverview failed', e));
+    }
+
+    // glow = open, whatsapp = closes within 3 days, signal = closed
+    function regIconState(seriesId) {
+      const s = seriesReg[seriesId];
+      if (!s) return null;
+      if (!s.open) return { color: 'var(--signal)', tip: 'Registration closed' };
+      const close = s.closesOn ? new Date(s.closesOn) : null;
+      if (close && !isNaN(close) && close - Date.now() <= 3 * 864e5)
+        return { color: 'var(--whatsapp)', tip: 'Registration closes ' + close.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) };
+      return { color: 'var(--glow)', tip: 'Registration open' };
+    }
+
+    function renderCalendarFilters() {
+      const wrap = document.getElementById('calendarFilters'); if (!wrap) return;
+      const { cls, series } = EventFilters.state;
+      const chip = (v, img, label) => `
+        <button class="cal-filter-btn ${cls === v ? 'active' : ''}" data-v="${esc(v)}">
+          ${img ? `<img class="cal-filter-icon" src="${esc(img)}" alt="">` : '<span class="cal-filter-icon--all">★</span>'}
+          <span>${esc(label)}</span></button>`;
+      wrap.innerHTML =
+        chip('all', '', 'All Classes') +
+        EventFilters.classes.map(c => chip(c, EventFilters.classImage(c), c)).join('') +
+        `<span class="class-select-wrap"><select class="class-select" id="calSeriesSel">
+          <option value="all">All Series</option>
+          ${EventFilters.forClass(cls).map(s => `<option value="${esc(s.key)}" ${s.key === series ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+        </select></span>`;
+      const refresh = () => { renderCalendarFilters(); renderCalendarGrid(); };
+      wrap.querySelectorAll('.cal-filter-btn').forEach(b => b.onclick = () => { EventFilters.set('cls', b.dataset.v); refresh(); });
+      wrap.querySelector('#calSeriesSel').onchange = e => { EventFilters.set('series', e.target.value); refresh(); };
+    }
+
+    function renderCalendarGrid() {
+      const grid = document.querySelector('#annual-calendar .calendar-grid');
+      if (!grid) return;
+      grid.innerHTML = annualCalendarMonths.map(month => buildMonthHTML({
+        monthLabel: month.monthLabel,
+        events: (month.events || []).filter(ev => ev.regional
+                ? EventFilters.state.cls === 'all' && EventFilters.state.series === 'all'
+                : EventFilters.match(evSeriesId(ev)))
+      })).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function buildMonthHTML(month) {
+      const eventsHTML = month.events && month.events.length
+        ? month.events.map(ev => {
+            const dateStr = ev.dateLabel + (ev.startTime ? ' • ' + ev.startTime : '') +
+                  (ev.regional ? ' • Regional' + (ev.boatClass ? ' ' + ev.boatClass : '') : '');
+            const imgUrl = (EventFilters.get(evSeriesId(ev)) || {}).insignia || '';
+            const imageHTML = imgUrl
+              ? `<img src="${esc(imgUrl)}" alt="${esc(ev.boatClass)}" title="${esc(ev.boatClass)}"
+                    style="width:30px;height:30px;object-fit:contain;flex-shrink:0;display:block;background:rgba(255,255,255,0.15);border-radius:6px;padding:3px;backdrop-filter:blur(4px);">`
+              : `<div style="width:30px;height:30px;flex-shrink:0;"></div>`;
+
+            const sid = evSeriesId(ev), rs = sid ? regIconState(sid) : null;
+            const href = 'seriesRegistration.html?series=' + encodeURIComponent(sid || '') +
+                         '&event=' + encodeURIComponent(ev.eventId || ev.hexKey || ev.id || '') +
+                         '&date=' + encodeURIComponent(ev.dateLabel || '');
+            const regHTML = rs
+              ? `<a href="${esc(href)}" title="${esc(rs.tip)}" aria-label="${esc(rs.tip)}"
+                    style="margin-left:auto;flex-shrink:0;display:flex;color:${rs.color};"><svg class="lucide lucide-log-in" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg></a>`
+              : '';
+
+            return `
+              <div class="cal-event-item" style="display:flex;flex-direction:row;align-items:center;gap:12px;">
+                ${imageHTML}
+                <div style="display:flex;flex-direction:column;line-height:1.3;">
+                  <span class="date">${esc(dateStr)}</span>
+                  <span class="name">${ev.regional && ev.url
+                  ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(ev.eventName)}</a>`
+                  : esc(ev.eventName)}</span>
+                </div>
+                ${regHTML}
+              </div>`;
+          }).join('')
+        : `<div class="cal-event-item"><span class="name">${EventFilters.state.cls === 'all' && EventFilters.state.series === 'all' ? 'No events scheduled' : 'No matching events this month'}</span></div>`;
+
+      return `<div class="cal-month"><h4>${esc(month.monthLabel)}</h4>${eventsHTML}</div>`;
+    }
+
+    // --- Standings Engine ---
+    const sheetListCache = {}; // classKey -> [{name, gid}, ...], fetched once per session
+
+    async function getSheetsForClass(classKey){
+      if (sheetListCache[classKey]) return sheetListCache[classKey];
+
+      const cls = EventFilters.get(classKey);
+      if (!cls.spreadsheetId) {
+        throw new Error(`No scoresheets configured for ${cls.name}`);
+      }   
+      const res = await fetch(`${DISCOVERY_URL}?ss=${cls.spreadsheetId}`);
+      const data = await res.json();
+
+      if (data.error) throw new Error(data.error);
+      
+      // Filter out hidden sheets
+      sheetListCache[classKey] = (data.sheets || []).filter(s => !s.hidden && !s.isHidden);
+      return sheetListCache[classKey];
+    }
+
+    /* Update dynamic class insignia image */
+    function updateClassInsignia(classKey) {
+      const imgEl = document.getElementById('classInsignia');
+      if (!imgEl) return;
+      
+      const cls = EventFilters.get(classKey);
+      if (cls && cls.insignia) {
+        imgEl.src = cls.insignia;
+        imgEl.alt = `${cls.name} Insignia`;
+        imgEl.style.display = 'block';
+      } else {
+        imgEl.style.display = 'none';
+        imgEl.src = '';
+      }
+    }
+
+    /* =========================================================================
+      Engine
+      ========================================================================= */
+    async function fetchSpreadSheet(spreadsheetId, sheetName){
+      const url = `${DISCOVERY_URL}?ss=${spreadsheetId}&sheet=${encodeURIComponent(sheetName)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      return { meta: data.meta, headers: data.headers, rows: data.rows };
+    }
+    
+    function renderTable(meta, headers, rows){
+      document.getElementById('sheetMeta').textContent = '';   // duplicated the status line above
+    
+      const CENTER_HEADERS = /^(R\d+|Round\s*\d+|Pos|Result|Sail\s*#|Total|Drop|W|T3|T5|Rank|Discard)$/i;
+      const centerCols = headers.map(h => CENTER_HEADERS.test(String(h).trim()));
+      const raceCols = headers.map(h => /^(R\d+|Round\s*\d+)$/i.test(String(h).trim()));
+      const cellCls = (c, i) => (centerCols[i] ? 'col-center' : '') + (raceCols[i] && /^\(?\s*[A-Za-z]/.test(String(c).trim()) ? ' race-code' : '');
+      const sailorIdx = headers.findIndex(h =>String(h).trim().toLowerCase() === 'member name');
+
+      document.getElementById('tableHead').innerHTML =
+        '<tr>' + headers.map((h, i) => `<th class="${centerCols[i] ? 'col-center' : ''}">${h}</th>`).join('') + '</tr>';
+      const attIdx = headers.findIndex(h => String(h).trim().toUpperCase() === 'ATT');
+      const filteredRows = attIdx >= 0 ? rows.filter(r => Number(r[attIdx]) > 0) : rows;
+
+      document.getElementById('tableBody').innerHTML =
+        filteredRows.map(r =>
+          '<tr>' + r.map((c, i) =>
+            `<td class="${cellCls(c, i)}"${sailorIdx >= 0 ? ` data-sailor="${esc(r[sailorIdx]).replace(/"/g, '&quot;')}"` : ''}>${c}</td>`
+          ).join('') + '</tr>'
+        ).join('');
+    }
+    
+    let activeClass =  null;
+    let activeSheetIndex = 0; // index into the discovered sheet list for the active class
+    
+    async function loadActiveSheet(){
+      const statusEl = document.getElementById('statusLine');
+      document.getElementById('tableHead').innerHTML = '';
+      document.getElementById('tableBody').innerHTML =
+        '<tr><td colspan="100%"><div class="empty-state"><div class="spinner"></div></div></td></tr>';
+      updateClassInsignia(activeClass);
+
+      const cls = EventFilters.get(activeClass);
+      let sheet;
+      if (!cls.spreadsheetId) {
+        document.getElementById('tableHead').innerHTML = '';
+        document.getElementById('sheetMeta').textContent = '';
+        document.getElementById('tableBody').innerHTML =
+          '<tr><td colspan="100%"><div class="empty-state">No standings published for this series yet</div></td></tr>';
+        statusEl.textContent = `${cls.name} • no scoresheet configured`;
+        return;
+      }
+      try{
+        const sheets = await getSheetsForClass(activeClass);
+        sheet = sheets[activeSheetIndex];
+        if (!sheet){ document.getElementById('tableBody').innerHTML = ''; statusEl.textContent = 'No sheets found.'; return; }
+        const { meta, headers, rows } = await fetchSpreadSheet(cls.spreadsheetId, sheet.name);
+        renderTable(meta, headers, rows);
+        statusEl.textContent = `${cls.name} • ${sheet.name} • live from Results Sheets`;
+      }catch(err){
+        document.getElementById('tableHead').innerHTML = '';
+        statusEl.textContent = `Couldn't load results: ${err.message}`;
+        showError('tableBody', `Error fetching ${sheet ? 'sheet "' + sheet.name + '"' : 'sheet list'}: ${err.message}`);
+      }
+    }
+    
+    async function renderRoundTabs(){
+      let sheets;
+      try { sheets = await getSheetsForClass(activeClass); }
+      catch (e) { document.getElementById('roundTabs').innerHTML = ''; return; }
+      document.getElementById('roundTabs').innerHTML = sheets.map((s, i) =>
+        `<button class="round-tab ${i===activeSheetIndex?'active':''}" data-index="${i}">${s.name}</button>`
+      ).join('');
+      document.querySelectorAll('.round-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeSheetIndex = parseInt(btn.dataset.index);
+          renderRoundTabs();
+          loadActiveSheet();
+        });
+      });
+    }
+    
+    function renderClassTabs(){
+      const container = document.getElementById('classTabs');
+      container.className = 'class-select-wrap';
+      container.innerHTML = `
+        <select class="class-select" id="classSelector">
+          ${EventFilters.all().map(s => `<option value="${s.key}" ${s.key === activeClass ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+        </select>
+      `;
+      
+      document.getElementById('classSelector').addEventListener('change', async (e) => {
+        standingsLocked = true;
+        activeClass = e.target.value;
+        activeSheetIndex = 0;
+        updateClassInsignia(activeClass);
+        await renderRoundTabs();
+        loadActiveSheet();
+      });
+    }
+
+    let standingsLocked = false; // true once the user picks a class manually
+
+    function defaultStandingsToLatest(ev) {
+      if (standingsLocked || !ev) return;
+      const cn  = String(ev.className || ev.boatClass || '').toLowerCase();
+      const eventTitle = String(ev.eventName || ev.championship || '').toLowerCase();
+      const txt = `${eventTitle} ${cn}`.toLowerCase();
+      const entries = EventFilters.all().map(s => [s.key, s]);
+
+      // 1) exact series ID, 2) exact series name, 3) legacy text/class matching
+      const sid = String(ev.seriesId || ev.seriesID || '').toLowerCase();
+      const sname = String(ev.seriesName || '').trim().toLowerCase();
+      let hit = (sid && entries.find(([k]) => k === sid)) ||
+                (sname && entries.find(([, c]) => c.name.trim().toLowerCase() === sname));
+
+      if (!hit) hit = entries.find(([, c]) => txt.includes(c.name.toLowerCase()));
+
+      if (!hit) {
+        const m = entries.filter(([, c]) => c.classes.some(x => x.toLowerCase() === cn));
+        const wantH = txt.includes('handicap');
+        hit = m.find(([, c]) => /handicap/i.test(c.name) === wantH) || m[0];
+      }
+      if (!hit || hit[0] === activeClass) return;
+      activeClass = hit[0];
+      activeSheetIndex = 0;
+      const sel = document.getElementById('classSelector');
+      if (sel) {
+        sel.value = activeClass;
+        updateClassInsignia(activeClass);
+        renderRoundTabs().then(loadActiveSheet);
+      }
+    }
+
+    function selectClass(classKey) {
+      standingsLocked = true;
+      if (!EventFilters.get(classKey)) return true; // unknown key, let default nav happen
+      activeClass = classKey;
+      activeSheetIndex = 0;
+
+      const selectEl = document.getElementById('classSelector');
+      if (selectEl) selectEl.value = classKey; // keep dropdown UI in sync
+
+      updateClassInsignia(activeClass);
+      renderRoundTabs().then(loadActiveSheet);
+
+      document.getElementById('race-results-hub').scrollIntoView({ behavior: 'smooth' });
+      return false; // prevent default jump so smooth scroll isn't fought
+    }
+
+    document.getElementById('tableBody').addEventListener('click', e => {
+      const td = e.target.closest('td[data-sailor]');
+      if (td) showMemberStats(td.dataset.sailor);
+    });
+
+    // =========================================================
+    // MemberStats Modal
+    // =========================================================
+    const _showStats = window.showMemberStats;
+      window.showMemberStats = function (memberName) {
+        _showStats(memberName);
+        const boatSearch = document.getElementById('boatSearch');
+        if (boatSearch) {
+          boatSearch.value = memberName;
+          boatSearch.dispatchEvent(new Event('input'));
+        }
+      };
+
+    // =========================================================
+    // APPS / LIST MODULES
+    // =========================================================
+
+    function membershipBadgeClass(type) {
+      const t = String(type).toLowerCase();
+      if (t.includes('full'))      return 'badge-full';
+      if (t.includes('expired'))   return 'badge-expired';
+      if (t.includes('affiliate')) return 'badge-affiliate';
+      return 'badge-default';
+    }
+
+    function initials(name) {
+      return String(name).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    }
+
+    function applyMemberFilters() {
+      const q = (document.getElementById('memberSearch').value || '').trim().toLowerCase();
+      return allMembers.filter(m => {
+        if (q && !m.name.toLowerCase().includes(q)) return false;
+        if (memberFilters.membership && !String(m.membership).toLowerCase().includes(memberFilters.membership)) return false;
+        if (memberFilters.active    && !m.active)    return false;
+        if (memberFilters.whatsapp  && !m.whatsapp)  return false;
+        if (memberFilters.committee && !m.committee) return false;
+        return true;
+      });
+    }
+
+    function renderMembers() {
+      const list     = applyMemberFilters();
+      const container = document.getElementById('memberList');
+      const countEl  = document.getElementById('memberCount');
+
+      countEl.innerHTML = `Showing <strong>${list.length}</strong> of <strong>${allMembers.length}</strong> members`;
+
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">No members match the current filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((m, idx) => {
+        const flags = [
+          m.active    ? `<span class="committee-yes">Active</span>`    : '',
+          m.whatsapp  ? `<span class="whatsApp-yes">WhatsApp</span>`  : '',
+          m.committee ? `<span class="committee-yes">Committee</span>` : '',
+        ].filter(Boolean).join(' ');
+
+        return `
+          <div class="app-row" data-idx="${idx}" style="cursor:pointer;">
+            <div>
+              <div class="app-name">${esc(m.name)}</div>
+              <div class="app-meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                <span class="badge ${membershipBadgeClass(m.membership)}">${esc(m.membership)}</span>
+                ${flags}
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="member-chevron"></i>
+          </div>`;
+      }).join('');
+
+      container.querySelectorAll('.app-row[data-idx]').forEach(row => {
+        row.addEventListener('click', () => openMemberDrawer(applyMemberFilters()[parseInt(row.dataset.idx)]));
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+    
+function formatPhoneForWA(phone) {
+  if (!phone) return "";
+  // Strip everything except numbers
+  let cleaned = String(phone).replace(/\D/g, '');
+  // If it's an Aussie local number starting with 0, replace with 61
+  if (cleaned.startsWith('0')) {
+    cleaned = '61' + cleaned.substring(1);
+  }
+  return cleaned;
+}
+
+function openMemberDrawer(m) {
+  if (!m) return;
+  const body = document.getElementById('memberDrawerBody');
+  
+  // Extract phone number (check your sheet's exact column name)
+  const phone = m.Phone || m.phone || m['Phone #'] || m.phoneNumber || "";
+  const waNumber = formatPhoneForWA(phone);
+  
+  // Create the WhatsApp Button if they have a valid number and the WhatsApp flag
+  let waButtonHtml = '';
+  if (m.whatsapp && waNumber) {
+    const defaultMsg = encodeURIComponent(`Hi ${m.name}, `);
+    waButtonHtml = `
+      <a href="https://wa.me/${waNumber}?text=${defaultMsg}" target="_blank" 
+         class="btn btn-primary" 
+         style="width: 100%; justify-content: center; margin-top: 10px; background: var(--whatsapp); color: #000;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+        </svg>
+        Message on WhatsApp
+      </a>
+    `;
+  }
+
+  body.innerHTML = `
+    <div class="drawer-name-row">
+      <div class="drawer-avatar">${esc(initials(m.name))}</div>
+      <div class="drawer-name-col">
+        <span class="drawer-name">${esc(m.name)}</span>
+        <span class="badge ${membershipBadgeClass(m.membership)}" style="width:fit-content">${esc(m.membership)}</span>
+      </div>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <span class="detail-label">Active</span>
+        <span class="detail-value">${m.active ? '<span class="committee-yes">Active</span>'  : '—'}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">WhatsApp</span>
+        <span class="detail-value">${m.whatsapp ? '<span class="committee-yes">Active</span>'  : '—'}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Committee</span>
+        <span class="detail-value">${m.committee ? '<span class="committee-yes">Member</span>'  : '—'}</span>
+      </div>
+      ${phone ? `<div class="detail-item full-width">
+        <span class="detail-label">Phone</span>
+        <span class="detail-value">${esc(phone)}</span>
+      </div>` : ''}
+    </div>
+    ${waButtonHtml}
+  `;
+  document.getElementById('memberDrawer').classList.add('open');
+
+  // Filter Registered Boats by selected member
+  const boatSearch = document.getElementById('boatSearch');
+  if (boatSearch) {
+    boatSearch.value = m.name;
+    boatSearch.dispatchEvent(new Event('input'));
+  }
+}
+    
+    // Filter wiring
+    document.getElementById('memberSearch').addEventListener('input', renderMembers);
+
+    document.getElementById('filterMembership').addEventListener('change', e => {
+      memberFilters.membership = e.target.value;
+      const hasValue = !!e.target.value;
+      e.target.classList.toggle('active', hasValue);
+      renderMembers();
+    });
+
+    document.querySelectorAll('#memberFilters .member-filter-btn[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.filter;
+        memberFilters[key] = !memberFilters[key];
+        btn.classList.toggle('active', memberFilters[key]);
+        renderMembers();
+      });
+    });
+
+    document.getElementById('closeMemDrawer').addEventListener('click', () => {
+      document.getElementById('memberDrawer').classList.remove('open');
+      clearBoatMemberFilter();
+    });
+
+    document.getElementById('memberDrawer').addEventListener('click', e => {
+      if (e.target === document.getElementById('memberDrawer')) {
+        document.getElementById('memberDrawer').classList.remove('open');
+        clearBoatMemberFilter();
+      }
+    });
+ 
+    /* ── Tab switching ── */
+    const ADD_APPLICATION_URL = 'https://script.google.com/macros/s/AKfycbxYlGnKzYSprv0xQWuE3jEVg8s_1HyEp3JWTWPq-I9Tm8k2S5hvk9_bX5DzFwBrCb57SA/exec';
+
+    function selectMemberTab(key, scroll) {
+      const tabBtn = document.querySelector('#members-list .tab[data-tab="' + key + '"]');
+      const tabContent = document.getElementById('tab-' + key);
+      if (!tabBtn || !tabContent) return true; // unknown key, let default nav happen
+
+      document.querySelectorAll('#members-list .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#members-list .tab-content').forEach(c => c.classList.remove('active'));
+      tabBtn.classList.add('active');
+      tabContent.classList.add('active');
+
+      const addAppPill = document.getElementById('addApplicationPill');
+      if (addAppPill) addAppPill.classList.toggle('visible', key === 'applications');
+
+      if (scroll) {
+        document.getElementById('members-list').scrollIntoView({ behavior: 'smooth' });
+      }
+      return false; // prevent default jump so smooth scroll isn't fought
+    }
+
+    document.querySelectorAll('#members-list .tab').forEach(tab => {
+      tab.addEventListener('click', () => selectMemberTab(tab.dataset.tab, false));
+    });
+
+    /* ── Add Application pill ── */
+    const addApplicationPill = document.getElementById('addApplicationPill');
+    if (addApplicationPill) {
+      addApplicationPill.addEventListener('click', () => {
+        // Build a return URL pointing back to this page's Applications tab,
+        // in case the destination form supports a redirect/return param.
+        const returnUrl = window.location.origin + window.location.pathname + '#applications';
+        const separator = ADD_APPLICATION_URL.includes('?') ? '&' : '?';
+        window.location.href = ADD_APPLICATION_URL + separator + 'returnUrl=' + encodeURIComponent(returnUrl);
+      });
+    }
+
+    // If we've arrived back with #applications (e.g. after submitting the
+    // Add Application form), open straight to the Applications tab.
+    if (window.location.hash === '#applications') {
+      selectMemberTab('applications', true);
+    }
+
+    function appStatusCSSClass(status) {
+      const s = String(status).toLowerCase();
+      if (s.includes('received'))  return 'status-received';
+      if (s.includes('progress'))  return 'status-progress';
+      if (s.includes('awaiting'))  return 'status-awaiting';
+      if (s.includes('processed')) return 'status-processed';
+      if (s.includes('urgent'))    return 'status-urgent';
+      return 'status-received';
+    }
+
+    function renderApplications() {
+      const list = activeAppStatus === 'all'
+        ? allApplications
+        : allApplications.filter(a => a.status === activeAppStatus);
+
+      document.getElementById('appCount').innerHTML =
+        `Showing <strong>${list.length}</strong> of <strong>${allApplications.length}</strong> applications`;
+
+      const container = document.getElementById('appList');
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">No applications with status "${activeAppStatus}".</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(a => `
+        <div class="app-row" data-rowid="${esc(a.rowId)}">
+          <div>
+            <div class="app-name">${esc(a.firstName)} ${esc(a.surname)}</div>
+            <div class="app-meta">${esc(a.membershipType)} · Nominated by ${esc(a.nominator)}· Seconded by ${esc(a.seconder)} · Updated ${esc(a.lastUpdated)}</div>
+          </div>
+          <span class="app-status ${appStatusCSSClass(a.status)}">${esc(a.status)}</span>
+          <span class="app-chevron">›</span>
+        </div>`).join('');
+
+      container.querySelectorAll('.app-row').forEach(row => {
+        row.addEventListener('click', () => openAppDrawer(row.dataset.rowid));
+      });
+    }
+
+    document.querySelectorAll('#appFilters .app-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#appFilters .app-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeAppStatus = btn.dataset.status;
+        renderApplications();
+      });
+    });
+
+    async function openAppDrawer(rowId) {
+      const app  = allApplications.find(a => a.rowId === rowId);
+      const name = app ? `${app.firstName} ${app.surname}` : 'Application';
+
+      document.getElementById('appDrawerName').textContent = name;
+      document.getElementById('appDrawerSub').textContent  = `Row ID: ${rowId}`;
+
+      const content = document.getElementById('appDrawerContent');
+      content.innerHTML = `
+        <div class="drawer-loading">
+          <div class="spinner"></div>
+          <span>Loading application details…</span>
+        </div>`;
+      document.getElementById('appDrawer').classList.add('open');
+
+      try {
+        // Applicant personal details: committee members only (checked against this login)
+        const userToken = localStorage.getItem(TOKEN_KEY) || '';
+        const res = await fetch(`${APP_DETAIL_API}?token=${encodeURIComponent(rowId)}&action=display&userToken=${encodeURIComponent(userToken)}`);
+        const d   = await res.json();
+        if (d.error) throw new Error(d.error);
+
+        document.getElementById('appDrawerName').textContent = d.fullName || name;
+
+        const sCls      = appStatusCSSClass(d.statusClass || d.status || '');
+        const urgentNote = d.statusClass === 'status-urgent'
+          ? `<span class="urgent-note">⚠️ Requires attention — last updated: ${esc(d.lastUpdatedStr)}</span>`
+          : '';
+
+        content.innerHTML = `
+          <div class="drawer-body">
+
+            <div class="app-status-badge ${sCls}">
+              ${esc(d.status)}${urgentNote}
+            </div>
+
+            <!-- Club Details -->
+            <div class="app-detail-section">
+              <div class="app-detail-section-title">Club Details</div>
+              <div class="app-detail-grid">
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Membership Type</span>
+                  <span class="app-detail-value">
+                    <span class="badge ${membershipBadgeClass(d.type)}">${esc(d.type) || '—'}</span>
+                  </span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Current Club</span>
+                  <span class="app-detail-value">${esc(d.currentClub) || '—'}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Governance & Votes -->
+            <div class="app-detail-section">
+              <div class="app-detail-section-title">Governance &amp; Votes</div>
+              <div class="app-detail-grid">
+                <div class="app-detail-item full-width">
+                  <span class="app-detail-label">Disclaimer Signed</span>
+                  <span class="app-detail-value">${esc(d.disclaimer) || '—'}</span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Nominator</span>
+                  <span class="app-detail-value">${esc(d.nominator) || '—'}</span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Seconder</span>
+                  <span class="app-detail-value">${esc(d.seconder) || '—'}</span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Nominator Comment</span>
+                  <span class="app-detail-value">${esc(d.nominatorComment) || '—'}</span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Seconder Comment</span>
+                  <span class="app-detail-value">${esc(d.seconderComment) || '—'}</span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Votes For</span>
+                  <span class="app-detail-value votes-for">${esc(d.votesFor) ?? '—'}</span>
+                </div>
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Votes Against</span>
+                  <span class="app-detail-value votes-against">${esc(d.votesAgainst) ?? '—'}</span>
+                </div>
+                ${d.rejectionReason ? `
+                <div class="app-detail-item full-width">
+                  <span class="app-detail-label">Rejection Reason</span>
+                  <span class="app-detail-value" style="color:var(--signal);">${esc(d.rejectionReason)}</span>
+                </div>` : ''}
+              </div>
+            </div>
+
+            <!-- Activity Log -->
+            ${d.log ? `
+            <div class="app-detail-section">
+              <div class="app-detail-section-title">Activity Log</div>
+              <div class="log-box">${esc(d.log)}</div>
+            </div>` : ''}
+
+          </div>`;
+
+      } catch (err) {
+        showError('appDrawerContent', `Could not load application details — ${err.message}`);
+      }
+    }
+
+    document.getElementById('closeAppDrawer').addEventListener('click', () =>
+      document.getElementById('appDrawer').classList.remove('open'));
+    document.getElementById('appDrawer').addEventListener('click', e => {
+      if (e.target === document.getElementById('appDrawer'))
+        document.getElementById('appDrawer').classList.remove('open');
+    });
+
+    // Class emblem: insignia from Classes sheet -> local images/classes/<Class>.png -> club logo
+    function classImgTag(c, cls) {
+      const s = EventFilters.classImage(c), local = 'images/classes/' + encodeURIComponent(String(c || '').trim()) + '.png';
+      return `<img class="${cls}" src="${esc(s === DEFAULT_INSIGNIA ? local : s)}" data-local="${esc(local)}" alt="${esc(c)}" title="${esc(c)}" onerror="classImgErr(this)">`;
+    }
+    function classImgErr(img) {
+      const step = +(img.dataset.step || 0); img.dataset.step = step + 1;
+      if (step === 0 && img.getAttribute('src') !== img.dataset.local) img.src = img.dataset.local;
+      else if (step < 2) img.src = DEFAULT_INSIGNIA;
+      else img.onerror = null;
+    }
+
+    function renderBoatFilters() {
+      const wrap = document.getElementById('boatClassFilters');
+      if (!wrap) return;
+      const classes = EventFilters.classes;
+      wrap.innerHTML = `
+        <div class="filter-row--classes">
+          ${classes.map(c => `
+            <button class="cal-filter-btn boat-emblem-pill ${boatFilters.class===c?'active':''}" data-class="${esc(c)}" title="${esc(c)}" aria-label="${esc(c)}">
+              ${classImgTag(c, 'cal-filter-icon')}
+            </button>`).join('')}
+        </div>
+        <div class="filter-row--subfilters">
+          <button class="cal-filter-btn ${boatFilters.class==='all'?'active':''}" data-class="all">
+            <span class="cal-filter-icon--all">★</span><span>All</span>
+          </button>
+          <button class="member-filter-btn ${boatFilters.active?'active':''}" data-toggle="active">
+            Active
+          </button>
+          <button class="member-filter-btn ${boatFilters.gh?'active':''}" data-toggle="gh">
+            GH
+          </button>
+        </div>`;
+        
+      wrap.querySelectorAll('.cal-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+        boatFilters.class = btn.dataset.class;
+        renderBoatFilters();
+        renderBoats();
+      }));
+      
+      wrap.querySelectorAll('.member-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+        const key = btn.dataset.toggle;
+        boatFilters[key] = !boatFilters[key];
+        renderBoatFilters();
+        renderBoats();
+      }));
+    }
+
+    function applyBoatFilters() {
+      const q = (document.getElementById('boatSearch').value || '').trim().toLowerCase();
+      return allBoats.filter(b => {
+        if (q && !`${b.member} ${b.sailNo} ${b.model}`.toLowerCase().includes(q)) return false;
+        if (boatFilters.class !== 'all' && b.class !== boatFilters.class) return false;
+        if (boatFilters.active && !b.active) return false;
+        if (boatFilters.gh && !b.gh) return false;
+        return true;
+      });
+    }
+
+    // Helper function to safely extract the member's name from any key variant
+    function getBoatOwner(boat) {
+      return boat.member || boat.memberName || boat.MemberName || boat.owner || boat.ownerName || boat.Helm || boat.Skipper || 'Unknown Member';
+    }
+
+    function renderBoats() {
+      const filtered = applyBoatFilters();   // ← use this instead of inline filter
+
+      const container = document.getElementById('boatList');
+      const countEl = document.getElementById('boatCount');
+      
+      if (countEl) {
+        countEl.innerHTML = `Showing <strong>${filtered.length}</strong> of <strong>${allBoats.length}</strong> boats`;
+      }
+
+      if (!filtered.length) {
+        const q = (document.getElementById('boatSearch')?.value || '').trim();
+        container.innerHTML = `<div class="empty-state">No registered boats found${q ? ` matching "${esc(q)}"` : ''}.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const owner = getBoatOwner(b);
+        const sailNo = b.sailNo || b.SailNo || 'N/A';
+        const boatClass = b.class || b.Class || 'Unclassed';
+        const boatModel = b.model || b.Model || 'Standard';
+        const boatColour = b.colour || 'white';
+
+        const activePill = b.active
+        ? `<span class="committee-yes" style="margin-right: 8px;">Active</span>` 
+        : `<span class="inactive-yes" style="margin-right: 8px;">Inactive</span>`;
+
+        return `
+          <div class="app-row" onclick="openBoatModal('${esc(b.boatId)}')">
+            <div
+              class="sail-badge"
+              style="
+                background-color:${boatColour};
+                color:${isDarkColour(boatColour) ? '#fff' : '#000'};
+                border:1px solid rgba(255,255,255,0.35);
+                box-shadow:0 2px 8px rgba(0,0,0,0.25);
+              "
+            >
+              ${esc(sailNo)}
+            </div>
+
+            <div class="app-row-content">
+              <div class="app-name">${esc(owner)}</div>
+              <div class="app-meta">${esc(boatClass)} · ${esc(boatModel)}</div>
+            </div>
+
+            <div class="app-row-right">
+              ${activePill}
+              ${classImgTag(boatClass, 'boat-class-icon')}
+              <i data-lucide="chevron-right" class="boat-chevron"></i>
+            </div>
+          </div>
+        `;        
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function isDarkColour(colour) {
+      if (!colour) return false;
+
+      const darkColours = [
+        'black',
+        'navy',
+        'darkblue',
+        'blue',
+        'midnightblue',
+        'darkgreen',
+        'green',
+        'forestgreen',
+        'darkred',
+        'red',
+        'maroon',
+        'purple',
+        'indigo',
+        'brown',
+        'grey',
+        'gray',
+        'darkgrey',
+        'darkgray'
+      ];
+
+      return darkColours.includes(colour.toLowerCase().trim());
+    }
+
+    function clearBoatMemberFilter() {
+      const boatSearch = document.getElementById('boatSearch');
+      if (boatSearch && boatSearch.value !== '') {
+        boatSearch.value = '';
+        boatSearch.dispatchEvent(new Event('input'));
+      }
+    }
+
+    // Open Boat Modal Function
+    function openBoatModal(boatId) {
+      // Retrieve boat object (adjust dataset source variable as needed)
+      const source = Array.isArray(allBoats)
+          ? allBoats
+          : [];
+
+      const boat = source.find(
+          b  => String(b.boatId) === String(boatId)
+      );
+
+      if (!boat) {
+          console.warn("Boat not found:", boatId);
+          return;
+      }
+
+      const classImg = getClassImage(boat.class);
+      const boatColour = boat.colour || '#ffffff';
+      const activeStatus = boat.active 
+        ? `<span class="committee-yes">Active</span>` 
+        : `<span class="committee-no">Inactive</span>`;
+
+      const modalHtml = `
+        <div id="boatDetailModalOverlay" class="boat-modal-overlay" onclick="onBoatModalOverlayClick(event)">
+          <div class="boat-modal-card glass">
+            <div class="drawer-header">
+                <div class="drawer-name-row">
+                    <div
+                      class="sail-badge"
+                      style="
+                        background-color:${boatColour};
+                        color:${isDarkColour(boatColour)?'#fff':'#000'};
+                      ">
+                      ${esc(boat.sailNo)}
+                    </div>
+
+                    <div class="drawer-name-col">
+                        <span class="drawer-name">${esc(boat.member)}</span>
+                        <span class="badge badge-default">${esc(boat.class)}</span>
+                    </div>
+                </div>
+
+                <button class="drawer-close" onclick="closeBoatModal()">✕</button>
+            </div>
+            <div class="app-detail-section">
+
+              <div class="app-detail-section-title">
+                Registration
+              </div>
+
+              <div class="app-detail-grid">
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Boat ID</span>
+                  <span class="app-detail-value">${esc(boat.boatId)}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Status</span>
+                  <span class="app-detail-value">
+                    ${boat.active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Class</span>
+                  <span class="app-detail-value">${esc(boat.class)}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Model</span>
+                  <span class="app-detail-value">${esc(boat.model)}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Sail Number</span>
+                  <span class="app-detail-value">${esc(boat.sailNo)}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Colour</span>
+                  <span class="app-detail-value">${esc(boat.colour || 'White')}</span>
+                </div>
+
+              </div>
+
+            </div>
+            <div class="app-detail-section">
+
+              <div class="app-detail-section-title">
+                Ownership
+              </div>
+
+              <div class="app-detail-grid">
+
+                <div class="app-detail-item full-width">
+                  <span class="app-detail-label">Member</span>
+                  <span class="app-detail-value">${esc(boat.member)}</span>
+                </div>
+
+              </div>
+
+            </div>
+            <div class="app-detail-section">
+
+              <div class="app-detail-section-title">
+                Racing Configuration
+              </div>
+
+              <div class="app-detail-grid">
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">Handicap</span>
+                  <span class="app-detail-value">${esc(boat.handicap || '-')}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">HRN</span>
+                  <span class="app-detail-value">${esc(boat.hrn || '-')}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">GH Eligible</span>
+                  <span class="app-detail-value">${esc(boat.gh || '-')}</span>
+                </div>
+
+                <div class="app-detail-item">
+                  <span class="app-detail-label">GH Handicap</span>
+                  <span class="app-detail-value">${esc(boat.ghHcap || '-')}</span>
+                </div>
+
+              </div>
+
+            </div>
+            <div class="app-detail-section">
+
+              <div class="app-detail-section-title">
+                Documentation
+              </div>
+
+              <div class="app-detail-grid">
+
+                  ...
+
+              </div>
+
+            </div>
+          </div>  
+        </div>
+        
+      `;
+
+      // Remove any existing instance before injecting
+      closeBoatModal();
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+      document.addEventListener('keydown', onBoatModalEsc);
+    }
+
+    // Close Functions & Event Listeners
+    function closeBoatModal() {
+      const overlay = document.getElementById('boatDetailModalOverlay');
+      if (overlay) overlay.remove();
+      document.removeEventListener('keydown', onBoatModalEsc);
+    }
+
+    function onBoatModalOverlayClick(e) {
+      if (e.target.id === 'boatDetailModalOverlay') {
+        closeBoatModal();
+      }
+    }
+
+    function onBoatModalEsc(e) {
+      if (e.key === 'Escape') {
+        closeBoatModal();
+      }
+    }
+
+    (function() {
+      let currentFilterStatus = 'all';
+      let currentSearchTerm = '';
+
+      document.addEventListener("DOMContentLoaded", function() {
+        initTabNavigation();
+        initActiveMembersDropdown();
+        initFilterAndSearch();
+        initDrawerEvents();
+      });
+
+      function initTabNavigation() {
+        const root = document.getElementById("avg-score-requests");
+        if (!root) return;
+
+        const tabButtons = root.querySelectorAll("#avgReqTabRow .tab");
+        tabButtons.forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            switchTab(btn.getAttribute("data-avg-tab"));
+          });
+        });
+
+        const pillBtn = root.querySelector("#addAvgReqPill");
+        if (pillBtn) {
+          pillBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            switchTab("req-app");
+          });
+        }
+      }
+
+      function switchTab(tabKey) {
+        const root = document.getElementById("avg-score-requests");
+        if (!root) return;
+
+        const tabButtons = root.querySelectorAll("#avgReqTabRow .tab");
+        tabButtons.forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-avg-tab") === tabKey);
+        });
+
+        const listTab = root.querySelector("#avg-tab-req-list");
+        const appTab = root.querySelector("#avg-tab-req-app");
+
+        if (tabKey === "req-list") {
+          if (listTab) listTab.classList.add("active");
+          if (appTab) appTab.classList.remove("active");
+        } else {
+          if (appTab) appTab.classList.add("active");
+          if (listTab) listTab.classList.remove("active");
+          initActiveMembersDropdown();
+        }
+      }
+
+      function initActiveMembersDropdown() {
+        const select = document.getElementById("reqMemberName");
+        if (!select) return;
+
+        const currentValue = select.value;
+        select.innerHTML = '<option value="" disabled selected>Select active member…</option>';
+
+        if (typeof allMembers !== 'undefined' && Array.isArray(allMembers) && allMembers.length > 0) {
+          const activeMembers = allMembers.filter(m => {
+            const isActiveVal = m.Active ?? m.active ?? m.IsActive ?? m.isActive;
+            const statusVal = m.Status ?? m.status ?? m.MembershipStatus ?? "";
+            return (
+              isActiveVal === true || 
+              String(isActiveVal).toLowerCase() === "true" ||
+              String(statusVal).toLowerCase() === "active"
+            );
+          });
+
+          activeMembers.forEach(m => {
+            const name = m.Name || m.name || m.memberName || m.memberNameFull || m["Member Name"] || "";
+            const email = m.Email || m.email || m.memberEmail || m["Member Email"] || m["Email Address"] || m.emailAddress || m["E-mail"] || "";
+            
+            if (name) {
+              const opt = document.createElement("option");
+              opt.value = name;
+              opt.textContent = name;
+              opt.dataset.email = email;
+              if (name === currentValue) opt.selected = true;
+              select.appendChild(opt);
+            }
+          });
+        }
+      }
+
+      function hideConflictSelect() {
+        const sel = document.getElementById("reqConflictingRegattaSelect");
+        sel.style.display = "none";
+        sel.innerHTML = "";
+        document.getElementById("reqConflictingRegatta").style.display = "";
+      }
+
+      function showConflicts(result) {
+        const field = document.getElementById("reqConflictingRegatta");
+        const sel = document.getElementById("reqConflictingRegattaSelect");
+        hideConflictSelect();
+        if (Array.isArray(result) && result.length > 1) {
+          sel.innerHTML = '<option value="">Select conflicting event…</option>' +
+            result.map(r => `<option value="${r.replace(/"/g, "&quot;")}">${r}</option>`).join("");
+          field.style.display = "none";
+          sel.style.display = "";
+        } else {
+          field.value = Array.isArray(result) ? result[0] : result;
+        }
+      }
+
+      document.getElementById("reqEventDate").addEventListener("change", function(e) {
+        hideConflictSelect();
+        const misDate = document.getElementById("reqEventDate").value;
+        const selectedOpt = document.getElementById("reqBoatClass").value;
+        if (!misDate)  {
+          if (!selectedOpt) {
+            document.getElementById("reqConflictingRegatta").value  = "Will load after Date and Class are selected";
+          } else {
+            document.getElementById("reqConflictingRegatta").value  = "Will load after Date is selected";
+          }
+        } else {
+          if (!selectedOpt) {
+            document.getElementById("reqConflictingRegatta").value  = "Will load after Class is selected";
+          } else {
+            const field = document.getElementById("reqConflictingRegatta");
+            field.value = `⏳ Searching for ${selectedOpt} event near ${misDate}…`;
+            getConflictingEvents(selectedOpt, misDate).then(showConflicts);
+          }
+        }
+      });
+      
+      document.getElementById("reqBoatClass").addEventListener("change", function(e) {
+        hideConflictSelect();
+        const selectedOpt = e.target.value;
+        const misDate = document.getElementById("reqEventDate").value;
+        if (!selectedOpt) {
+          if (!misDate)  {
+              document.getElementById("reqConflictingRegatta").value  = "Will load after Date and Class are selected";
+          } else {
+              document.getElementById("reqConflictingRegatta").value  = "Will load after Class is selected";
+          } 
+        } else {
+          if (!misDate)  {
+              document.getElementById("reqConflictingRegatta").value  = "Will load after Date is selected";
+          } else {
+            const field = document.getElementById("reqConflictingRegatta");
+            field.value = `⏳ Searching for ${selectedOpt} event near ${misDate}…`;
+            getConflictingEvents(selectedOpt, misDate).then(showConflicts);
+          }           
+        }
+      });
+
+      document.getElementById("reqMemberName").addEventListener("change", function(e) {
+        const selectedOpt = e.target.options[e.target.selectedIndex];
+        document.getElementById("reqMemberEmail").value = selectedOpt ? (selectedOpt.dataset.email || "") : "";
+      });
+
+
+      function initFilterAndSearch() {
+        const root = document.getElementById("avg-score-requests");
+        if (!root) return;
+
+        const filterBtns = root.querySelectorAll("#avgReqFilters .app-filter-btn");
+        filterBtns.forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            filterBtns.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentFilterStatus = btn.getAttribute("data-status");
+            applyFiltersAndRender();
+          });
+        });
+
+        const searchInput = root.querySelector("#avgReqSearch");
+        if (searchInput) {
+          searchInput.addEventListener("input", (e) => {
+            currentSearchTerm = e.target.value.toLowerCase().trim();
+            applyFiltersAndRender();
+          });
+        }
+      }
+
+      function formatDate(dateInput) {
+        if (!dateInput) return '';
+
+        // If passed a string (e.g. "2026-09-26"), parse it into a Date object
+        let date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+
+        // Check if it's a valid date
+        if (isNaN(date.getTime())) {
+          return dateInput; // Fallback if invalid
+        }
+
+        // Now .getFullYear() works properly
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${day}/${month}/${year}`; // Adjust format as needed (e.g. DD/MM/YYYY)
+      }
+
+      // Backend (getRequestList) returns camelCase keys; sheet-style keys kept as fallbacks
+      function normReq(r, i) {
+        return {
+          reqId:        r["Request ID"] || r.requestId || r.reqId || `REQ-${i + 1}`,
+          member:       r["Member Name"] || r.memberName || r.member || "Unknown Member",
+          email:        r["Member Email"] || r.memberEmail || r.email || "-",
+          eventName:    r["Event Name"] || r.eventName || [r.className, r.regattaType].filter(Boolean).join(" ") || "Average Score Request",
+          date:         formatDate(r["Event Date"] || r.eventDate || r.date) || "-",
+          conflict:     r["Conflicting Regatta"] || r.conflictingRegatta || r.conflict || "-",
+          status:       String(r.Status || r.status || "Pending"),
+          decisionDate: formatDate(r["Decision Date"] || r.decisionDate) || "-",
+          decisionBy:   r["Decision By"] || r.decisionBy || r.committee || "-",
+          reason:       r["Rejected Reason"] || r.rejectedReason || r.readon || "N/A"
+        };
+      }
+
+      function applyFiltersAndRender() {
+        let items = (Array.isArray(rawRequestsData) ? rawRequestsData : []).map((r, i) => ({ raw: r, n: normReq(r, i) }));
+
+        if (currentFilterStatus !== 'all') {
+          items = items.filter(x => x.n.status.toLowerCase() === currentFilterStatus.toLowerCase());
+        }
+        if (currentSearchTerm) {
+          items = items.filter(x => [x.n.member, x.n.eventName, x.n.reqId].some(v => String(v).toLowerCase().includes(currentSearchTerm)));
+        }
+
+        const countChip = document.getElementById("avgReqCount");
+        if (countChip) countChip.textContent = `${items.length} Request${items.length === 1 ? '' : 's'}`;
+
+        renderList(items.map(x => x.n));
+      }
+
+      function renderList(items) {
+        const container = document.getElementById("avgReqList");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (!items || items.length === 0) {
+          container.innerHTML = `<div class="empty-state"><div>No matching requests found.</div></div>`;
+          return;
+        }
+
+        items.forEach(n => {
+          const card = document.createElement("div");
+          card.className = "app-card";
+          card.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:12px; margin-bottom:8px; border-radius:8px; background:var(--glass-fill, rgba(255,255,255,0.03)); border:1px solid var(--glass-border, rgba(255,255,255,0.08)); cursor:pointer; transition:background 0.2s;";
+
+          card.addEventListener("mouseover", () => card.style.background = "rgba(255,255,255,0.07)");
+          card.addEventListener("mouseout", () => card.style.background = "var(--glass-fill, rgba(255,255,255,0.03))");
+          card.addEventListener("click", () => openDrawer(n));
+
+          let statusStyle = "background:rgba(234, 179, 8, 0.15); color:#eab308;";
+          if (n.status.toLowerCase() === "approved") statusStyle = "background:rgba(74, 222, 128, 0.15); color:#4ade80;";
+          if (n.status.toLowerCase() === "rejected") statusStyle = "background:rgba(239, 68, 68, 0.15); color:#ef4444;";
+
+          card.innerHTML = `
+            <div>
+              <div style="font-weight:600; font-size:14px; color:var(--foam, #fff);">${esc(n.member)}</div>
+              <div style="font-size:12px; color:var(--glow, #257fb6); margin-top:2px;">${esc(n.eventName)} &bull; <span style="color:var(--foam-sub, #aaa);">${esc(n.date)}</span></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="padding:4px 10px; border-radius:12px; font-size:11px; font-weight:600; ${statusStyle}">${esc(n.status)}</span>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      function initDrawerEvents() {
+        const closeBtn = document.getElementById("closeAvgReqDrawer");
+        const overlay = document.getElementById("avgReqDrawer");
+
+        if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+        if (overlay) {
+          overlay.addEventListener("click", (e) => {
+            if (e.target === overlay) closeDrawer();
+          });
+        }
+      }
+
+      function openDrawer(n) {
+        const overlay = document.getElementById("avgReqDrawer");
+        document.getElementById("avgReqDrawerTitle").textContent = n.reqId;
+        document.getElementById("avgReqDrawerSub").textContent = n.member;
+        const L = t => `<strong style="color:var(--glow, #257fb6);">${t}</strong><br>`;
+
+        document.getElementById("avgReqDrawerBody").innerHTML = `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:13px; line-height:1.5;">
+            <div>${L('Member Name')}${esc(n.member)}</div>
+            <div>${L('Member Email')}${esc(n.email)}</div>
+            <div>${L('Missed Event Date')}${esc(n.date)}</div>
+            <div>${L('Missed Regatta')}${esc(n.eventName)}</div>
+            <div style="grid-column: span 2;">${L('Conflicting ARYA Regatta')}${esc(n.conflict)}</div>
+            <div>${L('Status')}${esc(n.status)}</div>
+            <div>${L('Decision Date')}${esc(n.decisionDate)}</div>
+            <div>${L('Decision By')}${esc(n.decisionBy)}</div>
+            <div style="grid-column: span 2;">${L('Rejection Reason')}${esc(n.reason)}</div>
+          </div>`;
+
+        overlay.classList.add("active");
+      }
+
+      function closeDrawer() {
+        const overlay = document.getElementById("avgReqDrawer");
+        if (overlay) overlay.classList.remove("active");
+      }
+
+      /* Find ranked events for date of missed event */
+      let currentEventId = "";
+      let currentEventName = "";
+      let currentRegattaType = "";
+      let currentConfRegIds = {};   // conflict name -> ARYA event ID
+
+      const pick = (row, ...names) => {
+        const k = Object.keys(row).find(k => names.includes(k.trim().toLowerCase().replace(/[\s_]/g, "")));
+        return k ? String(row[k]).trim() : "";
+      };
+
+      async function getConflictingEvents(className, date) {
+        currentEventId = "";
+        currentEventName = "";
+        currentRegattaType = "";
+        currentConfRegIds = {};
+        try {
+          // Fetch the full Annual Calendar directly via Gateway
+          const events = await fetchSheet("calendar", "Event Data");
+          
+          if (!events || events.length === 0) {
+            return `No events found in calendar`;
+          }
+
+          // Safely parse the input date (expected format "YYYY-MM-DD")
+          const parts = date.split("-");
+          const targetY = parseInt(parts[0], 10);
+          const targetM = parseInt(parts[1], 10) - 1;
+          const targetD = parseInt(parts[2], 10);
+
+          // 1. Find all club events matching this specific date (combining both AM and PM slots)
+          const clubEventsOnDate = events.filter(e => {
+            const evDateStr = e.Date || e[" Date"] ||  "";
+            if (!evDateStr) return false;
+            
+            const evDateObj = new Date(evDateStr);
+            if (isNaN(evDateObj.getTime())) return false;
+            
+            return evDateObj.getFullYear() === targetY && 
+                   evDateObj.getMonth() === targetM && 
+                   evDateObj.getDate() === targetD;
+          });
+
+          if (clubEventsOnDate.length === 0) {
+            return `No club events scheduled for ${formatDate(date)}`;
+          }
+          
+          // 2. Confirm the selected class is actually scheduled to race at the club on this date
+          // If the club is running "General" (General Handicap), all classes are technically eligible.
+          const classScheduled = clubEventsOnDate.find(e => {
+            const evClass = (e.Class ||e[" Class"] ||  "").trim().toLowerCase();
+            const searchClass = className.toLowerCase();
+            return evClass === searchClass || evClass === "twilight" ||
+                   evClass === "general" ||
+                   (searchClass === "general handicap" && evClass === "general");
+          });
+          
+          if (classScheduled) {
+            const idKey = Object.keys(classScheduled).find(k => k.trim().toLowerCase().replace(/\s/g, "") === "eventid");
+            currentEventId     = pick(classScheduled, "eventid", "id");
+            currentEventName   = pick(classScheduled, "eventname");
+            currentRegattaType = pick(classScheduled, "regattatype");
+          }
+
+          if (!classScheduled) {
+            return `Club regatta for ${className} is not scheduled on ${formatDate(date)}`;
+          }
+
+          // 3. Extract the Regional Conflicts (typically listed on the AM slot, but we check all)
+          let allConflictsStr = "";
+          for (const ev of clubEventsOnDate) {
+             const conflicts = ev[" Regional Conflicts"] || ev["Regional Conflicts"] || ev.RegionalConflicts || "";
+             const ids = pick(ev, "confregid").split(/\r?\n/);
+              String(conflicts).split(/\r?\n/).forEach((line, i) => {
+                const m = (ids[i] || "").match(/(\d+)\s*$/);
+                if (line.trim() && m) currentConfRegIds[line.trim()] = m[1];
+              });
+             if (conflicts && conflicts.trim()) {
+                 allConflictsStr += "\n" + conflicts.trim();
+             }
+          }
+          
+          if (!allConflictsStr.trim()) {
+            return `No regional conflicts listed for ${formatDate(date)}`;
+          }
+
+          // 4. Parse the multi-line string and identify the specific conflicting event for this class
+          const conflictLines = allConflictsStr.split('\n').map(l => l.trim()).filter(Boolean);
+          
+          const matchedConflicts = conflictLines.filter(line => {
+            const l = line.toLowerCase();
+            const c = className.toLowerCase();
+            
+            // Check for direct match or common abbreviations used in ARYA ranking events
+            if (l.includes(c)) return true;
+            if (c === "iom" && (l.includes("one metre") || l.includes("1m"))) return true;
+            if (c === "df95" && (l.includes("df 95") || l.includes("dragonflite 95"))) return true;
+            if (c === "df65" && (l.includes("df 65") || l.includes("dragonforce 65"))) return true;
+            if (c === "10r" && (l.includes("ten rater") || l.includes("10 rater"))) return true;
+            if (c === "soling" && l.includes("soling")) return true;
+            if (c === "a class" && l.includes("a class")) return true;
+            if (c === "marblehead" && (l.includes("marblehead") || l.includes("rm "))) return true;
+            
+            return false;
+          });
+
+          if (matchedConflicts.length > 0) {
+            // Deduplicate (in case listed identically in both AM and PM slots) and join
+            return [...new Set(matchedConflicts)];
+          } else {
+            return `No ARYA Ranking event found specifically for ${className} on ${formatDate(date)}`;
+          }
+
+        } catch (err) {
+          console.error("Error fetching conflicting events:", err);
+          return `Failed to load events: ${err.message}`;
+        }
+      }
+
+      async function submitAverageScoreRequest(payload) {
+        return gw({ action: "appendAvgScrReq", domain: "requests", sheet: "AvgScrReq", rowData: payload.rowData });
+      }
+
+      document.getElementById("avgScoreForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const statusDiv = document.getElementById("avgReqFormStatus");
+        const submitBtn = document.getElementById("btnSubmitAvgReq");
+        const memberSel = document.getElementById("reqMemberName");
+        const requestor = memberSel.value;
+
+        statusDiv.style.color = "var(--glow, #257fb6)";
+        statusDiv.innerHTML = "Saving request…";
+        submitBtn.disabled = true;
+
+        const regattaType = document.getElementById("reqRegattaType")?.value || "";
+        const confSel = document.getElementById("reqConflictingRegattaSelect");
+        const conflictingRegattaValue = confSel.style.display !== "none"
+          ? confSel.value
+          : document.getElementById("reqConflictingRegatta").value;
+        if (confSel.style.display !== "none" && !conflictingRegattaValue) {
+          statusDiv.style.color = "#f87171";
+          statusDiv.textContent = "Please select the conflicting ARYA event.";
+          submitBtn.disabled = false;
+          return;
+        }
+        const boatClass = document.getElementById("reqBoatClass").value;
+        const boat = (Array.isArray(allBoats) ? allBoats : []).find(b =>
+          String(b.member || "").trim().toLowerCase() === requestor.trim().toLowerCase() &&
+          String(b.class || "").trim().toLowerCase() === boatClass.trim().toLowerCase());
+        const payload = {
+          rowData: {
+            requestId: "REQ-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000),
+            timestamp: new Date().toISOString(),
+            memberName: requestor,
+            memberEmail: "",
+            eventDate: document.getElementById("reqEventDate").value,
+            boatClass: document.getElementById("reqBoatClass").value,
+            regattaType: currentRegattaType,
+            conflictingRegatta: conflictingRegattaValue,
+            boatId: boat ? boat.boatId : "",
+            eventId: currentEventId,
+            eventName: currentEventName,
+            confRegId: currentConfRegIds[conflictingRegattaValue] || "",
+            status: "Pending",
+            rejectedReason: "",
+            decisionBy: "",
+            decisionDate: "",
+            emailSent: ""
+          }
+        };
+
+        try {
+          
+          await submitAverageScoreRequest(payload);
+          statusDiv.style.color = "#4ade80";
+          statusDiv.innerHTML = "Saved as Pending! Returning to list…";
+
+          setTimeout(() => {
+            document.getElementById("avgScoreForm").reset();
+            hideConflictSelect();
+            statusDiv.innerHTML = "";
+            submitBtn.disabled = false;
+
+            switchTab("req-list");
+            refreshBootstrap(readCache());
+          }, 1000);
+
+        } catch (err) {
+          console.error("Submission error:", err);
+          statusDiv.style.color = "var(--signal, #ef4444)";
+          statusDiv.innerHTML = "Error submitting: " + err.message;
+          submitBtn.disabled = false;
+        }
+      });
+      window.initActiveMembersDropdown = initActiveMembersDropdown;
+      window.applyFiltersAndRenderAvgReq = applyFiltersAndRender;
+      if (window.lucide) lucide.createIcons();
+    })();
+
+    // =========================================================
+    // HAVE YOUR SAY (MEMBERS FORUM MODULE)
+    // =========================================================
+    (function() {
+      const DEFAULT_FORUM_TOPIC = "Members Forum";
+      let rawHysNotes = [];
+      let currentTargetFilter = 'all';
+      let currentSubTopicFilter = 'all';
+      let currentDateFilter = 'all';
+      let currentSearchQuery = '';
+
+      document.addEventListener("DOMContentLoaded", function() {
+        initHysTabNavigation();
+        initHysFilters();
+        initHysForm();
+        initHysDrawer();
+        initHysDateDefault();
+        updateHysUserDisplay();
+        loadHysNotes();
+      });
+
+      // Extract user info from session/local storage
+      function getLoggedInUser() {
+        let name = "";
+        let email = "";
+
+        try {
+          const smmcUser = JSON.parse(localStorage.getItem("SMMC_USER") || "{}");
+          if (smmcUser.name) name = smmcUser.name;
+          if (smmcUser.email) email = smmcUser.email;
+        } catch(e) {}
+
+        if (!name) name = localStorage.getItem("memberName") || localStorage.getItem("userName") || localStorage.getItem("userName") || "";
+        if (!email) email = localStorage.getItem("memberEmail") || localStorage.getItem("userEmail") || localStorage.getItem("userEmail") || "";
+
+        if (!name) {
+          try {
+            const token = localStorage.getItem("SMMC_TOKEN");
+            if (token && token.includes(".")) {
+              const payload = JSON.parse(atob(token.split(".")[0]));
+              if (payload.name) name = payload.name;
+              if (payload.email) email = payload.email;
+            }
+          } catch(e) {}
+        }
+
+        return {
+          name: name.trim() || "Club Member",
+          email: email.trim() || ""
+        };
+      }
+
+      function updateHysUserDisplay() {
+        const user = getLoggedInUser();
+        const nameText = document.getElementById("hysMemberNameText");
+        const nameInput = document.getElementById("hysMemberName");
+        const emailInput = document.getElementById("hysMemberEmail");
+
+        if (nameText) nameText.textContent = user.name;
+        if (nameInput) nameInput.value = user.name;
+        if (emailInput) emailInput.value = user.email;
+      }
+
+      function initHysDateDefault() {
+        const dateInput = document.getElementById("hysDate");
+        if (dateInput && !dateInput.value) {
+          dateInput.value = new Date().toISOString().split("T")[0];
+        }
+      }
+
+      function initHysTabNavigation() {
+        const root = document.getElementById("have-your-say");
+        if (!root) return;
+
+        root.querySelectorAll("#hysTabRow .tab").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            switchHysTab(btn.getAttribute("data-hys-tab"));
+          });
+        });
+
+        const pill = root.querySelector("#addHysPill");
+        if (pill) {
+          pill.addEventListener("click", (e) => {
+            e.stopPropagation();
+            switchHysTab("note-capture");
+          });
+        }
+      }
+
+      function switchHysTab(tabKey) {
+        const root = document.getElementById("have-your-say");
+        if (!root) return;
+
+        root.querySelectorAll("#hysTabRow .tab").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-hys-tab") === tabKey);
+        });
+
+        const listTab = root.querySelector("#hys-tab-note-list");
+        const capTab = root.querySelector("#hys-tab-note-capture");
+
+        if (tabKey === "note-list") {
+          if (listTab) listTab.classList.add("active");
+          if (capTab) capTab.classList.remove("active");
+        } else {
+          if (capTab) capTab.classList.add("active");
+          if (listTab) listTab.classList.remove("active");
+          updateHysUserDisplay();
+          initHysDateDefault();
+        }
+      }
+
+      function initHysFilters() {
+        const root = document.getElementById("have-your-say");
+        if (!root) return;
+
+        // Search input
+        const searchInput = root.querySelector("#hysSearch");
+        if (searchInput) {
+          searchInput.addEventListener("input", (e) => {
+            currentSearchQuery = e.target.value.toLowerCase().trim();
+            applyHysFiltersAndRender();
+          });
+        }
+
+        // Audience filter buttons
+        root.querySelectorAll("#hysFilters .app-filter-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            root.querySelectorAll("#hysFilters .app-filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentTargetFilter = btn.getAttribute("data-target");
+            applyHysFiltersAndRender();
+          });
+        });
+
+        // Sub-Topic dropdown filter
+        const subTopicSelect = root.querySelector("#hysSubTopicFilter");
+        if (subTopicSelect) {
+          subTopicSelect.addEventListener("change", (e) => {
+            currentSubTopicFilter = e.target.value;
+            applyHysFiltersAndRender();
+          });
+        }
+
+        // Date dropdown filter
+        const dateSelect = root.querySelector("#hysDateFilter");
+        if (dateSelect) {
+          dateSelect.addEventListener("change", (e) => {
+            currentDateFilter = e.target.value;
+            applyHysFiltersAndRender();
+          });
+        }
+      }
+
+      function populateHysSubTopicFilter() {
+        const sel = document.getElementById("hysSubTopicFilter");
+        if (!sel) return;
+
+        const subTopics = [...new Set(rawHysNotes.map(n => {
+          const rawSub = n.SubTopic || n["Sub Topic"] || n.subTopic || "";
+          return rawSub.includes("•") ? rawSub.split("•")[0].trim() : rawSub.trim();
+        }).filter(Boolean))].sort();
+
+        const current = sel.value;
+        sel.innerHTML = '<option value="all">All Sub-Topics</option>' +
+          subTopics.map(st => `<option value="${esc(st)}">${esc(st)}</option>`).join('');
+        if (subTopics.includes(current)) sel.value = current;
+      }
+
+      async function loadHysNotes() {
+        try {
+          const notesData = await fetchSheet(DOMAIN.notes || "notes", "Notes");
+          // ONLY keep notes where Topic === "Members Forum"
+          rawHysNotes = (Array.isArray(notesData) ? notesData : []).filter(n => {
+            const t = String(n.Topic || n.topic || "").trim().toLowerCase();
+            return t === DEFAULT_FORUM_TOPIC.toLowerCase();
+          });
+
+          populateHysSubTopicFilter();
+          applyHysFiltersAndRender();
+        } catch (err) {
+          console.warn("Could not load forum notes:", err);
+          const list = document.getElementById("hysList");
+          if (list) list.innerHTML = `<div class="empty-state">No forum notes recorded yet. Be the first to have your say!</div>`;
+        }
+      }
+
+      function normHysNote(r, idx) {
+        const noteId = r.NoteID || r.noteId || `NOTE-${idx + 1}`;
+        const dateRaw = r.Date || r.date || "";
+        const rawSubTopic = r.SubTopic || r["Sub Topic"] || r.subTopic || "General Note";
+        const noteText = r.Note || r.note || "";
+        const copyIn = r.CopyIn || r["Copy In"] || r.copyIn || "";
+
+        let subTopicCategory = "General";
+        let title = rawSubTopic;
+        if (rawSubTopic.includes("•")) {
+          const parts = rawSubTopic.split("•");
+          subTopicCategory = parts[0].trim();
+          title = parts.slice(1).join("•").trim();
+        } else {
+          subTopicCategory = rawSubTopic.trim();
+        }
+
+        let author = "Club Member";
+        let target = "All Members";
+
+        const fromMatch = copyIn.match(/From:\s*([^<;]+)/i);
+        if (fromMatch) author = fromMatch[1].trim();
+
+        const targetMatch = copyIn.match(/Target:\s*([^;]+)/i);
+        if (targetMatch) target = targetMatch[1].trim();
+
+        if (author === "Club Member") {
+          const bodyAuthorMatch = noteText.match(/^\[By\s+([^-\]]+)/i);
+          if (bodyAuthorMatch) author = bodyAuthorMatch[1].trim();
+        }
+
+        return {
+          noteId,
+          dateRaw,
+          dateFormatted: (typeof formatDate === 'function') ? formatDate(dateRaw) : dateRaw,
+          subTopicCategory,
+          title,
+          noteText,
+          author,
+          target
+        };
+      }
+
+      function applyHysFiltersAndRender() {
+        let items = (Array.isArray(rawHysNotes) ? rawHysNotes : []).map((r, i) => normHysNote(r, i));
+
+        // Target Audience filter
+        if (currentTargetFilter !== 'all') {
+          items = items.filter(x => {
+            const t = x.target.toLowerCase();
+            if (currentTargetFilter === 'committee') return t.includes('committee');
+            if (currentTargetFilter === 'members') return t.includes('member');
+            return true;
+          });
+        }
+
+        // Sub-Topic Category filter
+        if (currentSubTopicFilter !== 'all') {
+          items = items.filter(x => x.subTopicCategory.toLowerCase() === currentSubTopicFilter.toLowerCase());
+        }
+
+        // Date range filter
+        if (currentDateFilter !== 'all') {
+          const now = new Date();
+          items = items.filter(x => {
+            const d = new Date(x.dateRaw);
+            if (isNaN(d.getTime())) return true;
+            if (currentDateFilter === '30') return (now - d) / (1000 * 60 * 60 * 24) <= 30;
+            if (currentDateFilter === '90') return (now - d) / (1000 * 60 * 60 * 24) <= 90;
+            if (currentDateFilter === 'year') return d.getFullYear() === now.getFullYear();
+            return true;
+          });
+        }
+
+        // Search query
+        if (currentSearchQuery) {
+          items = items.filter(x =>
+            [x.title, x.subTopicCategory, x.author, x.noteText]
+              .some(val => String(val).toLowerCase().includes(currentSearchQuery))
+          );
+        }
+
+        // Sort descending by date
+        items.sort((a, b) => new Date(b.dateRaw || 0) - new Date(a.dateRaw || 0));
+
+        const countChip = document.getElementById("hysCount");
+        if (countChip) countChip.textContent = `${items.length} Note${items.length === 1 ? '' : 's'}`;
+
+        renderHysList(items);
+      }
+
+      function renderHysList(items) {
+        const container = document.getElementById("hysList");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (!items || items.length === 0) {
+          container.innerHTML = `<div class="empty-state">No matching notes found in Members Forum.</div>`;
+          return;
+        }
+
+        items.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "app-card";
+          card.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:12px 14px; margin-bottom:8px; border-radius:10px; background:var(--glass-fill, rgba(255,255,255,0.03)); border:1px solid var(--glass-border, rgba(255,255,255,0.08)); cursor:pointer; transition:background 0.2s, transform 0.15s;";
+
+          card.addEventListener("mouseover", () => {
+            card.style.background = "var(--glass-fill-hi, rgba(255,255,255,0.08))";
+            card.style.transform = "translateX(2px)";
+          });
+          card.addEventListener("mouseout", () => {
+            card.style.background = "var(--glass-fill, rgba(255,255,255,0.03))";
+            card.style.transform = "translateX(0)";
+          });
+          card.addEventListener("click", () => openHysDrawer(item));
+
+          const isCommittee = item.target.toLowerCase().includes("committee");
+          const targetBadgeStyle = isCommittee
+            ? "background:rgba(255,106,61,0.15); color:var(--signal); border:1px solid rgba(255,106,61,0.3);"
+            : "background:rgba(94,234,212,0.15); color:var(--glow); border:1px solid rgba(94,234,212,0.3);";
+
+          const cleanPreview = item.noteText.replace(/^\[By[^\]]+\]\s*/i, '').slice(0, 95);
+
+          card.innerHTML = `
+            <div style="flex:1; margin-right:12px; overflow:hidden;">
+              <div style="font-weight:600; font-size:14px; color:var(--foam, #fff); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.title)}</div>
+              <div style="font-size:12px; color:var(--foam-dim, #aaa); margin-top:2px;">
+                <strong style="color:var(--foam);">${esc(item.author)}</strong> &bull; ${esc(item.dateFormatted)} &bull; <span style="color:var(--glow);">${esc(item.subTopicCategory)}</span>
+              </div>
+              <div style="font-size:11.5px; color:var(--foam-dim); opacity:0.85; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${esc(cleanPreview)}${item.noteText.length > 95 ? '…' : ''}
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+              <span style="padding:3px 8px; border-radius:6px; font-size:10px; font-weight:600; ${targetBadgeStyle}">
+                ${esc(item.target)}
+              </span>
+              <span class="app-chevron" style="color:var(--foam-dim); font-size:14px;">›</span>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      function initHysDrawer() {
+        const closeBtn = document.getElementById("closeHysDrawer");
+        const overlay = document.getElementById("hysDrawer");
+        if (closeBtn) closeBtn.addEventListener("click", closeHysDrawer);
+        if (overlay) {
+          overlay.addEventListener("click", (e) => {
+            if (e.target === overlay) closeHysDrawer();
+          });
+        }
+      }
+
+      function openHysDrawer(item) {
+        const overlay = document.getElementById("hysDrawer");
+        if (!overlay) return;
+
+        document.getElementById("hysDrawerTitle").textContent = item.title;
+        document.getElementById("hysDrawerSub").textContent = `${item.author} • ${item.dateFormatted}`;
+
+        const isCommittee = item.target.toLowerCase().includes("committee");
+        const targetBadgeStyle = isCommittee
+          ? "background:rgba(255,106,61,0.15); color:var(--signal); border:1px solid rgba(255,106,61,0.3);"
+          : "background:rgba(94,234,212,0.15); color:var(--glow); border:1px solid rgba(94,234,212,0.3);";
+
+        document.getElementById("hysDrawerBody").innerHTML = `
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <span class="badge badge-default" style="font-size:11px; padding:4px 10px;">${esc(item.subTopicCategory)}</span>
+            <span style="font-size:11px; padding:4px 10px; border-radius:6px; font-weight:600; ${targetBadgeStyle}">${esc(item.target)}</span>
+          </div>
+
+          <div class="app-detail-section">
+            <div class="app-detail-section-title">Author &amp; Submission</div>
+            <div class="app-detail-grid">
+              <div class="app-detail-item">
+                <span class="app-detail-label">Submitted By</span>
+                <span class="app-detail-value">${esc(item.author)}</span>
+              </div>
+              <div class="app-detail-item">
+                <span class="app-detail-label">Date</span>
+                <span class="app-detail-value">${esc(item.dateFormatted)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-detail-section" style="margin-top:14px;">
+            <div class="app-detail-section-title">Note Content</div>
+            <div style="font-size:13.5px; line-height:1.6; color:var(--foam); white-space:pre-wrap; padding:8px 0; word-break:break-word;">
+              ${esc(item.noteText.replace(/^\[By[^\]]+\]\s*/i, ''))}
+            </div>
+          </div>
+        `;
+
+        overlay.classList.add("open");
+      }
+
+      function closeHysDrawer() {
+        const overlay = document.getElementById("hysDrawer");
+        if (overlay) overlay.classList.remove("open");
+      }
+
+      function initHysForm() {
+        const form = document.getElementById("hysForm");
+        if (!form) return;
+
+        form.addEventListener("submit", async function(e) {
+          e.preventDefault();
+
+          const submitBtn = document.getElementById("btnSubmitHys");
+          const statusDiv = document.getElementById("hysFormStatus");
+
+          const user = getLoggedInUser();
+          const author = user.name || "Club Member";
+          const email = user.email || "";
+          const date = document.getElementById("hysDate").value;
+          const subTopic = document.getElementById("hysSubTopic").value;
+          const target = document.getElementById("hysTarget").value;
+          const subject = document.getElementById("hysSubject").value.trim();
+          const noteText = document.getElementById("hysNote").value.trim();
+
+          if (!date || !subTopic || !subject || !noteText) {
+            statusDiv.style.color = "#f87171";
+            statusDiv.textContent = "Please fill in all required fields.";
+            return;
+          }
+
+          submitBtn.disabled = true;
+          statusDiv.style.color = "var(--glow, #257fb6)";
+          statusDiv.textContent = "Saving your note to Members Forum…";
+
+          const newNoteId = "NOTE-" + Date.now().toString(36).toUpperCase();
+          const noteFormatted = `[By ${author} - Addressed to ${target}]\n\n${noteText}`;
+          const copyInFormatted = `From: ${author} <${email}>; Target: ${target}`;
+          const fullSubTopicCombined = `${subTopic} • ${subject}`;
+
+          const rowData = {
+            NoteID: newNoteId,
+            Date: date,
+            Topic: DEFAULT_FORUM_TOPIC,         // Defaulted to "Members Forum"
+            SubTopic: fullSubTopicCombined,      // The chosen topic is the SubTopic
+            Note: noteFormatted,
+            Attachments: "",
+            CopyIn: copyInFormatted,
+            CreatedAt: new Date().toISOString(),
+            LastUpdated: new Date().toISOString()
+          };
+
+          try {
+            await appendSheet(DOMAIN.notes || "notes", "Notes", rowData);
+
+            // Prepend locally for immediate UI update
+            rawHysNotes.unshift(rowData);
+            populateHysSubTopicFilter();
+            applyHysFiltersAndRender();
+
+            statusDiv.style.color = "#4ade80";
+            statusDiv.textContent = "Thank you! Your note has been posted to Members Forum.";
+
+            setTimeout(() => {
+              form.reset();
+              updateHysUserDisplay();
+              initHysDateDefault();
+              statusDiv.textContent = "";
+              submitBtn.disabled = false;
+              switchHysTab("note-list");
+            }, 1000);
+
+          } catch (err) {
+            console.error("Note submit error:", err);
+            statusDiv.style.color = "#ef4444";
+            statusDiv.textContent = "Submission failed: " + err.message;
+            submitBtn.disabled = false;
+          }
+        });
+      }
+
+      window.updateHysUserDisplay = updateHysUserDisplay;
+    })();
+
+    let myData = null;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const myBool = v => v === true || /^(true|yes|y)$/i.test(String(v));
+    const MY_LOGO = 'https://lh3.googleusercontent.com/d/1jy49r9b2qUZbDY31PIhJPE2QmFngPRNg=w200?authuser=0';
+
+    const MyProgress = {
+      show(title, steps) {
+        let m = document.getElementById('myProgress');
+        if (!m) { m = document.createElement('div'); m.id = 'myProgress'; document.body.appendChild(m); }
+        m.innerHTML = `<div class="mp-card"><div class="mp-title">${esc(title)}</div><div class="mp-list">${steps.map((s, i) =>
+          `<div id="mp-step-${i}" class="mp-step ${i === 0 ? 'active' : ''}"><div class="mp-icon" id="mp-icon-${i}">${i === 0 ? '<div class="mp-spin"></div>' : '<div class="mp-dot"></div>'}</div><span>${esc(s)}</span></div>`).join('')}</div></div>`;
+        m.style.display = 'flex';
+      },
+      tick(done, next) {
+        if (done != null) {
+          const ic = document.getElementById('mp-icon-' + done), st = document.getElementById('mp-step-' + done);
+          if (ic) ic.innerHTML = '<span class="mp-check">✓</span>';
+          if (st) { st.classList.remove('active'); st.classList.add('completed'); }
+        }
+        if (next != null) {
+          const ic = document.getElementById('mp-icon-' + next), st = document.getElementById('mp-step-' + next);
+          if (ic) ic.innerHTML = '<div class="mp-spin"></div>';
+          if (st) st.classList.add('active');
+        }
+      },
+      hide(delay = 0) { setTimeout(() => { const m = document.getElementById('myProgress'); if (m) m.style.display = 'none'; }, delay); }
+    };
+
+    async function openMyDetails() {
+      document.querySelector('.nav-links')?.classList.remove('nav-open');
+      MyProgress.show('Loading My Details', ['Verifying your login', 'Loading Member data', 'Loading Boat Registry', 'Loading Sailboat classes', 'Rendering Page']);
+      try {
+        await sleep(250); MyProgress.tick(0, 1);
+        myData = await gw({ action: 'getMyProfile' });
+        MyProgress.tick(1, 2); await sleep(150);
+        MyProgress.tick(2, 3); await sleep(150);
+        MyProgress.tick(3, 4);
+        buildMyModal();
+        MyProgress.tick(4); MyProgress.hide(400);
+      } catch (e) { MyProgress.hide(0); alert('Error loading your details: ' + e.message); }
+    }
+
+    function closeMyDetails() {
+      document.getElementById('myDetailsModal')?.remove();
+      document.removeEventListener('keydown', myEsc);
+    }
+    function myEsc(e) { if (e.key === 'Escape' && !document.getElementById('myProgress')?.style.display.includes('flex')) closeMyDetails(); }
+
+    function buildMyModal() {
+      closeMyDetails();
+      const m = myData.member, paid = myBool(m['Paid up']), wa = myBool(m['WhatsApp']);
+      const fld = (id, label, val, dis) => `<div class="md-field"><label>${label}</label><input data-m="${esc(id)}" value="${esc(val || '')}" ${dis ? 'disabled' : ''}></div>`;
+      const o = document.createElement('div');
+      o.id = 'myDetailsModal'; o.className = 'md-overlay';
+      o.addEventListener('mousedown', e => { if (e.target === o) closeMyDetails(); });
+      o.innerHTML = `
+        <div class="md-card">
+          <button class="drawer-close" onclick="closeMyDetails()">✕</button>
+          <div class="md-head">
+            <img src="${MY_LOGO}" alt="Logo">
+            <div><h2>SMMC Member Information</h2>
+            <p>Please review your details below. Update any missing or incorrect information and click save at the bottom when complete.</p></div>
+          </div>
+          <div id="myForm">
+            <div class="md-sec">
+              <div class="md-sec-head"><h3>Personal Profile</h3>
+                <div class="md-pills">
+                  <span class="badge ${membershipBadgeClass(m.Membershiptype)}">${esc(m.Membershiptype || 'Member')}</span>
+                  <span class="badge ${paid ? 'badge-full' : 'badge-expired'}">${paid ? 'Financial member' : 'Non Financial member'}</span>
+                  ${wa ? '<span class="whatsApp-yes">WhatsApp</span>' : ''}
+                </div>
+              </div>
+              <div class="md-grid">
+                ${fld('MemberName', 'Member Name', m.MemberName, true)}
+                ${fld('Phone', 'Phone', m['Phone'])}
+                ${fld('email', 'Email', m.email, true)}
+                ${fld('Address Line', 'Address Line', m['Address Line'])}
+                ${fld('Suburb', 'Suburb', m['Suburb'])}
+                ${fld('PCode', 'Post Code', m['PCode'])}
+                ${fld('Emergency Contact Name', 'Emergency Contact Name', m['Emergency Contact Name'])}
+                ${fld('Emergency Contact Number', 'Emergency Contact Number', m['Emergency Contact Number'])}
+                ${wa ? '' : '<label class="md-check full"><input type="checkbox" id="myWhatsApp"><span>Have you joined the WhatsApp community?</span></label>'}
+              </div>
+            </div>
+
+            <div class="md-sec">
+              <div class="md-sec-head"><h3>Registered Boats</h3></div>
+              <div id="myBoats"></div>
+              <datalist id="mdColours">${['White','Black','Red','Blue','Navy','Yellow','Orange','Green','Silver','Grey','Pink','Purple'].map(c => `<option value="${c}">`).join('')}</datalist>
+              <button type="button" class="btn btn-ghost" id="myAddBoatBtn" onclick="toggleMyNewBoat(true)">➕ Add Another Boat</button>
+              <div class="md-new" id="myNewBoat">
+                <h4 style="font-size:14px;margin-bottom:12px">Register New Boat</h4>
+                <div class="md-grid">
+                  <div class="md-field"><label>Class</label><select id="nb_Class"><option value="" disabled selected>Select Boat Class...</option>
+                    ${(myData.classes || []).map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
+                  <div class="md-field"><label>Sail No</label><input id="nb_SailNo" placeholder="e.g. 123456"></div>
+                  <div class="md-field"><label>Model</label><input id="nb_Model" placeholder="e.g. Standard"></div>
+                  <div class="md-field"><label>Hull Registration Number</label><input id="nb_HRN" placeholder="e.g. HRN-9988"></div>
+                  <div class="md-field"><label>Boat Colour</label><input id="nb_Colour" list="mdColours" placeholder="e.g. Red or #ff0000"></div>
+                  <label class="md-check full"><input type="checkbox" id="nb_GH"><span>Used in GH?</span></label>
+                </div>
+                <div class="md-actions">
+                  <button type="button" class="btn btn-primary" onclick="submitMyBoat()">Save New Boat</button>
+                  <button type="button" class="btn btn-ghost" onclick="toggleMyNewBoat(false)">Cancel</button>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveMyDetails()">Save &amp; Update All Details</button>
+          </div>
+          <div id="myDone" style="display:none"><h3>Thank you!</h3><p>Your details have been successfully updated in the club records.</p>
+            <button class="btn btn-ghost" style="margin-top:16px" onclick="closeMyDetails()">Close</button></div>
+        </div>`;
+      document.body.appendChild(o);
+      document.addEventListener('keydown', myEsc);
+      renderMyBoats();
+    }
+
+    function renderMyBoats() {
+      const boats = myData.boats || [];
+      document.getElementById('myBoats').innerHTML = boats.length ? boats.map((b, i) => {
+        const gh = myBool(b.GH), act = myBool(b.Active);
+        const f = (k, l) => `<div class="md-field"><label>${l}</label><input data-b="${k}" value="${esc(b[k] || '')}"></div>`;
+        return `<details class="md-boat" data-id="${esc(b.BoatID)}">
+          <summary>
+            <span><span class="md-boat-no">${i + 1}</span>${b.SailNo ? mdSail(b.SailNo, b['Hull Colour']) : ''}<strong>${esc(b.Class || 'Unclassed')}</strong></span>
+            <span>${gh ? '<span class="badge badge-affiliate">GH</span> ' : ''}<span class="badge ${act ? 'badge-full' : 'badge-default'}">${act ? 'Active' : 'Inactive'}</span><span class="md-arrow">▼</span></span>
+          </summary>
+          <div class="md-grid">
+            ${f('Class', 'Class')}${f('SailNo', 'Sail No')}${f('Model', 'Model')}${f('HRN', 'Hull Registration Number')}
+            <div class="md-field"><label>Boat Colour</label><input data-b="Hull Colour" list="mdColours" value="${esc(b['Hull Colour'] || '')}" placeholder="e.g. Red or #ff0000"></div>
+            <label class="md-check"><input type="checkbox" data-b="GH" ${gh ? 'checked' : ''}><span>Used in GH?</span></label>
+            <label class="md-check"><input type="checkbox" data-b="Active" ${act ? 'checked' : ''}><span>Active Boat</span></label>
+          </div></details>`;
+      }).join('') : '<p style="color:var(--foam-dim);margin-bottom:12px;font-size:13px">No boats registered under your profile.</p>';
+    }
+
+    // Sail number in a circle filled with the boat colour; text picks black/white by luminance
+    function mdSail(sail, colour) {
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = '#fefefe'; ctx.fillStyle = String(colour || 'white').replace(/\s+/g, '').toLowerCase();
+      const hex = ctx.fillStyle;   // normalised #rrggbb (invalid colour leaves #fefefe)
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) || 0);
+      const fg = (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#000' : '#fff';
+      return `<span class="md-sail" style="background:${hex};color:${fg}" title="${esc(colour || '')}">${esc(sail)}</span>`;
+    }
+
+    function toggleMyNewBoat(on) {
+      document.getElementById('myNewBoat').style.display = on ? 'block' : 'none';
+      document.getElementById('myAddBoatBtn').style.display = on ? 'none' : '';
+    }
+
+    async function submitMyBoat() {
+      const v = id => document.getElementById(id).value.trim();
+      if (!v('nb_Class') && !v('nb_SailNo')) return alert('Please select a Class or provide a Sail Number.');
+      const boat = { Class: v('nb_Class'), SailNo: v('nb_SailNo'), Model: v('nb_Model'), HRN: v('nb_HRN'), 'Hull Colour': v('nb_Colour'), GH: document.getElementById('nb_GH').checked };
+      MyProgress.show('Adding New Boat', ['Validating boat details', 'Writing record to Boat Registry', 'Writing audit log entry', 'Refreshing Boat Registry']);
+      try {
+        await sleep(250); MyProgress.tick(0, 1);
+        const r = await gw({ action: 'addMyBoat', boat });
+        MyProgress.tick(1, 2); await sleep(150); MyProgress.tick(2, 3);
+        myData.boats = r.boats; renderMyBoats();
+        MyProgress.tick(3);
+        ['nb_Class', 'nb_SailNo', 'nb_Model', 'nb_HRN', 'nb_Colour'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('nb_GH').checked = false;
+        toggleMyNewBoat(false); MyProgress.hide(400);
+      } catch (e) { MyProgress.hide(0); alert('Error adding boat: ' + e.message); }
+    }
+
+    async function saveMyDetails() {
+      const root = document.getElementById('myDetailsModal'), fields = {};
+      root.querySelectorAll('[data-m]:not(:disabled)').forEach(i => fields[i.dataset.m] = i.value.trim());
+      const wa = document.getElementById('myWhatsApp'); if (wa) fields.WhatsApp = wa.checked;
+      const boats = [...root.querySelectorAll('.md-boat')].map(d => {
+        const o = { BoatID: d.dataset.id };
+        d.querySelectorAll('[data-b]').forEach(i => o[i.dataset.b] = i.type === 'checkbox' ? i.checked : i.value.trim());
+        return o;
+      });
+      MyProgress.show('Saving Member Profile', ['Reading profile data', 'Validating form fields', 'Updating Member records', 'Updating Boat records', 'Recording audit log entry']);
+      try {
+        await sleep(200); MyProgress.tick(0, 1);
+        await sleep(200); MyProgress.tick(1, 2);
+        await gw({ action: 'updateMyProfile', fields, boats });
+        MyProgress.tick(2, 3); await sleep(200);
+        MyProgress.tick(3, 4); await sleep(300);
+        MyProgress.tick(4); MyProgress.hide(400);
+        document.getElementById('myForm').style.display = 'none';
+        document.getElementById('myDone').style.display = 'block';
+      } catch (e) { MyProgress.hide(0); alert('A server error occurred: ' + e.message); }
+    }
+
+    // =========================================================
+    // INITIALIZATION
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('boatSearch')?.addEventListener('input', renderBoats);
+      initApp();                       // bootstrap + side data (non-blocking)
+
+      // Fetch dynamic Series config from DOMAIN.racing
+      await loadSeriesConfig();
+
+      // Initialize Championship Standings engine only if sheets exist
+      if (EventFilters.all().length > 0) {
+        renderClassTabs();
+        updateClassInsignia(activeClass);
+        await renderRoundTabs();
+        loadActiveSheet();
+      } else {
+        const statusEl = document.getElementById('statusLine');
+        if(statusEl) statusEl.textContent = 'No championship standings available.';
+        document.getElementById('tableBody').innerHTML = '<tr><td colspan="100%"><div class="empty-state">No Series Data available</div></td></tr>';
+      }
+    });
+
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });
+  </script>
+<script>
+  // Members menu: show the Committee Election link only while nominations/voting/review are running
+  (async () => {
+    try {
+      const r = await fetch("https://script.google.com/macros/s/AKfycbwRHXQLc8xvCAkML6tF5utVQDlz_VineYKjsJPT-ZiKbEIPdLTPqhCg6A5191hgtUI0hA/exec",
+        { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "status" }) });
+      const d = await r.json(), li = document.getElementById("navElection");
+      if (!li || !["NOMINATIONS", "VOTING", "REVIEW"].includes(d.phase)) return;
+      li.querySelector("a").textContent = (d.phase === "NOMINATIONS" ? "Committee Nominations " : d.phase === "VOTING" ? "Committee Voting " : "Committee Election ") + d.season;
+      li.hidden = false;
+    } catch (_) {}
+  })();
+</script>
+</body>
+</html>
