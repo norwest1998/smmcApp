@@ -1,6 +1,6 @@
 {
   "name": "smmc-app",
-  "version": "0.30.0",
+  "version": "1.0.0",
   "private": true,
   "description": "SMMC club system v2: Node + Express + SQLite, replacing Apps Script and Sheets",
   "type": "commonjs",

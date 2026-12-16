@@ -1,6 +1,12 @@
 # smmcApp changelog
 Current version: see `version` in package.json, or `/healthz`. Apply a zip, restart Express, check `/healthz`.
 
+## 1.0.0
+- Free hosting: the app and database run on the laptop, reached through Tailscale Funnel; web pages are published to GitHub Pages; scripts/backup.js backs up to Google Drive.
+- Club website embeds read the database: latest and live results, weekend events, 7 day forecast and noticeboard.
+- Public request list no longer includes member email addresses.
+- Fixed: the embedded series results frame kept growing; it now fits the table.
+
 ## 0.30.0
 - Late results reminders (LATE_JOBS=1): each day from LATE_HOUR (Sydney, default 8) the class coordinator is emailed about an event still Not Started LATE_AFTER_DAYS (2) or more days after its date (rescheduled date if set), again every LATE_EVERY_DAYS (2) days until results are processed. The Race Coordinator and President are copied; uses the Late Submission template. Admin action runLateResults (dryRun lists without sending).
 - Website contact form forwarding (WEBQUERY_JOBS=1, needs IMAP_HOST): each day from WEBQUERY_HOUR (Sydney, default 18) the mailbox is read for the website's form emails (WEBQUERY_FROM, WEBQUERY_SUBJECT) and each is forwarded once to every committee email address, with the visitor as Reply-To. Admin action runWebQueries. Migration 026 adds web_queries; new dependency mailparser.
