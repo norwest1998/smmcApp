@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMMC weekend events</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#16222e}
+main{padding:10px;text-align:center}
+h2{margin:6px 0 10px;font-size:18px}
+.cards{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;margin-bottom:12px}
+.card{width:420px;max-width:100%;border-radius:16px;padding:22px 15px 15px;color:#fff;background:linear-gradient(160deg,#4d7f99,#2a5a78 55%,#7d93a4);box-shadow:0 4px 14px #0002}
+.card h3{margin:0;font-size:21px}
+.time{color:#ffd400;font-size:22px;font-weight:700;margin:4px 0 12px}
+.note{display:inline-block;margin-bottom:10px;padding:2px 10px;border-radius:999px;background:#b3261e;font-size:12px;font-weight:700}
+.wx{background:#ffffff26;border:1px solid #ffffff55;border-radius:10px;padding:8px 14px;text-align:left;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0}
+.icon{font-size:22px}
+.temp b{font-size:18px}
+.empty{color:#5b6b7a;padding:30px 10px}
+</style>
+</head>
+<body>
+<main id="app"><div class="empty">Loading…</div></main>
+<script>
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d = 0) => v == null ? '–' : Number(v).toFixed(d);
+
+function sky(code){
+  if(code === 0) return ['☀️', 'Clear'];
+  if(code <= 2) return ['🌤️', 'Partly cloudy'];
+  if(code === 3) return ['☁️', 'Overcast'];
+  if(code <= 48) return ['🌫️', 'Fog'];
+  if(code <= 57) return ['🌦️', 'Drizzle'];
+  if(code <= 67) return ['🌧️', 'Rain'];
+  if(code <= 77) return ['🌨️', 'Snow'];
+  if(code <= 82) return ['🌦️', 'Showers'];
+  return ['⛈️', 'Thunderstorm'];
+}
+const breeze = kt => kt < 1 ? 'Calm' : kt < 4 ? 'Light Air' : kt < 7 ? 'Light Breeze' : kt < 11 ? 'Gentle Breeze' : kt < 17 ? 'Moderate Breeze' : kt < 22 ? 'Fresh Breeze' : 'Strong Wind';
+const compass = d => d == null ? '' : ['N','NE','E','SE','S','SW','W','NW'][Math.round(d / 45) % 8];
+
+function weather(w){
+  if(!w) return '';
+  const [icon, text] = sky(w.code);
+  return `<div class="wx">
+    <div class="row"><span class="icon">${icon}</span><b>${text}</b><span class="temp">${num(w.min)}° / <b>${num(w.max)}°</b></span></div>
+    <div class="row"><span>Wind ${num(w.windMean, 1)}–${num(w.windMax, 1)} kt from ${compass(w.windDir)} · ${breeze(w.windMean)}</span></div>
+    <div class="row"><span>Rain ${num(w.rain, 1)} mm</span><span>UV ${num(w.uv)}</span></div></div>`;
+}
+
+function day(d){
+  const title = new Date(d.date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return `<h2>${title.replace(',', '')}</h2><div class="cards">` + d.events.map(e => `<section class="card">
+    <h3>${esc(e.name)}</h3><div class="time">${esc(e.start)} – ${esc(e.finish)}</div>
+    ${/abandoned|cancel/i.test(e.status) ? `<div class="note">${esc(e.status)}</div>` : ''}${weather(d.weather)}</section>`).join('') + '</div>';
+}
+
+let loaded = false, busy = false;
+async function load(){
+  if(busy) return; busy = true;
+  try {
+    const r = await (await fetch(location.origin + "/homedata?action=weekend", { cache: 'no-store', signal: AbortSignal.timeout(20000) })).json();
+    if(!r.ok) throw new Error(r.error || 'failed');
+    app.innerHTML = r.days.map(day).join('') || '<div class="empty">No weekend events scheduled</div>';
+    loaded = true;
+  } catch(e){
+    console.warn(e);
+    if(!loaded) app.innerHTML = '<div class="empty">Events are unavailable right now. Please try again later.</div>';
+  }
+  busy = false;
+}
+load();
+setInterval(() => { if(!loaded) load(); }, 15000);
+setInterval(load, 15 * 60e3);
+
+// Tell the Weebly page how tall the content is so the iframe can fit it
+let lastH = 0;
+function postHeight(){
+  const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (h && h !== lastH && parent !== window) { lastH = h; parent.postMessage({ smmcWeekendHeight: h }, '*'); }
+}
+new ResizeObserver(postHeight).observe(document.body);
+addEventListener('load', postHeight);
+</script>
+</body>
+</html>

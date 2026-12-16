@@ -132,3 +132,16 @@ test("results management: folders, error files, fix, requeue and trigger come fr
     assert.equal(Object.keys(require("../src/handlers")).includes("processSubmission"), false);
   });
 });
+
+test("weekend events: next weekend only, rescheduled duplicate dropped, time prefix removed", () => {
+  const rows = [
+    { hex_key: "a", date: "2026-12-19", start: "14:00", class: "Soling", event_name: "Soling Scratch", results: "Rescheduled" },
+    { hex_key: "b", date: "2026-12-19", start: "14:00", class: "Soling", event_name: "14:00 - 16:00 Soling Scratch Rd 5", results: "Not Started" },
+    { hex_key: "c", date: "2026-12-22", start: "17:00", class: "Twilight", event_name: "Tuesday", results: "" },
+    { hex_key: "d", date: "2026-12-26", start: "11:00", class: "Social", event_name: "Next week", results: "" },
+  ];
+  const db = { prepare: sql => ({ all: () => rows, get: () => undefined }) };
+  const out = require("../src/handlers/home").weekendEvents(db, new Date("2026-12-16T09:00:00Z"));
+  assert.deepEqual(out.days.map(d => d.date), ["2026-12-19"]);
+  assert.deepEqual(out.days[0].events.map(e => e.name), ["Soling Scratch Rd 5"]);
+});

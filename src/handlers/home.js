@@ -157,6 +157,34 @@ function discovery(db, p) {
     rows: rd.boats.map((b, k) => [k + 1, b.member, b.sail, ...Array.from({ length: n }, (_, m) => b.finishes[m] ?? ""), b.net]) };
 }
 
+/** The coming weekend's events with the stored forecast, for the club website (?action=weekend). */
+function weekendEvents(db, now = new Date()) {
+  const today = now.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+  const addDays = (ymd, k) => new Date(Date.parse(ymd + "T00:00:00Z") + k * 86400000).toISOString().slice(0, 10);
+  const isWeekend = ymd => [0, 6].includes(new Date(ymd + "T00:00:00Z").getUTCDay());
+  const rows = db.prepare("SELECT * FROM events").all().map(e => {
+    const d = toDate(e.date);
+    return d && { e, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+      slot: s(e.start) + "|" + s(e.class).toLowerCase(), moved: s(e.results).toLowerCase() === "rescheduled" };
+  }).filter(r => r && r.date >= today && isWeekend(r.date));
+  // A rescheduled entry that has a replacement in the same slot is not shown twice
+  const list = rows.filter(r => !r.moved || !rows.some(o => !o.moved && o.date === r.date && o.slot === r.slot))
+    .sort((a, b) => a.date.localeCompare(b.date) || startMs(a.e.start) - startMs(b.e.start));
+  if (!list.length) return { ok: true, days: [] };
+  const first = list[0].date, last = new Date(first + "T00:00:00Z").getUTCDay() === 6 ? addDays(first, 1) : first;
+  const forecast = db.prepare('SELECT * FROM weather_daily_forecast WHERE "date" = ?');
+  const days = [...new Set(list.filter(r => r.date <= last).map(r => r.date))].map(date => {
+    const w = forecast.get(date);
+    return { date,
+      events: list.filter(r => r.date === date).map(({ e }) => ({
+        name: s(e.event_name).replace(/^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s+/, "") || (s(e.class) + " " + s(e.regatta_type)).trim(),
+        start: s(e.start), finish: s(e.finish), status: s(e.results) })),
+      weather: w ? { code: w.weather_code, min: w.temperature_2m_min, max: w.temperature_2m_max, windMean: w.wind_speed_10m_mean, windMax: w.wind_speed_10m_max,
+        windDir: w.winddirection_10m_dominant, rain: w.precipitation_sum, uv: w.uv_index_max } : null };
+  });
+  return { ok: true, days };
+}
+
 /** One public Home Data API call: { action, key? } to the JSON Home expects. */
 function homeData(db, config, p) {
   const a = s(p.action);
@@ -166,6 +194,7 @@ function homeData(db, config, p) {
       return clearCache();
     }
     if (a === "latestResults") return latestResults(db);
+    if (a === "weekend") return weekendEvents(db);
     if (a === "membershipStats") return membershipStats(db);
     if (a === "membersList") return membersList(db);
     if (a === "applicationsList") return applicationsList(db);
@@ -177,4 +206,4 @@ function homeData(db, config, p) {
   } catch (e) { return { error: s(e.message) }; }
 }
 
-module.exports = { clearCache, homeData, latestResults, membershipStats, membersList, boatsList, applicationsList, reqList, bootstrap };
+module.exports = { clearCache, homeData, weekendEvents, latestResults, membershipStats, membersList, boatsList, applicationsList, reqList, bootstrap };
