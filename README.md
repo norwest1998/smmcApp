@@ -83,6 +83,14 @@ Public, no sign-in: `/results` (list), `/results/series/<seriesId>?season=2026-2
 
 The second line is optional: it resizes the iframe to fit. Put the club website's address in `EMBED_ORIGINS` in `.env` (comma separated, or `*`), otherwise browsers refuse to show the page inside it.
 
+## Sending members to the RYA Portal
+
+1. A State admin switches the club's Members to Feed, and a club admin makes a key with **Members** and **Read status** (Portal > Data and keys). Put both values in `.env` as `RYA_FEED_URL` and `RYA_FEED_KEY`.
+2. `npm run send-members` lists what would go and what to check. Nothing is sent. Look at how names were split into given and family names.
+3. `npm run send-members -- --send` sends it. After that, set `RYA_JOBS=1` to send changes each day.
+
+Members who become inactive are ended in the Portal. If that is more than a quarter of the list, nobody is ended until a person runs it with `--allow-many`. Emergency contacts are never sent.
+
 ## Home PC hosting
 
 - Node 22+, `npm install --omit=dev`, then `pm2 start ecosystem.config.js && pm2 save && pm2 startup` (on Windows, use NSSM instead of `pm2 startup`).

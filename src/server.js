@@ -27,9 +27,10 @@ const stopAvg = startAvgJobs({ db, config, mail });
 const stopReplies = require("./replies").startReplyJobs({ db, config });
 const stopLate = require("./late-results").startLateJobs({ db, config, mail });
 const stopWebQ = require("./webquery").startWebQueryJobs({ db, config, mail });
+const stopRya = require("./rya-members").startRyaJobs({ db, config });
 const stopApps = require("./applications").startApplicationJobs({ db, config, mail });
 
 // pm2 / NSSM stop: finish requests and close SQLite cleanly so the WAL is checkpointed.
 for (const sig of ["SIGINT", "SIGTERM"]) {
-  process.on(sig, () => server.close(() => { stopWeather(); stopElections(); stopFacebook(); stopEmail(); stopAvg(); stopApps(); stopReplies(); stopLate(); stopWebQ(); db.close(); process.exit(0); }));
+  process.on(sig, () => server.close(() => { stopWeather(); stopElections(); stopFacebook(); stopEmail(); stopAvg(); stopApps(); stopReplies(); stopLate(); stopWebQ(); stopRya(); db.close(); process.exit(0); }));
 }

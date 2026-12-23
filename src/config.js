@@ -54,6 +54,8 @@ module.exports = {
   imapJobs: process.env.IMAP_JOBS === "1",
   lateJobs: process.env.LATE_JOBS === "1", lateAfterDays: Number(process.env.LATE_AFTER_DAYS || 2), lateEveryDays: Number(process.env.LATE_EVERY_DAYS || 2),
   lateFromDate: process.env.LATE_FROM_DATE || "", lateHour: Number(process.env.LATE_HOUR || 8),                      // late results reminders (daily)
+  ryaFeedUrl: process.env.RYA_FEED_URL || "", ryaFeedKey: process.env.RYA_FEED_KEY || "",   // RYA Portal Feed; the key is made in Portal > Data and keys
+  ryaJobs: process.env.RYA_JOBS === "1", ryaHour: Number(process.env.RYA_HOUR || 6),         // 1 = this process sends member changes daily
   webQueryJobs: process.env.WEBQUERY_JOBS === "1", webQueryFrom: process.env.WEBQUERY_FROM || "no-reply@weebly.com",
   webQuerySubject: process.env.WEBQUERY_SUBJECT || "New Form Entry: Contact Form", webQueryHour: Number(process.env.WEBQUERY_HOUR || 18),   // website contact form forwarding (daily)
 };
