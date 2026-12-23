@@ -1,6 +1,10 @@
 # smmcApp changelog
 Current version: see `version` in package.json, or `/healthz`. Apply a zip, restart Express, check `/healthz`.
 
+## 1.1.0
+- Members go to the RYA Portal (RYA_FEED_URL, RYA_FEED_KEY; RYA_JOBS=1 sends changes daily from RYA_HOUR, default 6). Only active Full and Affiliate members of the running season are sent, with name, contact details, membership type and paid status. Emergency contacts are never sent. `npm run send-members` shows what would go; `-- --send` sends it.
+- The State's decision, ARYA number and note come back into rya_members (migration 027). Ending more than a quarter of the members at once needs `--allow-many`.
+
 ## 1.0.0
 - Free hosting: the app and database run on the laptop, reached through Tailscale Funnel; web pages are published to GitHub Pages; scripts/backup.js backs up to Google Drive.
 - Club website embeds read the database: latest and live results, weekend events, 7 day forecast and noticeboard.

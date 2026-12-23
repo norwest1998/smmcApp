@@ -1,6 +1,6 @@
 {
   "name": "smmc-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "SMMC club system v2: Node + Express + SQLite, replacing Apps Script and Sheets",
   "type": "commonjs",
@@ -19,6 +19,7 @@
     "sync-home": "node scripts/sync-home.js",
     "check-scores": "node src/check-scores.js",
     "rescore": "node src/rescore.js",
+    "send-members": "node src/send-members.js",
     "engine:export": "node scripts/engine.js export",
     "engine:check": "node scripts/engine.js check",
     "arya:test": "node scripts/arya-test.js"
