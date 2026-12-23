@@ -44,24 +44,25 @@ function toRow(m, season) {
     ...(type === "affiliate" && s(m.home_club) ? { home_club: s(m.home_club) } : {}),
     paid: isTrue(m.paid_up) } };
 }
+/** More than a quarter of the list, and more than five, is a mistake until a person says otherwise. */
+const tooMany = (n, of) => n > 5 && n > of / 4;
 const hashOf = row => crypto.createHash("sha256").update(JSON.stringify(row)).digest("hex");
 
 /** What would be sent now: new and changed members, those to end, and those a person should look at. */
 function plan(db, today = sydney().day) {
   const season = seasonOf(today), known = new Map(db.prepare("SELECT * FROM rya_members WHERE season = ?").all(season.label).map(r => [r.member_id, r]));
-  const send = [], check = [], here = new Set();
-  let current = 0;
+  const send = [], check = [], members = [], here = new Set();
   for (const m of db.prepare("SELECT * FROM members ORDER BY rowid").all()) {
     const r = toRow(m, season);
     if (r.skip) { if (r.check) { check.push({ id: s(m.id), name: s(m.member_name), why: r.skip }); here.add(s(m.id)); } continue; }   // unclear, so neither sent nor ended
-    here.add(r.row.ext_id); current++;
+    here.add(r.row.ext_id); members.push({ id: r.row.ext_id, name: s(m.member_name) });
     if (r.warn.length) check.push({ id: r.row.ext_id, name: s(m.member_name), why: `${r.warn.join(" and ")} left out: not in a form the Portal takes` });
     const old = known.get(r.row.ext_id);
     if (!old || old.hash !== hashOf(r.row)) send.push(r.row);
   }
   const live = [...known.values()].filter(k => k.status && k.status !== "lapsed");
   const end = live.filter(k => !here.has(k.member_id)).map(k => ({ ext_id: k.member_id, season: season.label, deleted: true }));
-  return { season, send, end, check, current, tooMany: end.length > 5 && end.length > live.length / 4 };
+  return { season, send, end, check, members, current: members.length, tooMany: tooMany(end.length, live.length) };
 }
 
 /** One call to the Feed. A 5xx or dropped connection is tried three times: sending the same rows again is safe. */
@@ -132,7 +133,11 @@ async function readAnswers(ctx) {
 /** Daily from RYA_HOUR (Sydney), only with RYA_JOBS=1. */
 function startRyaJobs({ db, config }) {
   if (!config.ryaJobs) return () => {};
-  return startDaily({ db }, "ryaMembers", config.ryaHour, () => sync({ db, config, fetch }));
+  return startDaily({ db }, "ryaMembers", config.ryaHour, async () => {
+    const ctx = { db, config, fetch };
+    await sync(ctx);
+    await require("./rya-boats").sync(ctx);   // after the members, so each boat finds its owner
+  });
 }
 
-module.exports = { seasonOf, splitName, toRow, plan, sync, startRyaJobs };
+module.exports = { seasonOf, splitName, toRow, plan, sync, call, hashOf, tooMany, startRyaJobs };
